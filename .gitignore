@@ -1,0 +1,25 @@
+# Rust
+/target
+
+# Data dan model: tidak pernah masuk git
+/data/*
+!/data/.gitkeep
+*.safetensors
+*.onnx
+*.pt
+*.bin
+*.gguf
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Kredensial
+.env
+.env.*
+kaggle.json
+
+# Checkpoint besar di runs (metrik tetap masuk git)
+runs/*/ckpt/

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Baca piagam dulu
+    url: https://github.com/mulkymalikuldhrs/jeumpa/blob/main/AGENTS.md
+    about: Delapan baris yang menentukan apa yang dibangun dan apa yang tidak.
+  - name: Sudah dijawab di dokumentasi?
+    url: https://github.com/mulkymalikuldhrs/jeumpa/tree/main/docs
+    about: Arsitektur, design, kriteria lulus, dan glosarium.

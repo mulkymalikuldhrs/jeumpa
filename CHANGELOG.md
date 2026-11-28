@@ -10,6 +10,11 @@ gate lulus.
 - Dokumentasi: arsitektur, design, blueprint, criteria, api, data,
   testing, ops-kaggle, keamanan, glosarium, model card
 - Tiga ADR awal beserta templatnya
+- README lengkap: banner, ilustrasi, tiga diagram
+- `CONTRIBUTING.md`, `CONTRIBUTORS.md`, `CODE_OF_CONDUCT.md`
+- Templat pull request dan issue
+### Changed
+- `AGENTS.md` diperluas: batas keras, gate, etika
 
 ### Decisions
 - ADR-0001: nama proyek `jeumpa` beserta delapan prinsipnya

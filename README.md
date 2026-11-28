@@ -36,7 +36,7 @@ Tiga hal yang membedakannya dari proyek "bikin AI sendiri" yang lain:
 
 ## Kenapa namanya Jeumpa
 
-<img src="assets/jeumpa.jpg" alt="Ilustrasi bunga jeumpa (cempaka)" width="420" align="right">
+<img src="assets/jeumpa.jpg" alt="Ilustrasi bunga jeumpa (cempaka)" width="220" align="right">
 
 **Jeumpa** adalah nama Aceh untuk cempaka — *Michelia champaca*, disebut juga *jeumpa kuneng*. Ia bunga identitas Aceh: namanya dikaitkan dengan Kerajaan Jeumpa, lagu *Bungong Jeumpa* memuji keharuman dan keindahannya, dan tariannya dipakai sebagai tarian pembuka di acara adat.
 

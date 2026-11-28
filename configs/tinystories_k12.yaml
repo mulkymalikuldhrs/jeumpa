@@ -1,0 +1,42 @@
+# Satu sesi Kaggle harus cukup. Itu alasan batch-nya kecil.
+name: tinystories_k12
+seed: 1337
+
+data:
+  dataset: tinystories
+  revision: PIN
+  seq_len: 128
+
+tokenizer:
+  levels: 12
+  schedule: linear          # 1 sampai 128 kode
+  codebook_size: 4096
+  latent_dim: 384
+  decoder_blocks: 1
+  decoder_heads: 6
+  nested_dropout: 0.5
+  batch_size: 512           # paper memakai 4096; kita kecilkan agar muat
+  steps: 30000
+  lr: 5.0e-4
+
+generator:
+  blocks: 12
+  hidden: 768
+  heads: 12
+  rope_base: 1.0e4
+  attention: block_diagonal
+  code_corruption: 0.5
+  loss_alpha: 0.0           # 0 berarti setiap kode setara
+  batch_size: 512
+  steps: 40000
+  lr: 3.0e-4
+
+generation:
+  steps: 12
+  temperature: 1.0
+  top_p: 0.9
+
+checkpoint:
+  every_steps: 200
+  upload_to: hf://jeumpa/tinystories_k12
+  max_minutes: 540

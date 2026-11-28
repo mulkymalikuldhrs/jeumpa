@@ -1,0 +1,8 @@
+# Catatan dataset. Data mentah tidak masuk git (docs/data.md).
+tinystories:
+  source: hf://roneneldan/TinyStories
+  revision: PIN          # ganti dengan commit hash setelah diunduh
+  sha256: PIN
+  license: cdla-sharing-1.0
+  used_for: ncm-pretrain
+  local_path: data/tinystories

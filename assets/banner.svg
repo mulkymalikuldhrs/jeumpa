@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Jeumpa — predictive, concept, decision">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1310"/>
+      <stop offset="55%" stop-color="#12211a"/>
+      <stop offset="100%" stop-color="#1b2f25"/>
+    </linearGradient>
+    <linearGradient id="petal" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#b4832f" stop-opacity="0.35"/>
+      <stop offset="60%" stop-color="#e8c778" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#fbf1d6" stop-opacity="0.95"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#e8c778" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#e8c778" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="320" fill="url(#bg)"/>
+  <circle cx="985" cy="160" r="210" fill="url(#glow)"/>
+
+  <g transform="translate(985 168)">
+    <g opacity="0.55">
+      <ellipse rx="30" ry="92" transform="rotate(-78) translate(0 -78)" fill="url(#petal)"/>
+      <ellipse rx="30" ry="92" transform="rotate(78) translate(0 -78)" fill="url(#petal)"/>
+    </g>
+    <g opacity="0.75">
+      <ellipse rx="32" ry="96" transform="rotate(-56) translate(0 -80)" fill="url(#petal)"/>
+      <ellipse rx="32" ry="96" transform="rotate(56) translate(0 -80)" fill="url(#petal)"/>
+    </g>
+    <g opacity="0.9">
+      <ellipse rx="34" ry="100" transform="rotate(-32) translate(0 -82)" fill="url(#petal)"/>
+      <ellipse rx="34" ry="100" transform="rotate(32) translate(0 -82)" fill="url(#petal)"/>
+    </g>
+    <g opacity="1">
+      <ellipse rx="34" ry="104" transform="rotate(-10) translate(0 -84)" fill="url(#petal)"/>
+      <ellipse rx="34" ry="104" transform="rotate(10) translate(0 -84)" fill="url(#petal)"/>
+    </g>
+    <circle r="13" fill="#fbf1d6" opacity="0.95"/>
+    <circle r="5" fill="#b4832f" opacity="0.8"/>
+  </g>
+
+  <text x="84" y="122" font-family="Georgia, 'Times New Roman', serif" font-size="86" letter-spacing="14" fill="#fbf1d6">JEUMPA</text>
+  <line x1="86" y1="152" x2="330" y2="152" stroke="#e8c778" stroke-width="1.5" opacity="0.7"/>
+  <text x="86" y="188" font-family="'SF Mono', Consolas, monospace" font-size="15" letter-spacing="5" fill="#9cb8a9">PREDICTIVE · CONCEPT · DECISION</text>
+  <text x="86" y="222" font-family="Georgia, serif" font-style="italic" font-size="20" fill="#c9d9cf" opacity="0.8">semerbak, bukan menyengat</text>
+  <text x="86" y="268" font-family="'SF Mono', Consolas, monospace" font-size="12" letter-spacing="3" fill="#6f8d7d">MESIN KEPUTUSAN KECIL · CPU · OFFLINE · TANPA SERVER</text>
+</svg>

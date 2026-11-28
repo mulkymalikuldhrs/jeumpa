@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 460" width="1160" height="460" role="img" aria-label="Animasi: teks dikodekan berlapis dari kasar ke halus, lalu digambar dalam dua belas langkah">
+  <style>
+    .lbl { font-family: 'SF Mono', Consolas, monospace; font-size: 12px; fill: #7d9c8c; }
+    .ttl { font-family: Georgia, serif; font-size: 17px; fill: #d9e8de; }
+    .cap { font-family: Georgia, serif; font-style: italic; font-size: 13px; fill: #9cb8a9; }
+    .code { fill: #e8c778; }
+    .code2 { fill: #7fd6a8; }
+  </style>
+  <rect width="1160" height="460" fill="#0d1714"/>
+  <rect x="0.5" y="0.5" width="1159" height="459" fill="none" stroke="#22382d"/>
+
+  <text x="40" y="44" class="ttl">Kelopak yang membuka berlapis</text>
+  <text x="40" y="68" class="cap">teks yang sama, makin rinci di tiap lapisan — 12 langkah, bukan 128</text>
+
+  <text x="40" y="112" class="lbl">LAPISAN</text>
+  <text x="470" y="112" class="lbl">KODE YANG DIPREDIKSI</text>
+
+  <g id="rows"></g>
+
+  <g font-family="monospace" font-size="11" class="lbl">
+    <text x="40" y="146">1</text><text x="40" y="176">2</text><text x="40" y="206">3</text>
+    <text x="40" y="236">4</text><text x="40" y="266">5</text><text x="40" y="296">6</text>
+    <text x="40" y="326">7</text><text x="40" y="356">8</text><text x="40" y="386">9</text>
+    <text x="34" y="416">10</text>
+  </g>
+
+  <g class="code">
+    <rect x="470" y="134" width="16" height="16" rx="2"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.9;1" dur="9s" begin="0s" repeatCount="indefinite"/>
+  </g>
+  <g class="code" opacity="0">
+    <rect x="470" y="164" width="16" height="16" rx="2"/><rect x="494" y="164" width="16" height="16" rx="2"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.9;1" dur="9s" begin="0.7s" repeatCount="indefinite"/>
+  </g>
+  <g class="code" opacity="0">
+    <rect x="470" y="194" width="16" height="16" rx="2"/><rect x="494" y="194" width="16" height="16" rx="2"/><rect x="518" y="194" width="16" height="16" rx="2"/><rect x="542" y="194" width="16" height="16" rx="2"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.9;1" dur="9s" begin="1.4s" repeatCount="indefinite"/>
+  </g>
+  <g class="code" opacity="0">
+    <rect x="470" y="224" width="16" height="16" rx="2"/><rect x="494" y="224" width="16" height="16" rx="2"/><rect x="518" y="224" width="16" height="16" rx="2"/><rect x="542" y="224" width="16" height="16" rx="2"/><rect x="566" y="224" width="16" height="16" rx="2"/><rect x="590" y="224" width="16" height="16" rx="2"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.9;1" dur="9s" begin="2.1s" repeatCount="indefinite"/>
+  </g>
+  <g class="code2" opacity="0">
+    <rect x="470" y="254" width="16" height="16" rx="2"/><rect x="494" y="254" width="16" height="16" rx="2"/><rect x="518" y="254" width="16" height="16" rx="2"/><rect x="542" y="254" width="16" height="16" rx="2"/><rect x="566" y="254" width="16" height="16" rx="2"/><rect x="590" y="254" width="16" height="16" rx="2"/><rect x="614" y="254" width="16" height="16" rx="2"/><rect x="638" y="254" width="16" height="16" rx="2"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.9;1" dur="9s" begin="2.8s" repeatCount="indefinite"/>
+  </g>
+  <g class="code2" opacity="0">
+    <rect x="470" y="284" width="16" height="16" rx="2"/><rect x="494" y="284" width="16" height="16" rx="2"/><rect x="518" y="284" width="16" height="16" rx="2"/><rect x="542" y="284" width="16" height="16" rx="2"/><rect x="566" y="284" width="16" height="16" rx="2"/><rect x="590" y="284" width="16" height="16" rx="2"/><rect x="614" y="284" width="16" height="16" rx="2"/><rect x="638" y="284" width="16" height="16" rx="2"/><rect x="662" y="284" width="16" height="16" rx="2"/><rect x="686" y="284" width="16" height="16" rx="2"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.9;1" dur="9s" begin="3.5s" repeatCount="indefinite"/>
+  </g>
+  <g class="code2" opacity="0">
+    <rect x="470" y="314" width="16" height="16" rx="2"/><rect x="494" y="314" width="16" height="16" rx="2"/><rect x="518" y="314" width="16" height="16" rx="2"/><rect x="542" y="314" width="16" height="16" rx="2"/><rect x="566" y="314" width="16" height="16" rx="2"/><rect x="590" y="314" width="16" height="16" rx="2"/><rect x="614" y="314" width="16" height="16" rx="2"/><rect x="638" y="314" width="16" height="16" rx="2"/><rect x="662" y="314" width="16" height="16" rx="2"/><rect x="686" y="314" width="16" height="16" rx="2"/><rect x="710" y="314" width="16" height="16" rx="2"/><rect x="734" y="314" width="16" height="16" rx="2"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.9;1" dur="9s" begin="4.2s" repeatCount="indefinite"/>
+  </g>
+  <g class="code2" opacity="0">
+    <rect x="470" y="344" width="16" height="16" rx="2"/><rect x="494" y="344" width="16" height="16" rx="2"/><rect x="518" y="344" width="16" height="16" rx="2"/><rect x="542" y="344" width="16" height="16" rx="2"/><rect x="566" y="344" width="16" height="16" rx="2"/><rect x="590" y="344" width="16" height="16" rx="2"/><rect x="614" y="344" width="16" height="16" rx="2"/><rect x="638" y="344" width="16" height="16" rx="2"/><rect x="662" y="344" width="16" height="16" rx="2"/><rect x="686" y="344" width="16" height="16" rx="2"/><rect x="710" y="344" width="16" height="16" rx="2"/><rect x="734" y="344" width="16" height="16" rx="2"/><rect x="758" y="344" width="16" height="16" rx="2"/><rect x="782" y="344" width="16" height="16" rx="2"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.9;1" dur="9s" begin="4.9s" repeatCount="indefinite"/>
+  </g>
+  <g class="code2" opacity="0">
+    <rect x="470" y="374" width="16" height="16" rx="2"/><rect x="494" y="374" width="16" height="16" rx="2"/><rect x="518" y="374" width="16" height="16" rx="2"/><rect x="542" y="374" width="16" height="16" rx="2"/><rect x="566" y="374" width="16" height="16" rx="2"/><rect x="590" y="374" width="16" height="16" rx="2"/><rect x="614" y="374" width="16" height="16" rx="2"/><rect x="638" y="374" width="16" height="16" rx="2"/><rect x="662" y="374" width="16" height="16" rx="2"/><rect x="686" y="374" width="16" height="16" rx="2"/><rect x="710" y="374" width="16" height="16" rx="2"/><rect x="734" y="374" width="16" height="16" rx="2"/><rect x="758" y="374" width="16" height="16" rx="2"/><rect x="782" y="374" width="16" height="16" rx="2"/><rect x="806" y="374" width="16" height="16" rx="2"/><rect x="830" y="374" width="16" height="16" rx="2"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.9;1" dur="9s" begin="5.6s" repeatCount="indefinite"/>
+  </g>
+  <g class="code2" opacity="0">
+    <rect x="470" y="404" width="16" height="16" rx="2"/><rect x="494" y="404" width="16" height="16" rx="2"/><rect x="518" y="404" width="16" height="16" rx="2"/><rect x="542" y="404" width="16" height="16" rx="2"/><rect x="566" y="404" width="16" height="16" rx="2"/><rect x="590" y="404" width="16" height="16" rx="2"/><rect x="614" y="404" width="16" height="16" rx="2"/><rect x="638" y="404" width="16" height="16" rx="2"/><rect x="662" y="404" width="16" height="16" rx="2"/><rect x="686" y="404" width="16" height="16" rx="2"/><rect x="710" y="404" width="16" height="16" rx="2"/><rect x="734" y="404" width="16" height="16" rx="2"/><rect x="758" y="404" width="16" height="16" rx="2"/><rect x="782" y="404" width="16" height="16" rx="2"/><rect x="806" y="404" width="16" height="16" rx="2"/><rect x="830" y="404" width="16" height="16" rx="2"/><rect x="854" y="404" width="16" height="16" rx="2"/><rect x="878" y="404" width="16" height="16" rx="2"/>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.9;1" dur="9s" begin="6.3s" repeatCount="indefinite"/>
+  </g>
+
+  <text x="470" y="440" class="cap">satu forward pass per lapisan · 10 lapisan terlihat di sini, 12 di konfigurasi</text>
+  <text x="960" y="146" class="lbl">garis besar</text>
+  <text x="960" y="404" class="lbl">detail</text>
+  <path d="M 930 160 L 930 390" stroke="#2e4a3b" stroke-width="1.5" stroke-dasharray="4 5"/>
+  <path d="M 930 390 l -6 -8 M 930 390 l 6 -8" fill="none" stroke="#2e4a3b" stroke-width="1.5"/>
+</svg>

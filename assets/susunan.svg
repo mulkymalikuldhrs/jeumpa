@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 460" width="1160" height="460" role="img" aria-label="Susunan lapisan Jeumpa">
+  <style>
+    .k { font-family: 'SF Mono', Consolas, monospace; font-size: 13px; fill: #d9e8de; }
+    .d { font-family: 'SF Mono', Consolas, monospace; font-size: 11px; fill: #7d9c8c; }
+    .ttl { font-family: Georgia, serif; font-size: 17px; fill: #d9e8de; }
+  </style>
+  <rect width="1160" height="460" fill="#0d1714"/>
+  <rect x="0.5" y="0.5" width="1159" height="459" fill="none" stroke="#22382d"/>
+  <text x="40" y="44" class="ttl">Susunan bagian</text>
+
+  <rect x="40" y="70" width="1080" height="52" rx="8" fill="#16241d" stroke="#2e4a3b"/>
+  <text x="60" y="96" class="k">pengguna / perangkat</text>
+  <text x="400" y="96" class="d">HP · laptop 8GB · browser (WASM) · terminal</text>
+  <text x="960" y="96" class="d">tanpa server</text>
+
+  <path d="M 580 122 L 580 146" stroke="#2e4a3b" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <rect x="40" y="146" width="1080" height="52" rx="8" fill="#16241d" stroke="#2e4a3b"/>
+  <text x="60" y="172" class="k">jeumpa-serve</text>
+  <text x="400" y="172" class="d">API kompatibel OpenAI · CLI · jembatan WASM</text>
+
+  <path d="M 580 198 L 580 222" stroke="#2e4a3b" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <rect x="40" y="222" width="1080" height="52" rx="8" fill="#16241d" stroke="#2e4a3b"/>
+  <text x="60" y="248" class="k">orkestrasi</text>
+  <text x="400" y="248" class="d">router · risk gate · conformal · log replay</text>
+
+  <path d="M 250 274 L 250 300 M 580 274 L 580 300 M 910 274 L 910 300" stroke="#2e4a3b" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <rect x="40" y="300" width="330" height="52" rx="8" fill="#1a2f24" stroke="#3d6450"/>
+  <text x="60" y="326" class="k">jeumpa-decide</text><text x="230" y="326" class="d">≤ 2M</text>
+  <rect x="395" y="300" width="330" height="52" rx="8" fill="#1a2f24" stroke="#3d6450"/>
+  <text x="415" y="326" class="k">jeumpa-ncm</text><text x="570" y="326" class="d">≤ 40M</text>
+  <rect x="750" y="300" width="370" height="52" rx="8" fill="#1a2f24" stroke="#3d6450"/>
+  <text x="770" y="326" class="k">jeumpa-market</text><text x="960" y="326" class="d">Kronos · backtest</text>
+
+  <path d="M 205 352 L 205 378 M 580 352 L 580 378 M 935 352 L 935 378" stroke="#2e4a3b" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <rect x="40" y="378" width="1080" height="52" rx="8" fill="#16241d" stroke="#2e4a3b"/>
+  <text x="60" y="404" class="k">jeumpa-core</text>
+  <text x="400" y="404" class="d">tensor · operasi · Q4 · ternary · determinisme</text>
+  <text x="960" y="404" class="d">nol jaringan</text>
+</svg>

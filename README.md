@@ -213,11 +213,24 @@ Rinciannya di [`docs/blueprint.md`](docs/blueprint.md); syarat lulus tiap gate d
 
 ---
 
-## Untuk agen dan kontributor
+## Berkontribusi
 
-Baca **[AGENTS.md](AGENTS.md)** lebih dulu. Isinya piagam delapan baris yang mengikat semua keputusan, aturan kerja, dan definisi "gate lulus".
+Proyek ini belum punya kode yang bisa dijalankan — dan justru sekarang waktu paling ringan untuk ikut. Tidak ada warisan rumit yang harus dipahami lebih dulu.
 
-Ringkasnya: Rust untuk inti, Python hanya di `train/`, tanpa angka tanpa bukti, tanpa jaringan di jalur inti, tanpa menyentuh uang nyata.
+| Cara membantu | Contoh | Butuh apa |
+|---|---|---|
+| **Lapor** | bug, atau paragraf dokumen yang membingungkan | lima menit |
+| **Kirim angka** | `./scripts/bench.sh` di HP, laptop tua, atau Raspberry Pi-mu | satu terminal |
+| **Perbaiki dokumen** | satu penjelasan yang akhirnya bisa dipahami | satu pull request |
+| **Tulis kode** | crate, tes, kernel, perkakas | baca `AGENTS.md` dulu |
+
+Yang paling dibutuhkan sekarang: **angka dari mesin lemah**. Janji proyek ini adalah jalan di CPU 8GB, dan janji itu hanya bisa dibuktikan oleh orang yang memang punya mesin seperti itu.
+
+Baca **[CONTRIBUTING.md](CONTRIBUTING.md)** untuk alurnya, **[AGENTS.md](AGENTS.md)** untuk piagam yang mengikat semua keputusan, dan **[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)** untuk aturan pergaulannya. Nama yang sudah membantu tercatat di **[CONTRIBUTORS.md](CONTRIBUTORS.md)**.
+
+Ringkas aturannya: Rust untuk inti, Python hanya di `train/`, tanpa angka tanpa bukti, tanpa jaringan di jalur inti, tanpa menyentuh uang nyata.
+
+> Kalau kamu hanya punya satu hal untuk diberikan, berikan **laporan bahwa sesuatu tidak bekerja**. Itu kontribusi yang paling sering diabaikan dan paling berguna.
 
 ---
 

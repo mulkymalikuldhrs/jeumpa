@@ -31,7 +31,7 @@ Bungong Jeumpa, bunga identitas Aceh.
 
 Satu fase, satu gate. Fase dicentang penuh hanya kalau gate lulus: tes hijau, angka tercatat di `runs/<sesi>/metrics.json`, `USABLE.md` ditulis, dijelaskan ke pemilik, dan pesan commit memuat angka. Kotak per langkah boleh dicentang bertahap.
 
-Progres: **0 dari 9 fase** lulus gate.
+Progres: **1 dari 9 fase** lulus gate (Fase 0).
 
 ### Fase 0 · Fondasi
 - [x] `tensor.rs` beserta tes
@@ -41,7 +41,7 @@ Progres: **0 dari 9 fase** lulus gate.
 - [x] `train/kaggle/runner.py` (kerangka)
 - [x] `runs/000-baseline/`
 - [x] `USABLE.md` jeumpa-core
-- [ ] **Gate 0 lulus**
+- [x] **Gate 0 lulus**
 
 ### Fase 1 · Transformer
 - [ ] attention, multi-head, RoPE

@@ -14,7 +14,7 @@
 - [x] `train/kaggle/runner.py` (kerangka)
 - [x] `runs/000-baseline/`
 - [x] `USABLE.md` jeumpa-core (ditulis)
-- [ ] **Gate 0 lulus**
+- [x] **Gate 0 lulus**
 
 ## Fase 1 · Transformer
 - [ ] attention, multi-head, RoPE

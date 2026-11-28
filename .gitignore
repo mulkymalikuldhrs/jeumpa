@@ -1,6 +1,9 @@
 # Rust
 /target
 
+# Graphify (keluaran alat, dibangun ulang lokal)
+/graphify-out
+
 # Data dan model: tidak pernah masuk git
 /data/*
 !/data/.gitkeep

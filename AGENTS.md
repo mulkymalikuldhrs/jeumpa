@@ -85,6 +85,27 @@ Ketiganya wajib hijau. `./scripts/verify.sh` menjalankan semuanya.
 
 ---
 
+## 4b. Graphify (wajib)
+
+Setiap agen yang bekerja di repo ini **wajib** memakai graphify untuk
+memahami kode sebelum menyentuh berkas, dan **wajib** memperbarui graph
+setelah perubahan.
+
+- **Sebelum bekerja:** baca `graphify-out/GRAPH_REPORT.md` (dan query
+  `graphify-out/graph.json` bila perlu) untuk memahami struktur dan
+  ketergantungan. Jangan tebak dari nama berkas.
+- **Setelah perubahan:** jalankan ulang ekstraksi dan clustering:
+  ```bash
+  graphify extract . --code-only
+  graphify cluster-only . --no-label
+  ```
+  (untuk perubahan dokumen/gambar, jalankan tanpa `--code-only` agar
+  pass semantik ikut.)
+- **Sebelum commit:** pastikan `graphify-out/GRAPH_REPORT.md` mencerminkan
+  perubahan terbaru. Jangan commit perubahan kode tanpa memperbarui graph.
+- **Jangan** mengedit berkas di `graphify-out/` secara manual; semuanya
+  keluaran alat.
+
 ## 5. Kredensial
 
 Kredensial hanya hidup di Secrets: Kaggle Secrets, atau Secrets aplikasi.

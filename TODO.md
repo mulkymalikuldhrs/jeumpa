@@ -7,12 +7,14 @@
 - [ ] Verifikasi akun Kaggle untuk akses GPU
 
 ## Fase 0 · Fondasi
-- [ ] `tensor.rs` beserta tes
-- [ ] `ops.rs`: matmul, softmax, layernorm, dengan tes numerik
-- [ ] `nn.rs`: Linear, MLP, SGD, MSE
-- [ ] XOR konvergen
-- [ ] `train/kaggle/runner.py` (kerangka)
-- [ ] `runs/000-baseline/`
+- [x] `tensor.rs` beserta tes
+- [x] `ops.rs`: matmul, softmax, layernorm, dengan tes numerik
+- [x] `nn.rs`: Linear, MLP, SGD, MSE
+- [x] XOR konvergen
+- [x] `train/kaggle/runner.py` (kerangka)
+- [x] `runs/000-baseline/`
+- [x] `USABLE.md` jeumpa-core (ditulis)
+- [ ] **Gate 0 lulus**
 
 ## Fase 1 · Transformer
 - [ ] attention, multi-head, RoPE

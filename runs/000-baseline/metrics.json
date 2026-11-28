@@ -1,0 +1,1 @@
+{"task":"xor","epochs":2000,"lr":0.5,"seed":42,"final_loss":0.0000000000004825601,"max_abs_err":0.000000834465,"params":17}

@@ -9,6 +9,9 @@ branch="${1:-main}"
 : "${GL_TOKEN:?set GL_TOKEN for gitlab.com}"
 : "${CB_TOKEN:?set CB_TOKEN for codeberg.org}"
 
+# askpass runs as a separate process; it only sees exported variables.
+export GH_TOKEN GL_TOKEN CB_TOKEN
+
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 

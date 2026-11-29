@@ -66,7 +66,7 @@ pub fn scaled_dot_product_attention(
 /// vector norm, which is the property the test checks.
 pub fn rope(x: &mut [f32], pos: usize, theta: f32) {
     let d = x.len();
-    assert!(d % 2 == 0, "rope needs an even dimension, got {d}");
+    assert!(d.is_multiple_of(2), "rope needs an even dimension, got {d}");
     let half = d / 2;
     for i in 0..half {
         let inv_freq = theta.powf(-2.0 * i as f32 / d as f32);

@@ -6,6 +6,7 @@ members = [
     "crates/jeumpa-ncm",
     "crates/jeumpa-market",
     "crates/jeumpa-serve",
+    "crates/jeumpa-aceh",
 ]
 
 [workspace.package]

@@ -1,0 +1,172 @@
+From 3eb3a228c294e68f6119bb1de1ed02d77049d9cf Mon Sep 17 00:00:00 2001
+From: Mulky Malikul Dhaher <mulkymalikudhr@mail.com>
+Date: Sun, 29 Nov 2026 13:55:20 +0000
+Subject: [PATCH] fix(pages): dead footer links, sitemap 404 entry, CI runs the
+ real suite
+
+halal.html linked to scraping.html and request.html, both 404 on the live site. sitemap.xml advertised /labs/Autonomous-Organism/, also 404, and omitted halal.html. CI only echoed; it now runs bash test.sh (10 passed, 1 skipped). README counts and verification table refreshed for 2026-11-29.
+---
+ .github/workflows/ci.yml | 14 +++++++-------
+ .gitlab-ci.yml           | 12 +++++++-----
+ AGENTS.md                |  2 +-
+ CHANGELOG.md             |  6 ++++++
+ README.md                | 20 ++++++++++----------
+ halal.html               |  2 +-
+ sitemap.xml              |  2 +-
+ 7 files changed, 33 insertions(+), 25 deletions(-)
+
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 9d55157..35c0c52 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -1,13 +1,13 @@
+ name: CI
+ on: [push, pull_request]
++
+ jobs:
+-  lint:
++  test:
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
+-      - name: Validate HTML
+-        run: |
+-          for f in $(find . -name "*.html"); do
+-            echo "Checking $f..."
+-            xmllint --noout "$f" 2>/dev/null || echo "  xmllint not available, skipping validation"
+-          done
++      - uses: actions/setup-node@v4
++        with:
++          node-version: '20'
++      - name: Repository and regression tests
++        run: bash test.sh
+diff --git a/.gitlab-ci.yml b/.gitlab-ci.yml
+index 797b42b..bf43abe 100644
+--- a/.gitlab-ci.yml
++++ b/.gitlab-ci.yml
+@@ -1,8 +1,10 @@
+ stages:
+-  - validate
++  - test
+ 
+-validate:
+-  stage: validate
++test:
++  stage: test
++  image: node:20
++  before_script:
++    - apt-get update && apt-get install -y --no-install-recommends python3
+   script:
+-    - echo "Repository validated"
+-    - test -f README.md && echo "README exists" || echo "No README"
++    - bash test.sh
+diff --git a/AGENTS.md b/AGENTS.md
+index 336f4dd..a835773 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -21,7 +21,7 @@
+ # see README
+ 
+ # Test
+-# no tests
++bash test.sh
+ ```
+ 
+ ## Quick Start
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 11289ee..9f58f86 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,5 +1,11 @@
+ # Changelog
+ 
++## 2026-11-29
++- Removed two dead footer links (`scraping.html`, `request.html`) from `halal.html`
++- Removed the 404 `/labs/Autonomous-Organism/` entry from `sitemap.xml` and added `halal.html`
++- CI now runs the real suite: `bash test.sh` in GitHub Actions, GitLab CI and Woodpecker
++- README: file count, test results and deployment check brought up to date
++
+ ## 2026-07-03
+ - Added Dockerfile + nginx.conf for containerized dev
+ - Added .editorconfig for consistent formatting
+diff --git a/README.md b/README.md
+index dfafd06..2f0d278 100644
+--- a/README.md
++++ b/README.md
+@@ -13,11 +13,11 @@
+ </p>
+ 
+ **Kind:** Static organisation website  
+-**Default branch:** `main` · **Branches:** 1 · **Files:** 53 · **Inspected:** 2026-11-24
++**Default branch:** `main` · **Branches:** 1 · **Files:** 59 · **Checked:** 2026-11-29
+ 
+ ---
+ 
+-This README describes what is in the repository. It was written from a read-only inspection of the code on 2026-11-24. No build, test suite or deployment was run, and nothing here is a claim that the project works in production.
++This README describes what is in the repository. It was last checked on 2026-11-29: the test suite was run locally and the public pages were fetched over HTTP. Every claim below is limited to what that check covered. Nothing here is a promise about future behaviour.
+ 
+ The same file is committed on every branch of this repository. Code differences between branches are not described here.
+ 
+@@ -113,20 +113,20 @@ No `.env.example` file is present, so no variable names are listed.
+ 
+ | Check | How | Result |
+ | --- | --- | --- |
+-| Repository tree | Shallow clone of `main`, file walk | 53 files |
++| Repository tree | File walk of a fresh clone of `main` | 59 files |
+ | Manifest | `package.json` parsed | no npm manifest |
+-| Tests | Files matching test paths or `.test`/`.spec` | 3 files, not executed |
+-| CI | Workflow files at the root | .gitlab-ci.yml |
+-| Docker | Dockerfile or Compose at the root | present |
++| Tests | `bash test.sh` — 5 Python tests, 6 Node tests | **10 passed, 1 skipped** (browser test needs Chrome) |
++| CI | Workflow files at the root | `.github/workflows/ci.yml`, `.gitlab-ci.yml`, `.woodpecker.yml` |
++| Docker | Dockerfile at the root | present |
+ | Python | `pyproject.toml` or `requirements.txt` | absent |
+ | Rust | `Cargo.toml` | absent |
+-| Build | Any build command | **not run** |
+-| Tests | Any test command | **not run** |
+-| Deploy | Any deployment | **not checked** |
++| Build | Any build command | none declared, nothing to build |
++| Deploy | HTTP GET of every public page on `dhaher-labs.codeberg.page` | all 200 |
++| Links | Local link check across the 12 HTML files | 2 dead links found and removed |
+ 
+ ## Not verified
+ 
+-- No local preview or link check was performed for this README.
++- No local preview server was started; the pages were fetched from the deployed site instead.
+ - The Deploy target described by the old README was not verified.
+ - Content accuracy is the owner's responsibility.
+ - The number of branches is 1; every branch receives this same README, so branch-specific behaviour is out of scope.
+diff --git a/halal.html b/halal.html
+index c0fc4d2..38d1d57 100644
+--- a/halal.html
++++ b/halal.html
+@@ -273,7 +273,7 @@ footer{text-align:center;padding:26px;color:#6b7280;font-size:.85rem;border-top:
+ <footer>
+   <div class="container">
+     <div>© 2026 Halal OS — Pendampingan Sertifikasi Halal UMKM · BPJPH Fase 2 · Deadline 17 Okt 2026</div>
+-    <div style="margin-top:6px"><a href="https://t.me/dhaherautobot?start=halal" target="_blank" rel="noopener">Telegram @dhaherautobot</a> · <a href="scraping.html">Scraping</a> · <a href="request.html">Request Data</a></div>
++    <div style="margin-top:6px"><a href="https://t.me/dhaherautobot?start=halal" target="_blank" rel="noopener">Telegram @dhaherautobot</a></div>
+     <div style="margin-top:8px;color:#9ca3af">Disclaimer: Halal OS bukan BPJPH/MUI. Data 17,4jt &amp; 5,7% adalah estimasi publik BPJPH per 2024–2025 dan dapat berubah. Keputusan sertifikasi di BPJPH.</div>
+   </div>
+ </footer>
+diff --git a/sitemap.xml b/sitemap.xml
+index bfaef2c..7e6f72c 100644
+--- a/sitemap.xml
++++ b/sitemap.xml
+@@ -3,7 +3,6 @@
+   <url><loc>https://dhaher-labs.codeberg.page/</loc><priority>1.0</priority></url>
+   <url><loc>https://dhaher-labs.codeberg.page/labs/</loc><priority>0.9</priority></url>
+   <url><loc>https://dhaher-labs.codeberg.page/labs/repos.html</loc><priority>0.7</priority></url>
+-  <url><loc>https://dhaher-labs.codeberg.page/labs/Autonomous-Organism/</loc><priority>0.5</priority></url>
+   <url><loc>https://dhaher-labs.codeberg.page/systems/status.html</loc><priority>0.8</priority></url>
+   <url><loc>https://dhaher-labs.codeberg.page/systems/graph.html</loc><priority>0.8</priority></url>
+   <url><loc>https://dhaher-labs.codeberg.page/systems/jeumpa-llm.html</loc><priority>0.7</priority></url>
+@@ -11,4 +10,5 @@
+   <url><loc>https://dhaher-labs.codeberg.page/systems/tools.html</loc><priority>0.6</priority></url>
+   <url><loc>https://dhaher-labs.codeberg.page/systems/seulawah-dynamics.html</loc><priority>0.5</priority></url>
+   <url><loc>https://dhaher-labs.codeberg.page/systems/seulawah-framework.html</loc><priority>0.5</priority></url>
++  <url><loc>https://dhaher-labs.codeberg.page/halal.html</loc><priority>0.5</priority></url>
+ </urlset>
+-- 
+2.43.0
+

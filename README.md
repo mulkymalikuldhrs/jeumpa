@@ -78,12 +78,22 @@ crates/jeumpa-decide/    decision heads · calibration · conformal · router
 crates/jeumpa-ncm/       tokeniser + generator (inference)
 crates/jeumpa-market/    Kronos · backtester · risk gate
 crates/jeumpa-serve/     OpenAI-compatible API · CLI · WASM
+crates/jeumpa-aceh/      Bahasa Aceh detection · lexicon · offline (ADR-0004)
 train/                   Python lives ONLY here (ADR-0002)
 docs/                    architecture · design · criteria · ADR · i18n
 configs/ schemas/        model and dataset configs · JSON output schemas
 runs/                    one directory per experiment, numbers only
 assets/ scripts/         illustrations · bench.sh · verify.sh · sync-remotes.sh
 ```
+
+## One Jeumpa
+
+The older `jeumpallm` was a free-LLM provider gateway: 30+ providers,
+an HTTP server, network on every path. It could not live beside this
+repository without breaking the charter, so it is archived and only its
+offline Aceh language module survives — lexicon, detection, suffix rules
+in `crates/jeumpa-aceh`, with no dependencies. Reason and full list of
+what was left behind: [ADR-0004](docs/adr/0004-modul-bahasa-aceh.md).
 
 ## Docs
 

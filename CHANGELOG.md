@@ -6,6 +6,8 @@ gate lulus.
 ## [Unreleased]
 
 ### Added
+- `crates/jeumpa-aceh`: leksikon 120 kata, `detect`, `analyse`, `tokenize`,
+  aturan akhiran `-nyan`/`-nyoe` — diserap dari JeumpaLM, tanpa jaringan
 - Kerangka repo: lima crate, folder `train/`, `docs/`, `runs/`
 - Dokumentasi: arsitektur, design, blueprint, criteria, api, data,
   testing, ops-kaggle, keamanan, glosarium, model card
@@ -17,6 +19,7 @@ gate lulus.
 - `AGENTS.md` diperluas: batas keras, gate, etika
 
 ### Decisions
+- ADR-0004: modul bahasa Aceh diserap dari JeumpaLM, gateway tidak
 - ADR-0001: nama proyek `jeumpa` beserta delapan prinsipnya
 - ADR-0002: Rust untuk inti, Python hanya untuk training
 - ADR-0003: GPU T4×2 di Kaggle, bukan TPU

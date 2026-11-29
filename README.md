@@ -1,165 +1,105 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Jeumpa — predictive, concept, decision" width="100%">
+  <img src="assets/banner.svg" alt="Jeumpa — predictive · concept · decision" width="100%">
 </p>
 
+<h1 align="center">Jeumpa</h1>
+
+<p align="center"><b>A small decision engine. CPU only. Offline. No server, no account.</b></p>
+
 <p align="center">
-  <b>Mesin keputusan kecil: jalan di CPU, offline, tanpa server, tanpa akun.</b><br>
-  Model inti tidak lebih dari 40 juta parameter. Boleh menjawab "saya tidak tahu".
+  <a href="README.md">English</a> ·
+  <a href="docs/i18n/README.id.md">Indonesia</a> ·
+  <a href="docs/i18n/README.ace.md">Aceh</a> ·
+  <a href="docs/i18n/README.zh.md">中文</a> ·
+  <a href="docs/i18n/README.ru.md">Русский</a> ·
+  <a href="docs/i18n/README.ja.md">日本語</a>
 </p>
 
 ---
 
-## Apa ini
+## What it is
 
-Jeumpa menerima keadaan — teks, angka pasar, gambar — lalu menjawab dalam bentuk yang bisa langsung dipakai kode lain: **pilihan, skor, atau probabilitas**, beserta tingkat keyakinan. Ia bukan chatbot dan tidak menulis paragraf.
+Jeumpa takes a state — text, market numbers, an image — and returns something code can use: a choice, a score, or a probability, with a confidence level. It is not a chatbot. It does not write prose.
 
-| Batas keras | Nilai |
-|---|---|
-| Model inti | ≤ 40 juta parameter |
-| Jalur cepat tanpa LLM | < 500 ms di CPU 8GB (target) |
-| Kalibrasi | ECE < 0,15 |
-| RAM puncak | < 1,5 GB |
-| Jaringan di `jeumpa-core` | nol |
+When the input is outside what the model has seen, it answers **"I don't know"**. That is a valid output, not a failure.
 
-> **Status: rencana.** Belum ada implementasi; lima crate masih kerangka kosong. Angka di atas adalah target, bukan hasil pengukuran.
+## Hard limits
 
-## Filosofi
+| Limit | Value | State |
+|---|---|---|
+| Core model | ≤ 40M parameters | enforced by tests from Phase 1 |
+| Fast path, no LLM | < 500 ms on 8 GB CPU | target |
+| Calibration | ECE < 0.15 | target |
+| Peak RAM | < 1.5 GB | target |
+| Network inside `jeumpa-core` | zero | enforced |
+| `unsafe` | none in v1 | enforced |
 
-Bungong Jeumpa, bunga identitas Aceh.
+## Status
 
-## Ceklist tahapan pengembangan
+Phase 0 (foundation) passed its gate. Everything after it is still a plan.
 
-Satu fase, satu gate. Fase dicentang penuh hanya kalau gate lulus: tes hijau, angka tercatat di `runs/<sesi>/metrics.json`, `USABLE.md` ditulis, dijelaskan ke pemilik, dan pesan commit memuat angka. Kotak per langkah boleh dicentang bertahap.
+Measured, from `runs/000-baseline/metrics.json`: XOR task, 2000 epochs, learning rate 0.5, seed 42, 17 parameters, final loss `4.83e-13`, max absolute error `8.34e-7`.
 
-Progres: **1 dari 9 fase** lulus gate (Fase 0).
+Not measured: latency, RAM, ECE, any language-model result. Do not quote a number that is not in `runs/`.
 
-### Fase 0 · Fondasi
-- [x] `tensor.rs` beserta tes
-- [x] `ops.rs`: matmul, softmax, layernorm, dengan tes numerik
-- [x] `nn.rs`: Linear, MLP, SGD, MSE
-- [x] XOR konvergen
-- [x] `train/kaggle/runner.py` (kerangka)
-- [x] `runs/000-baseline/`
-- [x] `USABLE.md` jeumpa-core
-- [x] **Gate 0 lulus**
-
-### Fase 1 · Transformer
-- [ ] attention, multi-head, RoPE
-- [ ] model bahasa tingkat karakter
-- [ ] `replay.rs`
-- [ ] **Gate 1 lulus**
-
-### Fase 2 · Kuantisasi
-- [ ] dequantisasi Q4_0
-- [ ] kernel ternary
-- [ ] tabel banding tiga format
-- [ ] **Gate 2 lulus**
-
-### Fase 3 · Decision engine
-- [ ] head choice, score, noul
-- [ ] kalibrasi suhu (ECE < 0,15)
-- [ ] conformal, abstain, unbound
-- [ ] router aksara
-- [ ] pemuat ONNX lewat `ort`
-- [ ] **Gate 3 lulus**
-
-### Fase 4 · NCM
-- [ ] tokenizer residual VQ bertingkat
-- [ ] generator block-diagonal
-- [ ] sampler 12 langkah
-- [ ] inference di Rust
-- [ ] sesi Kaggle pertama, kedua, ketiga
-- [ ] **Gate 4 lulus**
-
-### Fase 5 · Hierarkis
-- [ ] head membaca kode lapisan tengah
-- [ ] berhenti lebih awal lewat conformal
-- [ ] laporan langkah berbanding akurasi
-- [ ] **Gate 5 lulus**
-
-### Fase 6 · Pasar
-- [ ] port Kronos-small
-- [ ] backtester dan tes anti-leakage
-- [ ] risk gate
-- [ ] **Gate 6 lulus**
-
-### Fase 7 · Serve
-- [ ] axum kompatibel OpenAI
-- [ ] ekspor ONNX
-- [ ] WASM dan halaman statis
-- [ ] **Gate 7 lulus**
-
-### Fase 8 · Agen
-- [ ] loop perkakas di sandbox
-- [ ] diff review
-- [ ] audit log
-- [ ] **Gate 8 lulus**
-
-### Prasyarat yang menunggu
-- [ ] Konfirmasi spek laptop: RAM, CPU, sistem operasi
-- [ ] Repo Hugging Face privat bernama `jeumpa`
-- [x] Repo GitHub `jeumpa`
-- [ ] Verifikasi akun Kaggle untuk akses GPU
-
-Tidak masuk versi pertama: OCR dan vision, GGUF, aplikasi mobile native, MoE penuh.
-
-Ceklist ini dicerminkan dari [`TODO.md`](TODO.md). Kalau keduanya berbeda, `TODO.md` yang berlaku.
-
-## Struktur repo
-
-```
-jeumpa/
-├── crates/
-│   ├── jeumpa-core/      tensor · operasi · Q4 · ternary · determinisme
-│   ├── jeumpa-decide/    head keputusan · kalibrasi · conformal · router
-│   ├── jeumpa-ncm/       tokenizer + generator (inference)
-│   ├── jeumpa-market/    Kronos · backtester · risk gate
-│   └── jeumpa-serve/     API kompatibel OpenAI · CLI · WASM
-├── train/                Python HANYA di sini (ADR-0002)
-├── docs/                 arsitektur · design · blueprint · criteria · ADR
-├── configs/              konfigurasi model dan dataset
-├── schemas/              skema JSON keluaran keputusan
-├── runs/                 catatan tiap percobaan
-├── assets/               banner dan ilustrasi
-├── scripts/              bench.sh · verify.sh · sync-remotes.sh
-└── AGENTS.md             piagam dan aturan kerja
-```
-
-## Mulai
-
-Belum ada yang bisa dijalankan. Setelah Fase 0:
+## Quick start
 
 ```bash
-cargo test                    # tes numerik untuk tensor dan operasi
-cargo run -p jeumpa-serve     # menyapa, bukan melayani apa pun
-./scripts/verify.sh           # fmt + clippy + test
+cargo test                                      # numeric tests for tensor and ops
+cargo run -p jeumpa-core --example xor_baseline  # prints the metrics as JSON
+./scripts/verify.sh                             # fmt + clippy + test
 ```
 
-## Dokumentasi
+Needs Rust stable. Nothing touches the network.
 
-| Berkas | Isi |
-|---|---|
-| [architecture.md](docs/architecture.md) | trait, lapisan, invarian |
-| [design.md](docs/design.md) | keputusan beserta alasannya |
-| [blueprint.md](docs/blueprint.md) | urutan pembangunan |
-| [criteria.md](docs/criteria.md) | syarat lulus tiap gate |
-| [api.md](docs/api.md) | endpoint dan bentuk JSON |
-| [data.md](docs/data.md) | aturan dataset dan anti-kebocoran |
-| [testing.md](docs/testing.md) | matriks tes dan toleransi |
-| [security.md](docs/security.md) | aset, ancaman, penjaganya |
-| [ops-kaggle.md](docs/ops-kaggle.md) | checklist sesi GPU |
-| [glossary.md](docs/glossary.md) | istilah AI sederhana |
-| [mirrors.md](docs/mirrors.md) | cermin GitLab dan Codeberg |
-| [adr/](docs/adr/) | catatan keputusan |
+## Roadmap
 
-## Berkontribusi
+One phase, one gate. A gate passes only when all five exist: green tests, numbers in `runs/<session>/metrics.json`, a written `USABLE.md`, the result explained to the owner, and the numbers in the commit message.
 
-Baca [CONTRIBUTING.md](CONTRIBUTING.md) untuk alurnya, [AGENTS.md](AGENTS.md) untuk aturan yang mengikat, dan [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) untuk aturan pergaulan.
+| Phase | Content | Gate |
+|---|---|---|
+| 0 · Foundation | tensor, ops, Linear/MLP, XOR, runner skeleton | **passed** |
+| 1 · Transformer | attention, multi-head, RoPE, character LM, `replay.rs` | open |
+| 2 · Quantisation | Q4_0 dequantisation, ternary kernel, three-format comparison | open |
+| 3 · Decision engine | choice · score · noul heads, temperature scaling, conformal, abstain, script router, ONNX loader | open |
+| 4 · NCM | residual VQ tokeniser, block-diagonal generator, 12-step sampler, Rust inference | open |
+| 5 · Hierarchical | heads reading mid-layer codes, early exit through conformal | open |
+| 6 · Market | Kronos-small port, backtester, anti-leakage tests, risk gate | open |
+| 7 · Serve | OpenAI-compatible axum API, ONNX export, WASM | open |
+| 8 · Agent | sandboxed tool loop, diff review, audit log | open |
 
-Ringkasnya: Rust untuk inti, Python hanya di `train/`, tanpa angka tanpa bukti, tanpa jaringan di jalur inti, tanpa menyentuh uang nyata. Laporan bahwa sesuatu **tidak** bekerja tetap dihitung sebagai kontribusi.
+Item-by-item detail: [`TODO.md`](TODO.md). Gate criteria: [`docs/criteria.md`](docs/criteria.md).
 
-## Lisensi dan kredit
+## Repository
 
-Apache-2.0. Lihat [LICENSE](LICENSE).
+```
+crates/jeumpa-core/      tensor · ops · quantisation · determinism
+crates/jeumpa-decide/    decision heads · calibration · conformal · router
+crates/jeumpa-ncm/       tokeniser + generator (inference)
+crates/jeumpa-market/    Kronos · backtester · risk gate
+crates/jeumpa-serve/     OpenAI-compatible API · CLI · WASM
+train/                   Python lives ONLY here (ADR-0002)
+docs/                    architecture · design · criteria · ADR · i18n
+configs/ schemas/        model and dataset configs · JSON output schemas
+runs/                    one directory per experiment, numbers only
+assets/ scripts/         illustrations · bench.sh · verify.sh · sync-remotes.sh
+```
 
-Dibuat oleh **Mulky Malikul Dhaher**.
+## Docs
+
+[architecture](docs/architecture.md) · [design](docs/design.md) · [blueprint](docs/blueprint.md) · [criteria](docs/criteria.md) · [api](docs/api.md) · [data](docs/data.md) · [testing](docs/testing.md) · [security](docs/security.md) · [ops-kaggle](docs/ops-kaggle.md) · [glossary](docs/glossary.md) · [mirrors](docs/mirrors.md) · [ADR](docs/adr/)
+
+## Rules
+
+- Rust for the core. Python only in `train/`. The contract between them is ONNX.
+- No number without evidence in `runs/`.
+- No network, no server, no account on the core path.
+- No real money, no automatic execution.
+
+Full rules: [`AGENTS.md`](AGENTS.md). Contribution flow: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Licence and credit
+
+Apache-2.0 — see [`LICENSE`](LICENSE).
+
+Built by **Mulky Malikul Dhaher**. Bungong Jeumpa, the flower of Aceh.

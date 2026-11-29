@@ -1,10 +1,16 @@
-//! Lexicon ported verbatim from JeumpaLM `src/python/aceh.py`.
+//! Lexicon ported from JeumpaLM `src/python/aceh.py`, then filtered.
 //! Generated once; edit by hand only when the source list changes.
+//!
+//! Words that are ordinary Bahasa Indonesia (or shared with it verbatim)
+//! were dropped: `dan`, `dalam`, `kamu`, `susah`, `le`, `si`, `tak`,
+//! `sana`, `kadang`, `sabab`, `sangkut`, `galak`, `awak`. They made normal
+//! Indonesian text score as Aceh without saying anything about the text.
+//! The genuine Aceh forms stay: `susoh` (not `susah`), `ngön` (not `dan`),
+//! `gata`/`kamoe` (not `kamu`).
 
-/// Common Bahasa Aceh function words used by [`crate::detect`].
+/// Distinctly Bahasa Aceh function words used by [`crate::detect`].
 pub const LEXICON: &[&str] = &[
     "aneuk",
-    "awak",
     "awaklon",
     "awaknyan",
     "bak",
@@ -16,12 +22,9 @@ pub const LEXICON: &[&str] = &[
     "boh",
     "bumoe",
     "bôh",
-    "dalam",
-    "dan",
     "droe",
     "droeneuh",
     "droë",
-    "galak",
     "gampong",
     "gata",
     "geu",
@@ -40,10 +43,8 @@ pub const LEXICON: &[&str] = &[
     "jeut",
     "jih",
     "ka",
-    "kadang",
     "kamo",
     "kamoe",
-    "kamu",
     "keu",
     "keubit",
     "keureuna",
@@ -51,7 +52,6 @@ pub const LEXICON: &[&str] = &[
     "kheun",
     "lage",
     "lagèe",
-    "le",
     "leupah",
     "lheëh",
     "lon",
@@ -90,23 +90,17 @@ pub const LEXICON: &[&str] = &[
     "reu",
     "reuse",
     "röt",
-    "sabab",
     "saban",
-    "sana",
-    "sangkut",
     "sarée",
     "seu",
     "seukeu",
     "seukeue",
     "seulamat",
     "seunang",
-    "si",
     "siblah",
     "sinoe",
-    "susah",
     "susoh",
     "ta",
-    "tak",
     "taleu",
     "tanyo",
     "tem",

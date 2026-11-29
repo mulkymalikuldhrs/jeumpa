@@ -6,7 +6,7 @@ gate lulus.
 ## [Unreleased]
 
 ### Added
-- `crates/jeumpa-aceh`: leksikon 120 kata, `detect`, `analyse`, `tokenize`,
+- `crates/jeumpa-aceh`: leksikon, `detect`, `analyse`, `tokenize`,
   aturan akhiran `-nyan`/`-nyoe` — diserap dari JeumpaLM, tanpa jaringan
 - Kerangka repo: lima crate, folder `train/`, `docs/`, `runs/`
 - Dokumentasi: arsitektur, design, blueprint, criteria, api, data,
@@ -17,6 +17,9 @@ gate lulus.
 - Templat pull request dan issue
 ### Changed
 - `AGENTS.md` diperluas: batas keras, gate, etika
+- `jeumpa-aceh`: 13 kata Indonesia biasa (`dan`, `dalam`, `kamu`, `susah`,
+  `le`, `si`, `tak`, `sana`, `kadang`, `sabab`, `sangkut`, `galak`, `awak`)
+  dibuang dari leksikon; kalimat Indonesia ber-`dan` kini berskor 0,0
 
 ### Decisions
 - ADR-0004: modul bahasa Aceh diserap dari JeumpaLM, gateway tidak

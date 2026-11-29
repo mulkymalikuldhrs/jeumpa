@@ -112,6 +112,40 @@ mod tests {
     }
 
     #[test]
+    fn indonesian_with_dan_is_not_aceh() {
+        // `dan` used to be in the lexicon, so this sentence scored 0.3333.
+        let text = "saya dan kamu pergi ke pasar";
+        assert!(text.split_whitespace().any(|w| w == "dan"));
+        let d = analyse(text);
+        assert_eq!(d.confidence, 0.0, "matched={:?}", d.matched);
+        assert!(!d.detected);
+    }
+
+    #[test]
+    fn indonesian_paragraph_stays_below_threshold() {
+        let text = "dalam rapat itu dan kami membahas susah dan mudah, \
+                    tak ada yang lewat begitu saja di sana";
+        let d = analyse(text);
+        assert!(
+            d.confidence < DETECT_THRESHOLD,
+            "confidence={} matched={:?}",
+            d.confidence,
+            d.matched
+        );
+        assert!(!d.detected);
+    }
+
+    #[test]
+    fn ordinary_indonesian_words_are_not_in_lexicon() {
+        for w in [
+            "dan", "dalam", "kamu", "susah", "le", "si", "tak", "sana", "kadang", "sabab",
+            "sangkut", "galak", "awak",
+        ] {
+            assert!(!LEXICON.contains(&w), "{w} is ordinary Bahasa Indonesia");
+        }
+    }
+
+    #[test]
     fn aceh_sentence_is_detected() {
         let d = analyse("peue haba gata, ka teuka u gampong nyoe?");
         assert!(d.detected, "confidence={}", d.confidence);

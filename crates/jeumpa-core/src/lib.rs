@@ -2,6 +2,10 @@
 //!
 //! Fondasi seluruh sistem. Tidak ada I/O jaringan di sini (Piagam #6).
 
+pub mod attention;
+
+pub use attention::{rope, scaled_dot_product_attention, MultiHead};
+
 use std::f32;
 
 /// Tensor sederhana: data flat + bentuk.

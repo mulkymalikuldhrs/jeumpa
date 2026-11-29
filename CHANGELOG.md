@@ -6,6 +6,9 @@ gate lulus.
 ## [Unreleased]
 
 ### Added
+- `jeumpa-core::attention`: scaled dot-product dengan mask kausal,
+  multi-head Q/K/V/O, dan RoPE — 12 tes hijau, angka di
+  `runs/001-attention/metrics.json`
 - `crates/jeumpa-aceh`: leksikon, `detect`, `analyse`, `tokenize`,
   aturan akhiran `-nyan`/`-nyoe` — diserap dari JeumpaLM, tanpa jaringan
 - Kerangka repo: lima crate, folder `train/`, `docs/`, `runs/`

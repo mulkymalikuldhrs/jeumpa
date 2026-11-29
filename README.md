@@ -59,7 +59,7 @@ One phase, one gate. A gate passes only when all five exist: green tests, number
 | Phase | Content | Gate |
 |---|---|---|
 | 0 · Foundation | tensor, ops, Linear/MLP, XOR, runner skeleton | **passed** |
-| 1 · Transformer | attention, multi-head, RoPE, character LM, `replay.rs` | open |
+| 1 · Transformer | attention ✓, multi-head ✓, RoPE ✓, character LM, `replay.rs` | open |
 | 2 · Quantisation | Q4_0 dequantisation, ternary kernel, three-format comparison | open |
 | 3 · Decision engine | choice · score · noul heads, temperature scaling, conformal, abstain, script router, ONNX loader | open |
 | 4 · NCM | residual VQ tokeniser, block-diagonal generator, 12-step sampler, Rust inference | open |

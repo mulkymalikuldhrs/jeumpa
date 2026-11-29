@@ -1,0 +1,1 @@
+{"seq":4,"d_model":8,"heads":2,"seed":42,"params_multi_head":288,"checksum":-3.54210973,"repeat_max_abs_diff":0.000e0,"causal_isolation_max_abs_diff":0.000e0,"rope_norm_drift":4.768e-7}

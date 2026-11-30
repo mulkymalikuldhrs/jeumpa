@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Mesin keputusan kecil: jalan di CPU, offline, tanpa server, tanpa akun.</b><br>
-  Model inti tidak lebih dari 40 juta parameter. Boleh menjawab "saya tidak tahu".
+  Model inti tidak lebih dari 40 juta parameter. Bisa menjawab "saya tidak tahu".
 </p>
 
 ---

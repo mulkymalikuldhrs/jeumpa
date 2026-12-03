@@ -99,6 +99,20 @@ WDBC hanya 57 sampel.
   replay, latency/RAM, dan uji offline belum diukur.
 
 ## Fase 4 · Hierarchical/NCM — OPTIONAL, EVIDENCE-GATED
+
+Rencana, urutan, dan syarat bukti: `docs/adr/0006-urutan-ncm-laya-kronos.md`.
+NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
+
+- [ ] Tahap A · NCM-1: tokenizer residual-VQ deterministik di `jeumpa-ncm`
+  (codebook, encode/decode, tes round-trip, kode stabil antar-jalan,
+  penolakan input non-finite). Belum ada klaim metrik di tahap ini.
+- [ ] Tahap B · NCM-2: predictor coarse-to-fine dan early exit; bandingkan
+  Brier, NLL, ECE, coverage, set size, abstain, dan latency terhadap
+  baseline Gate 1; bukti di `runs/004-ncm-baseline/`. Gate 4 hanya lulus
+  jika ada manfaat atau trade-off yang jelas dengan total parameter ≤40M.
+- [ ] Tahap C · Laya: harness pembanding di `train/` dengan versi paket,
+  lisensi, dan jumlah parameter dicatat; tidak menjadi dependensi crate
+  dan tidak masuk jalur keputusan.
 - [ ] Tetapkan baseline pembanding dari Fase 1–3.
 - [ ] Implementasikan residual VQ/tokenizer hanya jika sesuai dengan tugas.
 - [ ] Uji hierarchical predictor dan coarse-to-fine inference.
@@ -108,6 +122,10 @@ WDBC hanya 57 sampel.
 - [ ] Gate hanya lulus jika ada peningkatan atau trade-off yang jelas dan dapat diterima.
 
 ## Fase 5 · Domain extension: time-series/market
+- [ ] Tahap D · Kronos: data OHLCV berlisensi, split kronologis,
+  anti-lookahead, baseline per horizon, lalu Kronos varian terkecil sebagai
+  pembanding. Bobot tidak disimpan di repo; catat nama, versi, hash, dan
+  lisensi.
 - [ ] Definisikan target, horizon, unit, dan label secara eksplisit.
 - [ ] Buat baseline sederhana untuk setiap horizon.
 - [ ] Evaluasi distribusi, bukan hanya arah naik/turun.

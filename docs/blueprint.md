@@ -45,6 +45,9 @@ mingguan bukan komitmen; gate dan bukti yang menentukan progres.
 → Gate 3.
 
 ## Fase 4 · Hierarchical/NCM — opsional
+
+NCM di sini berarti Next-Concept Model. Urutan pengerjaan NCM → Laya →
+Kronos dan syarat bukti tiap tahap ada di ADR-0006.
 1. Tetapkan baseline pembanding yang sudah lulus Gate 1–3.
 2. Implementasikan residual VQ hanya bila representasi bertingkat relevan.
 3. Uji predictor coarse-to-fine.
@@ -60,6 +63,9 @@ mingguan bukan komitmen; gate dan bukti yang menentukan progres.
 4. Split kronologis, anti-lookahead, dan drift analysis.
 5. Backtest spread, fee, slippage, latency, dan risk gate.
 6. Kronos-small menjadi kandidat pembanding, bukan asumsi default.
+
+Laya dan Kronos hanya dipakai sebagai pembanding eksternal di `train/`;
+keduanya tidak masuk jalur keputusan (ADR-0006).
 → Gate 5.
 
 ## Fase 6 · Serving

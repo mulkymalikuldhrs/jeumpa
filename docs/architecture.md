@@ -82,7 +82,9 @@ dengan tes kontrak; jangan mengklaim modul tersebut sudah ada.
 - `jeumpa-serve`: CLI dan API structured inference.
 
 Crate `jeumpa-ncm`, `jeumpa-market`, dan `jeumpa-serve` masih kerangka
-kosong. Tidak ada crate `jeumpa-aceh` pada snapshot ini; rencana modul
+kosong. Pembanding eksternal Laya dan Kronos berjalan di `train/`, bukan
+sebagai crate, dan tidak pernah menjadi dependensi jalur keputusan
+(ADR-0006). Tidak ada crate `jeumpa-aceh` pada snapshot ini; rencana modul
 Bahasa Aceh offline belum diimplementasikan.
 
 Tidak ada crate yang bergantung pada `serve`. `jeumpa-core` tidak

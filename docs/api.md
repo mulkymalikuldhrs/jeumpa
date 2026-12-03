@@ -102,8 +102,12 @@ menggunakan `schemas/decision.schema.json`.
 
 ## Aturan
 
-- JSON tervalidasi dengan `schemas/decision.schema.json`.
-- Setiap output menyertakan model/config/schema version dan latency.
+- Setiap successful decision response, termasuk abstention yang valid,
+  harus tervalidasi dengan `schemas/decision.schema.json` dan menyertakan
+  model/config/schema version serta latency.
+- HTTP 400 validation-error envelope adalah respons error terpisah; jangan
+  validasi dengan decision schema atau memaksakan metadata model yang tidak
+  tersedia ketika predictor tidak dijalankan.
 - Tidak ada LLM pada jalur decide.
 - Tidak ada network egress dari jalur core.
 - Jangan menganggap probabilitas sebagai jaminan hasil individual.

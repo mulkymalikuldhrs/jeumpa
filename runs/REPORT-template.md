@@ -4,25 +4,43 @@
 - Git SHA:
 - Perangkat:
 - Durasi:
+- Dataset/split manifest:
+- Model/config hash:
 
 ## Yang dikerjakan
 Dua atau tiga kalimat. Bukan cerita.
 
 ## Angka
 
-| Metrik | Sebelum | Sesudah | Catatan |
-|---|---|---|---|
-|  |  |  |  |
+| Metrik | Baseline | Hasil | Split | Catatan |
+|---|---:|---:|---|---|
+| Accuracy | | | | |
+| Brier Score | | | | |
+| NLL | | | | |
+| ECE | | | | bins/sample count |
+| Coverage | | | | nominal vs empirical |
+| Average set size | | | | |
+| Abstention rate | | | | |
+| Selective risk | | | | |
+| Latency | | | | |
+| Peak RAM | | | | |
+
+Metrik yang tidak relevan untuk eksperimen ini ditandai N/A dengan alasan.
 
 ## Lulus gate?
-- [ ] ya
-- [ ] tidak, karena:
+- [ ] Ya
+- [ ] Tidak, karena:
 
 ## Yang mengejutkan
-Terutama yang buruk.
+Terutama hasil yang buruk atau berlawanan dengan hipotesis.
 
 ## Yang belum diukur
-Daftar hal yang kita tidak ketahui. Ini bagian terpenting.
+Daftar hal yang belum diketahui.
+
+## Batas penggunaan
+- Bisa:
+- Belum bisa:
+- Jangan dipakai untuk:
 
 ## Langkah berikutnya
 Satu langkah.

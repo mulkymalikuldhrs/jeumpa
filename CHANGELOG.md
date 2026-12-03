@@ -34,6 +34,11 @@ setiap perubahan dokumentasi.
   conformal calibration, dan final test.
 - README dan ringkasan bahasa diselaraskan dengan status repository
   yang sebenarnya.
+- `scripts/sync-remotes.sh` tidak lagi memakai ulang `origin` untuk
+  GitLab, tidak pernah memakai `--force`, dan menolak push bila mirror
+  memiliki commit yang tidak ada di HEAD; tersedia mode `--check` dan
+  `--dry-run`. `docs/mirrors.md` mencatat keadaan ref yang benar-benar
+  terbaca pada 2026-12-03.
 
 ### Preserved
 - ADR-0001: nama Jeumpa dan prinsip.

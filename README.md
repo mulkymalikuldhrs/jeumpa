@@ -4,7 +4,7 @@
 
 <h1 align="center">Jeumpa</h1>
 
-<p align="center"><b>A small decision engine. CPU only. Offline. No server, no account.</b></p>
+<p align="center"><b>A small, probability-first intelligence engine. CPU-first. Offline-first. No hosted service required.</b></p>
 
 <p align="center">
   <a href="README.md">English</a> ·
@@ -19,92 +19,110 @@
 
 ## What it is
 
-Jeumpa takes a state — text, market numbers, an image — and returns something code can use: a choice, a score, or a probability, with a confidence level. It is not a chatbot. It does not write prose.
+Jeumpa is a compact **probabilistic prediction and decision engine**. It turns structured observations into calibrated probability distributions, uncertainty estimates, prediction sets, and machine-readable decisions.
 
-When the input is outside what the model has seen, it answers **"I don't know"**. That is a valid output, not a failure.
+Jeumpa is **not a chatbot**. Generative language is not the core product or a prerequisite for the decision path. The first objective is to make probability estimates measurable, calibrated, reproducible, and safe to consume by other software.
+
+When evidence is insufficient or an input is outside the supported distribution, Jeumpa may abstain and return **"I don't know"**. Abstention is a valid outcome.
+
+## Direction
+
+**Probability first. Maximum 40 million parameters.**
+
+The first useful model should be much smaller than the parameter ceiling. Forty million is a hard upper bound for the combined deployed neural inference graph—not a target to fill and not a separate allowance for each component.
+
+The implementation order is:
+
+1. Numerical foundation and a transparent baseline predictor.
+2. Probability evaluation, calibration, uncertainty, conformal prediction, and abstention.
+3. Rust inference and Python-to-ONNX-to-Rust parity.
+4. Optional hierarchical/NCM predictors, only if they beat the baseline on held-out evidence.
+5. Domain extensions such as time-series and market forecasting.
+6. Serving and sandboxed tools after the core path is reliable.
+
+Existing attention work is retained as reusable research. It does not make Transformer or language-model training a prerequisite for the probability engine.
 
 ## Hard limits
 
 | Limit | Value | State |
-|---|---|---|
-| Core model | ≤ 40M parameters | enforced by tests from Phase 1 |
-| Fast path, no LLM | < 500 ms on 8 GB CPU | target |
-| Calibration | ECE < 0.15 | target |
-| Peak RAM | < 1.5 GB | target |
-| Network inside `jeumpa-core` | zero | enforced |
-| `unsafe` | none in v1 | enforced |
+|---|---:|---|
+| Combined deployed neural model | ≤ 40M parameters | hard design limit; enforce with tests |
+| Fast inference path | < 500 ms on 8 GB CPU | target, not yet measured |
+| Calibration | ECE < 0.15 | target, not yet measured |
+| Peak RAM | < 1.5 GB | target, not yet measured |
+| Network inside `jeumpa-core` | zero | enforced by architecture/review |
+| `unsafe` | none in v1 | project rule |
 
-## Status
+Parameter count includes every learned neural component loaded for one inference configuration: encoder, predictor, and learned heads. Quantization changes storage precision, not the parameter count.
 
-Phase 0 (foundation) passed its gate. Everything after it is still a plan.
+## Current status
 
-Measured, from `runs/000-baseline/metrics.json`: XOR task, 2000 epochs, learning rate 0.5, seed 42, 17 parameters, final loss `4.83e-13`, max absolute error `8.34e-7`.
+- **Phase 0 — numerical foundation: passed.**
+- The repository contains an attention implementation and the offline Aceh module. Their presence does not mean the probability-first gates have passed.
+- The XOR baseline is measured in `runs/000-baseline/metrics.json`: 2,000 epochs, learning rate 0.5, seed 42, 17 parameters, final loss `4.83e-13`, maximum absolute error `8.34e-7`.
+- Probability baseline, Brier score, NLL, ECE, conformal coverage, inference latency, and peak RAM are **not yet established**. No such result is claimed.
 
-Not measured: latency, RAM, ECE, any language-model result. Do not quote a number that is not in `runs/`.
+## Architecture at a glance
 
-## Quick start
-
-```bash
-cargo test                                      # numeric tests for tensor and ops
-cargo run -p jeumpa-core --example xor_baseline  # prints the metrics as JSON
-./scripts/verify.sh                             # fmt + clippy + test
+```
+structured input
+    ↓
+codec / feature encoder
+    ↓
+probabilistic predictor → raw distribution
+    ↓
+calibration
+    ↓
+uncertainty + conformal prediction
+    ↓
+decision head + abstain policy
+    ↓
+validated structured output
 ```
 
-Needs Rust stable. Nothing touches the network.
+The predictor estimates outcomes. Calibration evaluates probability reliability. Conformal prediction produces a set of plausible labels under its stated assumptions. The decision head applies the question or policy. A risk gate can reject unsafe downstream actions. These responsibilities must not be collapsed into one opaque confidence score.
 
 ## Roadmap
 
-One phase, one gate. A gate passes only when all five exist: green tests, numbers in `runs/<session>/metrics.json`, a written `USABLE.md`, the result explained to the owner, and the numbers in the commit message.
+One phase, one gate. A gate passes only when all five exist: green tests, metrics in `runs/<session>/metrics.json`, a written `USABLE.md`, the result explained to the owner, and evidence in the commit message.
 
-| Phase | Content | Gate |
+| Phase | Content | State |
 |---|---|---|
-| 0 · Foundation | tensor, ops, Linear/MLP, XOR, runner skeleton | **passed** |
-| 1 · Transformer | attention ✓, multi-head ✓, RoPE ✓, character LM, `replay.rs` | open |
-| 2 · Quantisation | Q4_0 dequantisation, ternary kernel, three-format comparison | open |
-| 3 · Decision engine | choice · score · noul heads, temperature scaling, conformal, abstain, script router, ONNX loader | open |
-| 4 · NCM | residual VQ tokeniser, block-diagonal generator, 12-step sampler, Rust inference | open |
-| 5 · Hierarchical | heads reading mid-layer codes, early exit through conformal | open |
-| 6 · Market | Kronos-small port, backtester, anti-leakage tests, risk gate | open |
-| 7 · Serve | OpenAI-compatible axum API, ONNX export, WASM | open |
-| 8 · Agent | sandboxed tool loop, diff review, audit log | open |
+| 0 · Foundation | tensor, ops, Linear/MLP, XOR baseline | **passed** |
+| 1 · Probability baseline | binary/multiclass distributions, logistic baseline, small MLP, Brier/NLL | planned |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | planned |
+| 3 · Rust inference | ONNX export/load, parity, replay, latency/RAM | planned |
+| 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research |
+| 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | planned |
+| 6 · Serving | structured API, CLI; WASM after runtime stability | planned |
+| 7 · Agent tools | sandbox, diff review, audit log | deferred |
 
-Item-by-item detail: [`TODO.md`](TODO.md). Gate criteria: [`docs/criteria.md`](docs/criteria.md).
+Detailed tasks: [`TODO.md`](TODO.md). Gate definitions: [`docs/criteria.md`](docs/criteria.md). Decision history: [`docs/adr/`](docs/adr/).
 
 ## Repository
 
 ```
-crates/jeumpa-core/      tensor · ops · quantisation · determinism
-crates/jeumpa-decide/    decision heads · calibration · conformal · router
-crates/jeumpa-ncm/       tokeniser + generator (inference)
-crates/jeumpa-market/    Kronos · backtester · risk gate
-crates/jeumpa-serve/     OpenAI-compatible API · CLI · WASM
-crates/jeumpa-aceh/      Bahasa Aceh detection · lexicon · offline (ADR-0004)
-train/                   Python lives ONLY here (ADR-0002)
+crates/jeumpa-core/      tensors · numeric ops · deterministic primitives
+crates/jeumpa-decide/    probability · calibration · conformal · decisions
+crates/jeumpa-ncm/       optional hierarchical codec/predictor inference
+crates/jeumpa-market/    time-series adapters · backtest · risk gate
+crates/jeumpa-serve/     structured API · CLI · later WASM
+crates/jeumpa-aceh/      offline Acehnese detection and lexicon
+train/                   Python ONLY for training and evaluation (ADR-0002)
 docs/                    architecture · design · criteria · ADR · i18n
-configs/ schemas/        model and dataset configs · JSON output schemas
-runs/                    one directory per experiment, numbers only
-assets/ scripts/         illustrations · bench.sh · verify.sh · sync-remotes.sh
+configs/ schemas/        model/data configs · validated output schemas
+runs/                    experiment evidence and metrics
+assets/ scripts/         illustrations · benchmark · verification · mirror sync
 ```
 
-## One Jeumpa
+## Engineering rules
 
-The older `jeumpallm` was a free-LLM provider gateway: 30+ providers,
-an HTTP server, network on every path. It could not live beside this
-repository without breaking the charter, so it is archived and only its
-offline Aceh language module survives — lexicon, detection, suffix rules
-in `crates/jeumpa-aceh`, with no dependencies. Reason and full list of
-what was left behind: [ADR-0004](docs/adr/0004-modul-bahasa-aceh.md).
-
-## Docs
-
-[architecture](docs/architecture.md) · [design](docs/design.md) · [blueprint](docs/blueprint.md) · [criteria](docs/criteria.md) · [api](docs/api.md) · [data](docs/data.md) · [testing](docs/testing.md) · [security](docs/security.md) · [ops-kaggle](docs/ops-kaggle.md) · [glossary](docs/glossary.md) · [mirrors](docs/mirrors.md) · [ADR](docs/adr/)
-
-## Rules
-
-- Rust for the core. Python only in `train/`. The contract between them is ONNX.
-- No number without evidence in `runs/`.
-- No network, no server, no account on the core path.
-- No real money, no automatic execution.
+- Rust for core, inference, and serving. Python only under `train/`. ONNX is the interchange format.
+- The v1 decision path does not require an LLM or network access.
+- Training is offline from production inference. No silent online weight updates.
+- No number without reproducible evidence in `runs/`.
+- Keep train, model-selection, probability-calibration, conformal-calibration, and final test data separate.
+- No live-money execution or automatic transactions. A prediction is not an order.
 
 Full rules: [`AGENTS.md`](AGENTS.md). Contribution flow: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 

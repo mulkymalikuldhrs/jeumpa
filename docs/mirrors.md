@@ -1,65 +1,29 @@
-# Cermin repo (mirror)
+# Repository mirrors and synchronization
 
-Jeumpa disimpan di tiga tempat sekaligus. Isinya sama; yang berbeda hanya
-nama akun di tiap layanan.
+Jeumpa is intended to have mirrors on GitHub, GitLab, and Codeberg.
+A mirror is valid only when the intended refs and commit histories have
+been reconciled; similar repository names do not prove synchronization.
 
-| Layanan  | Alamat                                        | Akun                | Visibilitas |
-|----------|-----------------------------------------------|---------------------|-------------|
-| GitHub   | `github.com/mulkymalikuldhrs/jeumpa`           | `mulkymalikuldhrs`  | privat      |
-| GitLab   | `gitlab.com/mulkymalikuldhr/jeumpa`            | `mulkymalikuldhr`   | privat      |
-| Codeberg | `codeberg.org/mulkymalikuldhr/jeumpa`          | `mulkymalikuldhr`   | privat      |
+| Service | Repository | Observed state |
+|---|---|---|
+| GitHub | `github.com/mulkymalikuldhrs/jeumpa` | `main` is behind the GitLab snapshot inspected on 2026-12-03 |
+| GitLab | `gitlab.com/mulkymalikuldhr/jeumpa` | active working repository; `main` was at `ac5cefa7` when inspected |
+| Codeberg | `codeberg.org/mulkymalikuldhr/jeumpa` | not verified in this change |
 
-Catatan penting: akun GitHub memakai huruf **s** di belakangnya, dua
-layanan lain tidak. Salah ketik di sini akan menghasilkan 404, bukan
-galat yang jelas.
+The GitHub `main` inspected on 2026-12-03 pointed to
+`16049f86`, while GitLab `main` pointed to `ac5cefa7`. They are not
+the same commit. Do not force-push one over the other. Reconcile changes
+and confirm the intended source of truth before mirror synchronization.
 
-## Kenapa tiga tempat
+## Safe synchronization
 
-Kalau satu layanan berubah aturan — harga, wilayah, kebijakan — repo
-tidak ikut hilang. Sejarah commit yang sama ada di tiga tempat, dan
-siapa pun bisa memeriksa bahwa isinya identik.
+1. Review and merge the documentation change on the authoritative branch.
+2. Fetch all remotes and compare commit ancestry and file changes.
+3. Resolve divergence without discarding commits.
+4. Push only the reconciled branch to each mirror.
+5. Verify refs with `git ls-remote`; matching hashes are required only
+   when mirrors are intended to represent the exact same branch state.
 
-## Cara menyinkronkan
-
-Jangan tempel token ke URL remote, ke berkas, atau ke pesan commit.
-Token dibaca dari environment dan dibuang bersama proses yang selesai.
-
-```bash
-export GH_TOKEN=...   # github.com
-export GL_TOKEN=...   # gitlab.com
-export CB_TOKEN=...   # codeberg.org
-./scripts/sync-remotes.sh main
-```
-
-Skrip itu membuat askpass sementara di direktori `mktemp`, mendorong
-`main` ke ketiga cermin, lalu menghapus direktori tersebut saat keluar.
-
-Tanpa skrip, satu cermin bisa didorong sendiri:
-
-```bash
-git push origin  HEAD:refs/heads/main   # GitLab
-git push codeberg HEAD:refs/heads/main  # Codeberg
-git push github  HEAD:refs/heads/main   # GitHub
-```
-
-## Memeriksa bahwa ketiganya sama
-
-```bash
-git ls-remote origin  refs/heads/main
-git ls-remote codeberg refs/heads/main
-git ls-remote github  refs/heads/main
-```
-
-Tiga baris itu harus menampilkan hash yang sama. Kalau berbeda, berarti
-ada commit yang belum terdorong — bukan berarti isinya rusak.
-
-## Token
-
-Token hanya hidup di Secrets milik masing-masing layanan atau di
-environment sesi. Token tidak pernah masuk ke repo, ke `git remote -v`
-dalam bentuk berisi token, ke log, atau ke percakapan. Aturan ini sama
-dengan bagian 5 `AGENTS.md`.
-
-Kalau token bocor: cabut di layanan asalnya lebih dulu, baru buat yang
-baru. Mengganti token tanpa mencabut yang lama tidak menyelesaikan apa
-pun.
+Never put tokens in remote URLs, scripts, commits, logs, or chat. Read
+credentials from a secret manager or process environment. If a credential
+is exposed, revoke/rotate it at the issuing service.

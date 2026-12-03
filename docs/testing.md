@@ -1,30 +1,70 @@
-# Testing
+# Testing dan evaluasi
 
-| Tingkat | Yang diperiksa | Di mana | Wajib |
-|---|---|---|---|
-| Unit | tensor, operasi, kuantisasi | `cargo test` | tiap commit |
-| Numerik | cocok dengan referensi NumPy | `tests/numeric.rs` | ya |
-| Integrasi | satu alur ujung ke ujung | `tests/e2e.rs` | tiap gate |
-| Replay | seratus keputusan identik | `tests/replay.rs` | tiap gate |
-| Anti-leakage | tidak ada fitur masa depan | `tests/leakage.rs` | sebelum backtest |
-| Batas | model di bawah 40M, inti tanpa jaringan | `tests/limits.rs` | tiap gate |
-| Manual | dijalankan di laptop dan HP | oleh pemilik | tiap gate |
+## Matriks pengujian
 
-## Toleransi
+| Tingkat | Yang diperiksa | Wajib |
+|---|---|---|
+| Unit | tensor, operasi, distribusi, calibration, conformal | tiap commit |
+| Numerik | Rust/Python/reference parity | tiap gate |
+| Probabilitas | finite, non-negative, sum-to-one | tiap predictor klasifikasi |
+| Metrik | Brier, NLL, ECE, reliability bins | tiap evaluasi model |
+| Integrasi | input → predictor → calibration → decision | tiap gate |
+| Replay | input/model/config sama menghasilkan hasil sesuai kontrak | tiap gate |
+| Split/leakage | tidak ada overlap atau future feature | sebelum training/backtest |
+| Batas | total parameter ≤40M, core tanpa network | tiap gate |
+| Runtime | latency dan peak RAM | Gate 3 dan setelah perubahan runtime |
+| Manual | laptop/perangkat acuan | tiap gate |
 
-- f32 berbanding referensi: galat relatif di bawah 1e-5
-- Q4 berbanding f32: dilaporkan apa adanya, tidak dipaksa kecil
-- Replay: identik persis
+## Definisi metrik
 
-## Yang tidak diuji dengan angka
+- **Brier Score:** rata-rata squared error antara vektor probabilitas
+  dan one-hot label. Nyatakan apakah multiclass memakai jumlah kuadrat
+  per sampel atau normalisasi lain.
+- **NLL:** negative log likelihood dari probabilitas kelas benar,
+  dengan kebijakan clipping numerik yang dicatat.
+- **ECE:** weighted average gap antara confidence bin dan accuracy bin.
+  Catat jumlah bin, equal-width/equal-mass, bin counts, dan sample size.
+- **Reliability:** grafik probabilitas prediksi dibanding frekuensi aktual.
+- **Coverage:** proporsi label benar yang tercakup dalam conformal set.
+- **Average set size:** jumlah label rata-rata dalam conformal set.
+- **Selective risk:** error rate pada subset prediksi yang tidak diabstain.
 
-Penjelasan, dokumentasi, dan pilihan kata. Untuk itu cukup review manusia.
-Berpura-pura punya tes untuk hal yang tidak bisa dites membuat kita lengah.
+Accuracy dan confidence tidak menggantikan Brier/NLL/ECE.
 
-## Perintah
+## Calibration
+
+Kalibrator dipasang setelah predictor dibekukan dan hanya di-fit pada
+probability-calibration split. Evaluasi final tidak boleh dipakai untuk
+memilih temperature atau threshold. Laporkan metrik sebelum dan sesudah
+calibration; calibration tidak otomatis meningkatkan accuracy.
+
+## Conformal
+
+Conformal-calibration split harus terpisah dari training dan final test.
+Catat nominal coverage, metode skor, sample count, empirical coverage,
+dan average set size. Jelaskan asumsi exchangeability. Untuk time-series
+dependent, jangan klaim jaminan standar tanpa metode yang sesuai.
+
+## Toleransi dan determinisme
+
+- Operasi f32 dibanding referensi: relative error <1e-5 untuk operasi
+  yang memang dirancang agar memenuhi toleransi ini.
+- Python/ONNX/Rust: tetapkan toleransi per operator/model; simpan fixture.
+- Replay: sama persis hanya pada mode deterministik yang dikonfigurasi;
+  jika lintas perangkat memakai toleransi, nyatakan toleransinya.
+
+## Batas dan perintah
 
 ```bash
-cargo test
-cargo test --release -- --nocapture
-./scripts/verify.sh      # fmt, clippy, test
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test --all
+./scripts/verify.sh
 ```
+
+## Klaim yang dilarang
+
+Jangan mengklaim model "70% yakin" sebagai probabilitas kejadian 70%
+tanpa kalibrasi. Jangan mengklaim conformal menjamin setiap prediksi
+individual. Jangan menulis latency/RAM/ECE sebagai hasil terukur tanpa
+artefak di `runs/`.

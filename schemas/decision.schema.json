@@ -1,24 +1,74 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "JeumpaDecision",
+  "title": "JeumpaProbabilisticDecision",
   "type": "object",
-  "required": ["answers", "conformal", "abstain", "unbound", "model", "ms"],
+  "required": ["prediction", "uncertainty", "decision", "metadata"],
   "properties": {
-    "answers": { "type": "object" },
-    "conformal": {
+    "prediction": {
       "type": "object",
-      "required": ["set", "coverage"],
+      "required": ["type"],
       "properties": {
-        "set": { "type": "array", "items": { "type": "string" } },
-        "coverage": { "type": "number", "minimum": 0, "maximum": 1 }
-      }
+        "type": {
+          "enum": ["binary", "multiclass", "regression_distribution", "time_series_distribution"]
+        },
+        "classes": {
+          "type": "array",
+          "items": {"type": "string"},
+          "minItems": 2,
+          "uniqueItems": true
+        },
+        "probabilities": {
+          "type": "array",
+          "items": {"type": "number", "minimum": 0, "maximum": 1},
+          "minItems": 2
+        },
+        "selected": {"type": ["string", "null"]},
+        "distribution": {"type": "object"},
+        "quantiles": {"type": "object"}
+      },
+      "additionalProperties": false
     },
-    "abstain": { "type": "boolean" },
-    "unbound": { "type": "boolean" },
-    "levels_used": { "type": "integer", "minimum": 1 },
-    "ms": { "type": "integer", "minimum": 0 },
-    "model": { "type": "string" },
-    "why": { "type": "string", "maxLength": 200 }
+    "uncertainty": {
+      "type": "object",
+      "required": ["calibrated", "unbound", "abstain"],
+      "properties": {
+        "calibrated": {"type": "boolean"},
+        "calibration_method": {"type": ["string", "null"]},
+        "prediction_set": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "nominal_coverage": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "unbound": {"type": "boolean"},
+        "abstain": {"type": "boolean"},
+        "reason_codes": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      },
+      "additionalProperties": false
+    },
+    "decision": {
+      "type": "object",
+      "required": ["choice"],
+      "properties": {
+        "choice": {"type": ["string", "number", "null"]},
+        "reason_code": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["model", "config_hash", "schema_version", "ms"],
+      "properties": {
+        "model": {"type": "string"},
+        "config_hash": {"type": "string"},
+        "schema_version": {"type": "string"},
+        "levels_used": {"type": "integer", "minimum": 0},
+        "ms": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    }
   },
   "additionalProperties": false
 }

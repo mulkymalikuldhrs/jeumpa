@@ -1,50 +1,61 @@
 # Design — keputusan dan alasannya
 
 ## D1 · Nama Jeumpa
-Bunga identitas Aceh. Kelopaknya membuka berlapis, persis cara kerja
-model intinya. Nama tidak menyebut teknologi apa pun, jadi tetap benar
-saat arsitekturnya berubah.
+Bungong Jeumpa adalah identitas Aceh. Nama tidak mengikat proyek pada
+satu arsitektur sehingga tetap benar saat model berubah.
 
-## D2 · Rust untuk inti, Python untuk training
-Rust memberi satu binary, kecepatan, dan kemungkinan jalan di HP.
-Python dipakai untuk training karena ekosistem data, tokenizer, dan
-evaluasinya belum matang di Rust — dua minggu akan habis di dataloader,
-bukan di arsitektur. Polanya: latih di Python, ekspor ke ONNX, jalankan
-di Rust.
+## D2 · Rust untuk inti, Python hanya untuk training
+Rust dipakai untuk core, inference, dan serving. Python dipakai di
+`train/` untuk ekosistem data, training, dan evaluasi. Model diekspor
+melalui ONNX untuk dijalankan di Rust. Lihat ADR-0002.
 
-## D3 · Batas 40 juta parameter
-Prinsip "bunga kecil di pohon besar". Kalau sebuah masalah menuntut lebih
-dari itu, biasanya desainnya yang salah, bukan kurang GPU. Skala Sudoku
-di paper NCM: tokenizer 14,9 juta ditambah generator 25,5 juta.
+## D3 · Batas gabungan 40 juta parameter
+Batas berlaku untuk seluruh parameter neural yang dimuat bersama dalam
+satu konfigurasi inference, bukan kuota terpisah per crate. Empat puluh
+juta adalah plafon; model terkecil yang lolos evaluasi lebih disukai.
+Kuantisasi tidak mengubah hitungan parameter.
 
-## D4 · Non-autoregressive sebagai inti
-LLM menulis satu token per langkah. NCM membuka kelopak per lapis. Untuk
-mesin yang harus murah di CPU, panjang jalur sequential lebih menentukan
-daripada jumlah parameter.
+## D4 · Probability-first
+Bangun baseline probabilistik yang transparan sebelum arsitektur
+kompleks. Brier Score, NLL, calibration, uncertainty, conformal, dan
+abstain harus terukur sebelum NCM/Transformer menjadi inti. Lihat
+ADR-0005.
 
-## D5 · Keputusan dipisah dari bahasa
-Menalar, memprediksi, memutuskan, dan mengeksekusi adalah empat hal
-berbeda. LLM mengusulkan, Kronos memprediksi, head memutuskan, risk gate
-mengeksekusi. Dipisah supaya ada tempat untuk berhenti.
+## D5 · Prediksi dipisah dari keputusan
+Predictor mengestimasi distribusi. Calibrator mengukur/memperbaiki
+reliabilitas. Conformal menghasilkan set dengan asumsi yang dinyatakan.
+Decision head menerapkan utility atau kriteria. Risk gate membatasi
+tindakan downstream. Tidak satu pun boleh menyamarkan tanggung jawab
+komponen lain.
 
-## D6 · Abstain sebagai fitur utama
-Sistem yang selalu menjawab adalah sistem yang tidak bisa dipercaya.
-Tiga keluarannya: ya, tidak, dan tidak tahu.
+## D6 · Bukan chatbot
+Generasi bahasa bukan sasaran inti v1. Tidak ada LLM pada jalur
+probability/decision. Penjelasan panjang dapat disediakan oleh sistem
+terpisah di masa depan, tanpa menjadi dependensi keputusan.
 
-## D7 · Kalibrasi dikerjakan sebelum arsitektur
-Satu parameter suhu menurunkan ECE dari 0,466 ke 0,081 pada repo
-rujukan. Itu perbaikan termurah di seluruh proyek. Kerjakan lebih dulu.
+## D7 · Abstain adalah keluaran sah
+Model tidak harus selalu menjawab. Abstain dipicu oleh policy yang
+dievaluasi, prediction set yang ambigu, input OOD, atau kualitas data
+yang tidak memadai. Laporkan selective risk dan abstention rate.
 
-## D8 · ONNX di versi pertama, bukan GGUF
-ONNX portabel ke browser dan ke Rust. GGUF adalah optimasi penyimpanan,
-bukan fondasi, dan bisa ditambahkan nanti tanpa membongkar inti.
+## D8 · Kalibrasi sebelum kompleksitas
+Kalibrator sederhana seperti temperature scaling menjadi baseline.
+Kalibrasi tidak menjamin model akurat; Brier, NLL, ranking, reliability,
+dan hasil per-subgroup tetap dilaporkan.
 
-## D9 · Tidak memakai paket berlisensi nonkomersial
-`vegaml-learn` memakai PolyForm Noncommercial. Bagian yang kita butuhkan
-— melatih ulang lapisan keputusan di atas fitur beku — cukup beberapa
-puluh baris regresi logistik, dan menulisnya sendiri membuat kita paham.
+## D9 · ONNX sebelum format optimisasi lain
+ONNX adalah kontrak awal Python → Rust. Format seperti GGUF hanya
+dipertimbangkan jika ada kebutuhan dan benchmark, bukan fondasi.
 
-## D10 · Urutan yang boleh dikorbankan
-Kalau waktu habis, yang dipotong berurutan: WASM, lalu Kronos, lalu agen,
-lalu MBR decoding. Yang tidak pernah dipotong: tes, kalibrasi, abstain,
-dan replay.
+## D10 · Dependensi dan lisensi
+Dependensi baru memerlukan alasan, lisensi kompatibel, dan catatan ADR.
+Jangan memakai paket nonkomersial yang tidak sesuai tujuan proyek.
+
+## D11 · Kompleksitas harus membuktikan manfaat
+Attention yang sudah ada dipertahankan sebagai komponen riset. NCM,
+Transformer, quantization, dan Kronos hanya dilanjutkan jika benchmark
+held-out menunjukkan peningkatan atau trade-off yang dibutuhkan.
+
+## D12 · Training bukan self-modification produksi
+Model dilatih offline. Bobot tidak berubah diam-diam saat inference.
+Promosi membutuhkan evaluasi, versi artefak, approval, dan rollback.

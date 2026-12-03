@@ -62,9 +62,10 @@ WDBC hanya 57 sampel.
 - [x] Tetapkan nominal coverage sebelum final test (0,90).
 - [x] Ukur empirical coverage dan average prediction-set size pada test
   (sintetis: 0,9083 dan 1,80; WDBC: 0,8947 dan 0,895).
-- [ ] Tangani prediction set kosong di policy abstain; pada WDBC 6 dari
-  57 set kosong sementara policy hanya melihat `max_prob`, sehingga
-  semua sampel tetap dijawab.
+- [x] Tangani prediction set kosong di policy abstain: sampel dengan set
+  kosong selalu abstain dan dihitung terpisah. WDBC: 6/57 abstain,
+  selective risk 0 pada 51 sampel yang dijawab (policy `max_prob` saja:
+  0 abstain, selective risk 0,0175). Sintetis: 0 set kosong.
 - [x] Implementasikan abstain berdasarkan policy yang tervalidasi (ambang 0,60).
 - [x] Implementasikan OOD/unbound baseline (`jeumpa-decide::ood`): skor
   `1 - max_prob` dan RMS fitur terstandardisasi, ambang dari split
@@ -76,7 +77,7 @@ WDBC hanya 57 sampel.
   korupsi sintetis dari baris test, bukan domain lain.
 - [x] Catat Brier/NLL/ECE sebelum dan sesudah calibration.
 - [x] Tulis `USABLE.md` dan lulus Gate 2 dengan batas yang dinyatakan:
-  OOD diukur pada set unbound sintetis, dan set conformal kosong belum
+  OOD diukur pada set unbound sintetis; set conformal kosong sudah
   terhubung ke policy abstain.
 
 ## Fase 3 · Rust inference dan ONNX — SEBAGIAN

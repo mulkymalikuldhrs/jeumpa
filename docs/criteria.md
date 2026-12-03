@@ -43,7 +43,12 @@ WDBC hanya 57 sampel dan datasetnya benchmark diagnostik publik.
   termasuk jumlah set kosong.
 - [x] Asumsi exchangeability dan keterbatasan distribution shift dinyatakan.
 - [x] Abstention rate dan selective risk dilaporkan; tidak dipaksa ke
-  rentang 5–40%.
+  rentang 5–40%. Hasil WDBC: 6/57 abstain (0,1053) dengan selective risk
+  0 pada 51 yang dijawab; sintetis: 0,3417 dengan selective risk 0,2278.
+- [x] Policy abstain memperlakukan prediction set kosong sebagai abstain,
+  menghitung alasan secara terpisah (`abstained_empty_set`,
+  `abstained_low_confidence`), dan tetap melaporkan hasil policy
+  `max_prob` saja sebagai pembanding di `metrics.json`.
 - [x] OOD/unbound false-positive dan false-negative dilaporkan untuk dua
   detektor dan dua set unbound. **Batas:** set unbound adalah korupsi
   sintetis dari baris test, bukan data dari domain lain, jadi ini bukti
@@ -51,8 +56,8 @@ WDBC hanya 57 sampel dan datasetnya benchmark diagnostik publik.
 
 Bukti: `runs/002-wdbc-baseline/metrics.json` bagian `reliability` dan
 `ood`, serta `runs/001-probability-baseline/metrics.json` bagian
-`reliability`. Dua hal yang belum ditutup: data OOD nyata, dan
-prediction set kosong yang belum masuk policy abstain.
+`reliability`. Satu hal yang belum ditutup: pengukuran OOD pada data OOD
+nyata.
 
 ## Gate 3 · Rust inference — SEBAGIAN
 - [x] Kontrak artefak model v1 tercatat dan dapat diperiksa

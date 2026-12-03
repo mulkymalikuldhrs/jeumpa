@@ -6,6 +6,16 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- Policy abstain Gate 2 menggabungkan ambang `max_prob` dengan prediction
+  set conformal: set kosong selalu abstain, alasannya dihitung terpisah
+  (`abstained_empty_set`, `abstained_low_confidence`), dan hasil policy
+  `max_prob` saja tetap dilaporkan sebagai pembanding. WDBC: 6/57 abstain
+  dengan selective risk 0 pada 51 yang dijawab; sintetis tidak berubah
+  (0 set kosong).
+- Reliability bins (15 bin dengan count, mean confidence, dan accuracy,
+  sebelum dan sesudah kalibrasi) ditulis ulang ke kedua `metrics.json`;
+  jumlah count diverifikasi sama dengan jumlah sampel test. Metrik
+  conformal sintetis kini mencatat `empty_sets` dan `singleton_sets`.
 - Kontrak artefak model v1 (`docs/model-artifact.md`) dengan schema
   `schemas/model-bundle.schema.json` dan ADR-0004: bundle `model.json`
   (bobot, preprocessing, kalibrasi, deklarasi graph) + `model.onnx`

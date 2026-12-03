@@ -50,6 +50,7 @@ evaluation:
   clip_epsilon: 1.0e-12
   nominal_coverage: 0.90
   abstain_threshold: 0.60
+  abstain_on_empty_set: true
   reported_in: runs/002-wdbc-baseline/metrics.json
 
 artifacts:

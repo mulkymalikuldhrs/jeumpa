@@ -60,7 +60,8 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
   样本，30 个特征）test accuracy 为 logistic 0.982、MLP 0.965，NLL
   0.0484 对 0.0930，仍选中 logistic。Temperature T = 0.399 使 NLL 降到
   0.0291、ECE 从 0.0393 降到 0.0184，但 conformal 在 57 个 test 样本中
-  产生 6 个空集。详见 `runs/002-wdbc-baseline/REPORT.md`。
+  产生 6 个空集。abstain policy 现在把空集视为 abstain：6/57 弃权，回答的
+  51 个样本 selective risk 为 0。详见 `runs/002-wdbc-baseline/REPORT.md`。
 - 尚未建立：decision head 与 JSON Schema 输出、ONNX/Rust parity、
   latency 和 peak RAM。这些都不作声明。
 - Reliability bins 已存入 `metrics.json`。OOD/unbound 基线在 validation

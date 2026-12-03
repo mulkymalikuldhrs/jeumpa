@@ -64,6 +64,8 @@ attention と hierarchical モデルは研究オプションのままで、確�
   NLL は 0.0484 対 0.0930 で、再び logistic が選ばれました。
   Temperature T = 0.399 は確率を鋭くし、NLL 0.0291、ECE 0.0393 → 0.0184
   に改善しましたが、conformal は 57 test サンプル中 6 個が空集合でした。
+  abstain policy は空集合を abstain として扱うため、6/57 が abstain し、
+  回答した 51 件の selective risk は 0 です。
   詳細は `runs/002-wdbc-baseline/REPORT.md`。
 - 未確立：decision head と JSON Schema 出力、ONNX/Rust parity、
   latency、peak RAM。これらは主張しません。

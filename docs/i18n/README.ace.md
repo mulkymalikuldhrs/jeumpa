@@ -69,6 +69,8 @@ kon syarat keu mesin probabilitas.
   NLL 0,0484 lawan 0,0930; model nyang geupiléh tetap logistic. Temperature
   T = 0,399 geupeutajam probabilitas: NLL turun u 0,0291, ECE 0,0393 →
   0,0184, tapi conformal geupeuwoe 6 set kosong dari 57 sampel test.
+  Policy abstain jinoe geupeuwoe set kosong seubagai abstain: 6 dari 57
+  sampel abstain, selective risk 0 bak 51 nyang geujaweub.
   Rincian: `runs/002-wdbc-baseline/REPORT.md`.
 - Goh ka na: decision head ngon output JSON Schema, parity ONNX/Rust,
   latency, ngon peak RAM. Hana klaim keu nyan.

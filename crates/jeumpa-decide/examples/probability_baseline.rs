@@ -237,9 +237,21 @@ fn main() {
         ConformalReport::evaluate(&calibrator, &test_after, &test_labels, NOMINAL_COVERAGE)
             .expect("conformal evaluation");
 
-    // Abstain: measured on calibrated test probabilities only.
-    let abstain_report =
+    // Abstain: answer only when the top probability clears the threshold
+    // AND the conformal prediction set is non-empty. The max_prob-only
+    // result is kept for comparison so the new condition is measured.
+    let test_sets = prediction_sets(&calibrator, &test_after, NOMINAL_COVERAGE);
+    let (empty_sets, singleton_sets) = set_geometry(&test_sets);
+    let abstain_max_prob =
         abstain::evaluate(&test_after, &test_labels, ABSTAIN_THRESHOLD).expect("abstain");
+    let abstain_policy = abstain::evaluate_with_prediction_sets(
+        &test_after,
+        &test_labels,
+        ABSTAIN_THRESHOLD,
+        &test_sets,
+        NOMINAL_COVERAGE,
+    )
+    .expect("abstain policy");
 
     let splits_json = format!(
         "{{\"train\": {}, \"validation\": {}, \"probability_calibration\": {}, \"conformal_calibration\": {}, \"test\": {}}}",
@@ -285,8 +297,8 @@ fn main() {
             "  \"model_selection\": {{\"split\": \"validation\", \"criterion\": \"lowest nll\", \"selected\": \"{}\"}},\n",
             "  \"calibration\": {{\"model\": \"{}\", \"method\": \"temperature_scaling\", \"fit_split\": \"probability_calibration\", \"temperature\": {:.6}, \"clip_epsilon\": {:.1e}, \"bins\": {}, \"binning\": \"equal-width over [0,1], confidence = max probability\", \"test_before\": {{ \"ece\": {:.6}, \"metrics\": {} }}, \"test_after\": {{ \"ece\": {:.6}, \"metrics\": {} }} }},\n",
             "  \"reliability\": {{\"split\": \"test\", \"bins\": {}, \"binning\": \"equal-width over [0,1], confidence = max probability\", \"before\": {}, \"after\": {}}},\n",
-            "  \"conformal\": {{\"method\": \"split-conformal, score = 1 - p(true)\", \"fit_split\": \"conformal_calibration\", \"nominal_coverage\": {:.2}, \"empirical_coverage\": {:.6}, \"average_set_size\": {:.6}, \"samples\": {}, \"assumption\": \"exchangeability of calibration and test samples\"}},\n",
-            "  \"abstain\": {{\"policy\": \"answer when max_prob >= threshold\", \"threshold\": {:.2}, \"abstention_rate\": {:.6}, \"selective_risk\": {:.6}, \"answered_accuracy\": {:.6}, \"answered\": {}, \"samples\": {}}},\n",
+            "  \"conformal\": {{\"method\": \"split-conformal, score = 1 - p(true)\", \"fit_split\": \"conformal_calibration\", \"nominal_coverage\": {:.2}, \"empirical_coverage\": {:.6}, \"average_set_size\": {:.6}, \"empty_sets\": {}, \"singleton_sets\": {}, \"samples\": {}, \"assumption\": \"exchangeability of calibration and test samples\"}},\n",
+            "  \"abstain\": {{\"policy\": \"answer when max_prob >= threshold and the conformal prediction set is non-empty; an empty set takes precedence\", \"threshold\": {:.2}, \"nominal_coverage\": {:.2}, \"abstention_rate\": {:.6}, \"selective_risk\": {:.6}, \"answered_accuracy\": {:.6}, \"answered\": {}, \"abstained\": {}, \"abstained_empty_set\": {}, \"abstained_low_confidence\": {}, \"samples\": {}, \"max_prob_only\": {{\"policy\": \"answer when max_prob >= threshold\", \"abstention_rate\": {:.6}, \"selective_risk\": {:.6}, \"answered_accuracy\": {:.6}, \"answered\": {}}}}},\n",
             "  \"limits\": [\n",
             "    \"Synthetic dataset only; no claim about real domains.\",\n",
             "    \"Single seed; no variance across seeds is reported.\",\n",
@@ -325,13 +337,23 @@ fn main() {
         NOMINAL_COVERAGE,
         conformal_report.coverage,
         conformal_report.average_set_size,
+        empty_sets,
+        singleton_sets,
         conformal_report.samples,
         ABSTAIN_THRESHOLD,
-        abstain_report.abstention_rate,
-        abstain_report.selective_risk,
-        abstain_report.answered_accuracy,
-        abstain_report.answered,
-        abstain_report.samples
+        NOMINAL_COVERAGE,
+        abstain_policy.abstention_rate,
+        abstain_policy.selective_risk,
+        abstain_policy.answered_accuracy,
+        abstain_policy.answered,
+        abstain_policy.abstained(),
+        abstain_policy.abstained_empty_set,
+        abstain_policy.abstained_low_confidence,
+        abstain_policy.samples,
+        abstain_max_prob.abstention_rate,
+        abstain_max_prob.selective_risk,
+        abstain_max_prob.answered_accuracy,
+        abstain_max_prob.answered
     );
 
     let path = Path::new("runs/001-probability-baseline/metrics.json");
@@ -360,8 +382,12 @@ fn main() {
         conformal_report.coverage, conformal_report.average_set_size
     );
     println!(
-        "abstain   rate={:.3} selective_risk={:.3}",
-        abstain_report.abstention_rate, abstain_report.selective_risk
+        "abstain   rate={:.3} (empty_set={} low_conf={}) selective_risk={:.3} max_prob_only_rate={:.3}",
+        abstain_policy.abstention_rate,
+        abstain_policy.abstained_empty_set,
+        abstain_policy.abstained_low_confidence,
+        abstain_policy.selective_risk,
+        abstain_max_prob.abstention_rate
     );
     println!("wrote {}", path.display());
 }
@@ -393,6 +419,31 @@ impl Model<'_> {
             }
         }
     }
+}
+
+fn prediction_sets(
+    calibrator: &ConformalCalibrator,
+    distributions: &[Distribution],
+    nominal_coverage: f32,
+) -> Vec<Vec<usize>> {
+    distributions
+        .iter()
+        .map(|distribution| calibrator.prediction_set(distribution, nominal_coverage))
+        .collect()
+}
+
+fn set_geometry(sets: &[Vec<usize>]) -> (usize, usize) {
+    let mut empty = 0usize;
+    let mut singleton = 0usize;
+    for set in sets {
+        if set.is_empty() {
+            empty += 1;
+        }
+        if set.len() == 1 {
+            singleton += 1;
+        }
+    }
+    (empty, singleton)
 }
 
 fn labels_of(samples: &[Sample], indices: &[usize]) -> Vec<usize> {

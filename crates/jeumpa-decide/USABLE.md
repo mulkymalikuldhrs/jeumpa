@@ -4,8 +4,7 @@ Status: Gate 1 lulus pada tugas sintetis dan pada data nyata WDBC, dan
 Gate 2 lulus dengan batas yang dinyatakan (2026-12-03). Bukti:
 `runs/001-probability-baseline/metrics.json` dan
 `runs/002-wdbc-baseline/metrics.json`.
-Yang belum: OOD pada data OOD nyata, dan prediction set kosong belum
-masuk policy abstain. Sejak 2026-12-03 model terpilih juga diekspor ke
+Yang belum: OOD pada data OOD nyata. Sejak 2026-12-03 model terpilih juga diekspor ke
 ONNX dan parity Python↔Rust diukur (lihat `crates/jeumpa-onnx/USABLE.md`
 dan `runs/003-onnx-parity/parity.json`); angka Gate 1/2 di bawah tidak
 berubah.
@@ -31,7 +30,10 @@ berubah.
 - Split conformal: skor `1 - p_true`, kuantil hingga coverage 1,0,
   prediction set, serta laporan empirical coverage dan rata-rata ukuran
   set.
-- Evaluasi abstain: abstention rate, selective risk, answered accuracy.
+- Evaluasi abstain: abstention rate, selective risk, answered accuracy,
+  dan policy gabungan `max_prob` + prediction set conformal yang
+  memperlakukan set kosong sebagai abstain (dengan hitungan terpisah
+  untuk set kosong dan low confidence).
 - Reliability bins tersimpan: index, batas, count, mean confidence, dan
   accuracy per bin untuk kondisi sebelum dan sesudah kalibrasi.
 - `ood`: ambang pada target false-positive rate, skor `1 - max_prob` dan
@@ -50,8 +52,9 @@ berubah.
 Model terpilih: logistic regression (NLL validasi 0,6100 vs 0,7272).
 Temperature `T = 1,183`: NLL test 0,7272 → 0,7173, Brier 0,4362 → 0,4315,
 tetapi ECE 0,0979 → 0,1009 (naik). Conformal nominal 0,90 → coverage
-0,9083, rata-rata set 1,80 pada 120 sampel test. Abstain ambang 0,60 →
-abstention 0,3417, selective risk 0,2278 pada 79 sampel yang dijawab.
+0,9083, rata-rata set 1,80 pada 120 sampel test; 0 set kosong. Abstain
+ambang 0,60 → abstention 0,3417 (41 low-confidence), selective risk
+0,2278 pada 79 sampel yang dijawab.
 
 ## Angka yang benar-benar terukur — WDBC (data nyata), satu seed
 
@@ -70,7 +73,10 @@ probabilitas dipertajam) menurunkan NLL 0,0484 → 0,0291, Brier 0,0243 →
 0,8947 dengan rata-rata set 0,895: 51 set tunggal dan **6 set kosong**
 pada 57 sampel test. Uji sensitivitas pada probabilitas mentah memberi
 angka identik, jadi set kosong bukan akibat temperature scaling. Abstain
-ambang 0,60 menjawab semua 57 sampel (selective risk 0,0175).
+ambang 0,60 dengan set kosong sebagai abstain: 6 dari 57 (0,1053)
+abstain, semuanya karena set kosong; selective risk 0,0000 pada 51 yang
+dijawab. Policy `max_prob` saja menjawab 57/57 dengan selective risk
+0,0175, dan angka itu tetap dilaporkan sebagai pembanding.
 
 ## Angka OOD yang terukur (WDBC, split test 57 sampel)
 
@@ -97,7 +103,6 @@ input masih dalam distribusi.
   dan pengukuran latency/RAM.
 - Klaim conformal pada data non-exchangeable (time-series).
 - Varians antar-seed: setiap run hanya satu seed.
-- Menangani prediction set kosong di decision/abstain policy.
 - Perbandingan antar-dataset yang adil: WDBC jauh lebih mudah dan
 test-nya hanya 57 sampel.
 

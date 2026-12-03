@@ -72,7 +72,9 @@ sampel, 30 fitur) memberi accuracy test 0,982 untuk logistic regression
 dan 0,965 untuk MLP; NLL 0,0484 lawan 0,0930. Model terpilih tetap
 logistic. Temperature T = 0,399 justru mempertajam probabilitas dan
 menurunkan NLL ke 0,0291 serta ECE dari 0,0393 ke 0,0184, tetapi
-conformal menghasilkan 6 set kosong dari 57 sampel test. Rincian:
+conformal menghasilkan 6 set kosong dari 57 sampel test; policy abstain
+sekarang memperlakukan set kosong sebagai abstain, jadi 6 dari 57 sampel
+abstain dan selective risk pada 51 yang dijawab adalah 0. Rincian:
 `runs/002-wdbc-baseline/REPORT.md`.
 
 Reliability bins kini tersimpan di `metrics.json`. Baseline OOD/unbound

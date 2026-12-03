@@ -72,8 +72,13 @@ Conformal, nominal 0,90, split conformal-calibration 57 sampel:
 | pada probabilitas terkalibrasi | 0,895 | 0,895 | 6 | 51 |
 | pada probabilitas mentah (sensitivitas) | 0,895 | 0,895 | 6 | 51 |
 
-Abstain ambang 0,60: abstention rate 0,000, selective risk 0,0175,
-answered accuracy 0,982, 57 dari 57 sampel dijawab.
+Abstain (policy Gate 2): jawab hanya bila `max_prob ≥ 0,60` **dan**
+prediction set conformal tidak kosong. Hasil: 6 abstain dari 57 (0,1053),
+semuanya karena set kosong; selective risk 0,0000 dan answered accuracy
+1,0000 pada 51 sampel yang dijawab. Sebagai pembanding, policy lama yang
+hanya melihat `max_prob` menjawab 57/57 dengan selective risk 0,0175 —
+satu-satunya error test ada di salah satu set kosong, jadi policy baru
+menghapus error itu dengan menabstainkan enam sampel.
 
 ## Perbandingan dengan baseline sintetis (run 001)
 
@@ -93,7 +98,7 @@ answered accuracy 0,982, 57 dari 57 sampel dijawab.
 | ECE sebelum → sesudah | 0,0979 → 0,1009 (naik) | 0,0393 → 0,0184 (turun) |
 | Coverage conformal (nominal 0,90) | 0,9083 | 0,8947 |
 | Rata-rata set conformal | 1,80 | 0,895 |
-| Abstention rate | 0,3417 | 0,0000 |
+| Abstention rate (set kosong = abstain) | 0,3417 | 0,1053 |
 
 Kesimpulan yang boleh diambil:
 
@@ -115,18 +120,20 @@ Kesimpulan yang boleh diambil:
    menghasilkan angka identik, jadi ini bukan efek temperature scaling,
    melainkan perilaku skor `1 - p_true` pada model yang sangat yakin
    dengan sampel kalibrasi kecil.
-5. **Set kosong belum terhubung ke abstain.** Policy abstain saat ini
-   hanya melihat `max_prob`, jadi ia menjawab semua 57 sampel walaupun 6
-   di antaranya punya set konformal kosong. Ini celah Gate 2 yang
-   terukur, bukan sesuatu yang bisa disembunyikan.
+5. **Set kosong sekarang terhubung ke abstain.** Policy menjawab hanya
+   bila set conformal tidak kosong, jadi 6 sampel WDBC yang setnya kosong
+   tidak dijawab dan dihitung terpisah (`abstained_empty_set`). Policy
+   lama (`max_prob` saja) tetap dilaporkan di `metrics.json` sebagai
+   pembanding: 57/57 dijawab, selective risk 0,0175.
 
 ## Gate 2 — reliability bins dan OOD/unbound
 
 Reliability bins kini tersimpan di `metrics.json` (15 bin equal-width,
 sebelum dan sesudah kalibrasi): index, batas bawah/atas, count, mean
-confidence, dan accuracy per bin. Pada test WDBC hampir semua sampel
-masuk bin keyakinan tertinggi, jadi ECE 0,0184 ditopang oleh sedikit bin
-berisi; itu keterbatasan resolusi bin, bukan kelebihan.
+confidence, dan accuracy per bin. Jumlah `count` per kondisi = 57, sama
+dengan jumlah sampel test. Pada test WDBC hampir semua sampel masuk bin
+keyakinan tertinggi, jadi ECE 0,0184 ditopang oleh sedikit bin berisi;
+itu keterbatasan resolusi bin, bukan kelebihan.
 
 OOD/unbound diukur dengan dua detektor sederhana. Ambang ditetapkan pada
 split validation, target false-positive 0,05 (5 dari 85 sampel ter-flag
@@ -166,16 +173,16 @@ bekerja, bukan bukti kemampuan OOD di lapangan.
       seed, config hash, dan metrik tercatat; test tidak dipakai untuk
       tuning.
 - [x] Gate 2 dengan batas: reliability bins tersimpan, OOD/unbound
-      diukur (FP pada test, FN pada dua set unbound), asumsi dan limit
+      diukur (FP pada test, FN pada dua set unbound), policy abstain
+      memperlakukan set kosong sebagai abstain, asumsi dan limit
       dinyatakan.
-- [ ] Dua hal yang belum: OOD pada data OOD nyata, dan 6 set conformal
-      kosong yang belum masuk policy abstain.
+- [ ] Satu hal yang belum: OOD pada data OOD nyata.
 
 ## Yang belum diukur
 
 - Varians antar-seed dan interval kepercayaan formal (bootstrap).
-- Reliability diagram tersimpan sebagai artefak.
-- OOD/unbound dan error analysis per subgroup.
+- Reliability diagram sebagai gambar (bin dan count sudah tersimpan).
+- Error analysis per subgroup.
 - Latency dan peak RAM.
 - Kinerja di luar WDBC; dataset ini benchmark diagnostik publik, bukan
   target deployment klinis.

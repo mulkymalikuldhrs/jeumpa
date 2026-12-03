@@ -15,7 +15,7 @@ pub mod metrics;
 pub mod ood;
 pub mod split;
 
-pub use abstain::AbstainReport;
+pub use abstain::{AbstainReason, AbstainReport, PolicyReport};
 pub use calibration::{expected_calibration_error, fit_temperature, EceBin, EceReport};
 pub use conformal::{ConformalCalibrator, ConformalReport};
 pub use dist::{DistError, Distribution, SUM_TOLERANCE};

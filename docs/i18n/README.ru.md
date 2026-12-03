@@ -69,7 +69,9 @@ Attention и иерархические модели остаются иссле
   MLP, NLL 0.0484 против 0.0930; снова выбрана logistic regression.
   Temperature T = 0.399 обостряет вероятности, NLL падает до 0.0291, ECE
   с 0.0393 до 0.0184, но conformal даёт 6 пустых множеств из 57 test-
-  примеров. Подробности: `runs/002-wdbc-baseline/REPORT.md`.
+  примеров. Политика abstain теперь считает пустое множество основанием
+  для abstain: 6 из 57 abstain, selective risk 0 на 51 отвеченном примере.
+  Подробности: `runs/002-wdbc-baseline/REPORT.md`.
 - Не установлено: decision head и вывод по JSON Schema, ONNX/Rust
   parity, latency и peak RAM. Такие результаты не заявляются.
 - Reliability bins сохранены в `metrics.json`. OOD/unbound baseline:

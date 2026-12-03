@@ -30,9 +30,9 @@ test hanya dipakai sekali.
 | ECE sesudah kalibrasi | — | 0,1009 | — | test | T = 1,183 |
 | NLL sesudah kalibrasi | — | 0,7173 | — | test | turun dari 0,7272 |
 | Brier sesudah kalibrasi | — | 0,4315 | — | test | turun dari 0,4362 |
-| Coverage conformal | — | 0,9083 | — | test | nominal 0,90 |
+| Coverage conformal | — | 0,9083 | — | test | nominal 0,90; 0 set kosong, 41 set tunggal |
 | Average set size | — | 1,80 | — | test | 120 sampel |
-| Abstention rate | — | 0,3417 | — | test | ambang 0,60 |
+| Abstention rate | — | 0,3417 | — | test | ambang 0,60; 41 low-confidence, 0 set kosong |
 | Selective risk | — | 0,2278 | — | test | 79 sampel dijawab |
 | Latency / RAM | N/A | N/A | N/A | — | tidak diukur |
 
@@ -41,7 +41,10 @@ Parameter: prior 3, logistic 15, MLP 131. Semua jauh di bawah plafon 40M.
 ## Lulus gate?
 
 - [x] Gate 1 untuk tugas sintetis ini.
-- [ ] Gate 2: OOD/unbound dan reliability diagram tersimpan belum ada.
+- [x] Gate 2: reliability bins tersimpan di `metrics.json` (15 bin, count
+  berjumlah 120); OOD/unbound diukur pada run 002. Policy abstain
+  memperlakukan set kosong sebagai abstain; pada run ini tidak ada set
+  kosong (0 dari 120), jadi hasilnya sama dengan policy `max_prob` saja.
 
 ## Yang mengejutkan
 

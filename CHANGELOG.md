@@ -39,8 +39,9 @@ setiap perubahan dokumentasi.
 - ADR-0001: nama Jeumpa dan prinsip.
 - ADR-0002: Rust core, Python training-only, ONNX.
 - ADR-0003: GPU T4×2 sebagai opsi training Kaggle.
-- ADR-0004: modul Bahasa Aceh offline; gateway tidak diserap.
-- Implementasi attention dan modul Bahasa Aceh yang sudah ada.
+- Keputusan modul Bahasa Aceh offline dan gateway yang tidak diserap;
+  berkas ADR-0004 sendiri tidak ada di snapshot ini, begitu pula
+  implementasi attention dan crate `jeumpa-aceh`.
 
 ## [0.0.1] — 2026-11-28
 ### Added

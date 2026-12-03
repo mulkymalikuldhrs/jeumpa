@@ -1,4 +1,4 @@
- <p align="center">
+<p align="center">
   <img src="assets/banner.svg" alt="Jeumpa — predictive · concept · decision" width="100%">
 </p>
 

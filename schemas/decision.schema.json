@@ -2,73 +2,218 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "JeumpaProbabilisticDecision",
   "type": "object",
-  "required": ["prediction", "uncertainty", "decision", "metadata"],
+  "required": [
+    "prediction",
+    "uncertainty",
+    "decision",
+    "metadata"
+  ],
   "properties": {
     "prediction": {
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "properties": {
         "type": {
-          "enum": ["binary", "multiclass", "regression_distribution", "time_series_distribution"]
+          "enum": [
+            "binary",
+            "multiclass",
+            "regression_distribution",
+            "time_series_distribution"
+          ]
         },
         "classes": {
           "type": "array",
-          "items": {"type": "string"},
+          "items": {
+            "type": "string"
+          },
           "minItems": 2,
           "uniqueItems": true
         },
         "probabilities": {
           "type": "array",
-          "items": {"type": "number", "minimum": 0, "maximum": 1},
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
           "minItems": 2
         },
-        "selected": {"type": ["string", "null"]},
-        "distribution": {"type": "object"},
-        "quantiles": {"type": "object"}
+        "selected": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "distribution": {
+          "type": "object"
+        },
+        "quantiles": {
+          "type": "object"
+        }
       },
       "additionalProperties": false
     },
     "uncertainty": {
       "type": "object",
-      "required": ["calibrated", "unbound", "abstain"],
+      "required": [
+        "calibrated",
+        "unbound",
+        "abstain"
+      ],
       "properties": {
-        "calibrated": {"type": "boolean"},
-        "calibration_method": {"type": ["string", "null"]},
+        "calibrated": {
+          "type": "boolean"
+        },
+        "calibration_method": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "prediction_set": {
           "type": "array",
-          "items": {"type": "string"}
+          "items": {
+            "type": "string"
+          }
         },
-        "nominal_coverage": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
-        "unbound": {"type": "boolean"},
-        "abstain": {"type": "boolean"},
+        "nominal_coverage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unbound": {
+          "type": "boolean"
+        },
+        "abstain": {
+          "type": "boolean"
+        },
         "reason_codes": {
           "type": "array",
-          "items": {"type": "string"}
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false
     },
     "decision": {
       "type": "object",
-      "required": ["choice"],
+      "required": [
+        "choice"
+      ],
       "properties": {
-        "choice": {"type": ["string", "number", "null"]},
-        "reason_code": {"type": "string"}
+        "choice": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "reason_code": {
+          "type": "string"
+        }
       },
       "additionalProperties": false
     },
     "metadata": {
       "type": "object",
-      "required": ["model", "config_hash", "schema_version", "ms"],
+      "required": [
+        "model",
+        "config_hash",
+        "schema_version",
+        "ms"
+      ],
       "properties": {
-        "model": {"type": "string"},
-        "config_hash": {"type": "string"},
-        "schema_version": {"type": "string"},
-        "levels_used": {"type": "integer", "minimum": 0},
-        "ms": {"type": "integer", "minimum": 0}
+        "model": {
+          "type": "string"
+        },
+        "config_hash": {
+          "type": "string"
+        },
+        "schema_version": {
+          "type": "string"
+        },
+        "levels_used": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ms": {
+          "type": "integer",
+          "minimum": 0
+        }
       },
       "additionalProperties": false
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "uncertainty": {
+            "properties": {
+              "abstain": {
+                "const": true
+              }
+            },
+            "required": [
+              "abstain"
+            ]
+          }
+        },
+        "required": [
+          "uncertainty"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decision": {
+            "properties": {
+              "choice": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "uncertainty": {
+            "properties": {
+              "abstain": {
+                "const": false
+              }
+            },
+            "required": [
+              "abstain"
+            ]
+          }
+        },
+        "required": [
+          "uncertainty"
+        ]
+      },
+      "then": {
+        "properties": {
+          "decision": {
+            "properties": {
+              "choice": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

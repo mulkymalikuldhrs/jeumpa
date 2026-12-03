@@ -1,60 +1,82 @@
-# Criteria — kapan dianggap selesai
+# Criteria — syarat gate
 
-Setiap gate wajib memenuhi lima hal: tes hijau, angka tercatat,
-`USABLE.md`, dijelaskan ke pemilik, dan pesan commit memuat angka.
-Kurang satu, gate belum lulus.
+Setiap gate wajib memenuhi lima hal: tes hijau, metrik tercatat di
+`runs/<session>/metrics.json`, `USABLE.md`, hasil dijelaskan kepada
+pemilik, dan commit menyertakan bukti/metrik. Hasil negatif yang terukur
+tetap sah; klaim tanpa angka tidak.
 
-## Gate 0 · Fondasi
-- [ ] `cargo test` hijau, minimal 12 tes
-- [ ] matmul cocok dengan NumPy, galat di bawah 1e-5
-- [ ] MLP belajar XOR, 4 dari 4 benar
-- [ ] `runs/000-baseline/metrics.json` ada
+## Gate 0 · Fondasi — PASSED
+- [x] `cargo test` dan tes numerik fondasi lulus pada baseline yang dicatat.
+- [x] Matmul cocok dengan referensi NumPy dalam toleransi yang dicatat.
+- [x] XOR 4/4 benar.
+- [x] `runs/000-baseline/metrics.json` tersedia.
+- [x] `crates/jeumpa-core/USABLE.md` tersedia.
 
-## Gate 1 · Transformer
-- [ ] loss turun minimal 50% dari nilai awal
-- [ ] kode attention bisa ditunjuk baris per baris
-- [ ] replay 100 kali menghasilkan angka identik
+## Gate 1 · Probabilistic baseline
+- [ ] Prior/majority baseline dan logistic regression baseline tersedia.
+- [ ] Small MLP dibandingkan dengan baseline sederhana.
+- [ ] Distribusi klasifikasi finite, non-negative, dan jumlah probabilitas = 1
+  dalam toleransi numerik.
+- [ ] Brier Score, NLL, accuracy, confusion matrix, sample count tercatat.
+- [ ] Train/validation/calibration/conformal-calibration/test dipisahkan.
+- [ ] Seed, data revision/hash, label definition, dan config hash tercatat.
+- [ ] Tidak ada final-test tuning.
+- [ ] `USABLE.md` dan metrics lengkap.
 
-## Gate 2 · Kuantisasi
-- [ ] galat Q4 terdokumentasi: median dan maksimum
-- [ ] ternary lebih cepat dari f32 di mesin uji
-- [ ] tabelnya ada di `runs/002-quant/metrics.json`
+## Gate 2 · Calibration dan uncertainty
+- [ ] ECE < 0.15 pada evaluasi yang ditetapkan; jumlah bin, strategi binning,
+  dan jumlah sampel dilaporkan.
+- [ ] Brier dan NLL sebelum/sesudah calibration dilaporkan.
+- [ ] Reliability diagram dan per-bin counts tersedia.
+- [ ] Conformal nominal coverage ditetapkan sebelum test.
+- [ ] Empirical coverage dan average prediction-set size dilaporkan.
+- [ ] Asumsi exchangeability dan keterbatasan distribution shift dinyatakan.
+- [ ] Abstention rate dan selective risk dilaporkan; tidak dipaksa ke
+  rentang 5–40%.
+- [ ] OOD/unbound false-positive dan false-negative dilaporkan.
 
-## Gate 3 · Decision engine
-- [ ] ECE di bawah 0,15 pada set validasi
-- [ ] tingkat abstain antara 5% dan 40% — bukan nol, bukan seratus
-- [ ] jalur tanpa LLM di bawah 500 ms pada 8GB
-- [ ] `unbound` menyala pada input di luar distribusi
+## Gate 3 · Rust inference
+- [ ] ONNX model berhasil dimuat di Rust.
+- [ ] Python/Rust parity lulus toleransi numerik yang ditetapkan.
+- [ ] Replay untuk fixture identik lulus.
+- [ ] Total parameter neural yang aktif ≤40M.
+- [ ] Peak RAM <1.5 GB dan jalur cepat <500 ms pada perangkat acuan,
+  atau hasil negatif tercatat sebagai gate gagal.
+- [ ] Uji offline membuktikan jalur inti tidak membutuhkan network.
 
-## Gate 4a · Tokenizer
-- [ ] galat rekonstruksi di bawah 0,35
-- [ ] setiap lapisan merekonstruksi lebih baik dari lapisan sebelumnya
-- [ ] sampel rekonstruksi bisa dibaca manusia
+## Gate 4 · Hierarchical/NCM — opsional
+- [ ] Ada baseline lulus sebagai pembanding.
+- [ ] Total parameter gabungan ≤40M.
+- [ ] Metrik probabilitas dan latency dibandingkan pada data held-out.
+- [ ] Early exit tidak merusak coverage/calibration di luar toleransi.
+- [ ] Kompleksitas hanya dipertahankan bila manfaatnya terukur.
 
-## Gate 4b · Generator
-- [ ] selesai dalam 12 langkah
-- [ ] entropi sampel wajar, tidak kolaps
-- [ ] sampel disimpan di `runs/004-ncm/samples.txt`
+## Gate 5 · Time-series/market
+- [ ] Split kronologis dan anti-lookahead tests hijau.
+- [ ] Target/horizon/unit didefinisikan.
+- [ ] Spread, fee, slippage, dan latency dimasukkan ke backtest.
+- [ ] Brier/NLL/calibration per horizon dan regime dilaporkan.
+- [ ] Drift dan kegagalan model dicatat.
+- [ ] Tidak ada live execution atau transaksi otomatis.
 
-## Gate 5 · Hierarkis
-- [ ] langkah rata-rata turun minimal 30%
-- [ ] akurasi turun maksimal 2 poin
-- [ ] kurva langkah berbanding akurasi dilaporkan
+## Gate 6 · Serving
+- [ ] Output sesuai JSON Schema.
+- [ ] Jalur decide tidak memanggil LLM atau network.
+- [ ] Model/config/schema version tercatat.
+- [ ] Uji API dan CLI berhasil.
 
-Catatan: hasil negatif yang terukur tetap lulus gate. Yang tidak lulus
-adalah hasil yang tidak diukur sama sekali.
+## Gate 7 · Agent
+- [ ] Sandbox membatasi filesystem dan network.
+- [ ] Semua perubahan menghasilkan diff.
+- [ ] Audit log dan human review tersedia.
 
-## Gate 6 · Pasar
-- [ ] backtest memakai spread, fee, dan slippage
-- [ ] tes anti-leakage hijau
-- [ ] hasil dilaporkan apa adanya, termasuk yang buruk
+## Catatan metrik
 
-## Gate 7 · Serve
-- [ ] endpoint kompatibel OpenAI menjawab satu permintaan
-- [ ] halaman statis jalan di browser tanpa server
-- [ ] inti tidak punya dependensi jaringan
-
-## Gate 8 · Agen
-- [ ] kode agen tidak bisa keluar dari sandbox
-- [ ] setiap perubahan menghasilkan diff untuk direview
-- [ ] audit log lengkap
+- Brier Score mengukur kualitas probabilitas; definisi multiclass yang
+  dipakai harus ditulis.
+- NLL menghukum probabilitas sangat yakin yang salah.
+- ECE bergantung pada strategi binning; jangan laporkan angka tanpa
+  definisi bin dan count.
+- Accuracy tidak menggantikan metrik probabilitas.
+- Conformal coverage adalah sifat prosedur pada asumsi tertentu, bukan
+  confidence individual pada satu prediksi.

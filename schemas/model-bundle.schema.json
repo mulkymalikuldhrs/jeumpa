@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "JeumpaModelBundle",
+  "description": "Contract v1 for a Jeumpa model bundle (docs/model-artifact.md).",
+  "type": "object",
+  "required": [
+    "format",
+    "format_version",
+    "created",
+    "session",
+    "task",
+    "label_definition",
+    "model",
+    "training",
+    "preprocessing",
+    "calibration",
+    "weights",
+    "onnx",
+    "limits"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "jeumpa-model-bundle" },
+    "format_version": { "const": 1 },
+    "created": { "type": "string", "format": "date" },
+    "session": { "type": "string", "minLength": 1 },
+    "task": { "type": "string", "minLength": 1 },
+    "label_definition": { "type": "string", "minLength": 1 },
+    "model": {
+      "type": "object",
+      "required": [
+        "name",
+        "kind",
+        "params",
+        "features",
+        "classes",
+        "selected_on",
+        "selection_criterion"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["softmax_regression"] },
+        "params": { "type": "integer", "minimum": 1, "maximum": 40000000 },
+        "features": { "type": "integer", "minimum": 1 },
+        "classes": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "selected_on": { "const": "validation" },
+        "selection_criterion": { "type": "string", "minLength": 1 }
+      }
+    },
+    "training": {
+      "type": "object",
+      "required": ["seed", "config_sha256", "dataset"],
+      "additionalProperties": false,
+      "properties": {
+        "seed": { "type": "integer", "minimum": 0 },
+        "config_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "dataset": {
+          "type": "object",
+          "required": ["name", "csv", "csv_sha256", "license"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "csv": { "type": "string", "minLength": 1 },
+            "csv_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "license": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "preprocessing": {
+      "type": "object",
+      "required": ["type", "fit_split", "mean", "std"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "z-score" },
+        "fit_split": { "const": "train" },
+        "mean": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "number" }
+        },
+        "std": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "calibration": {
+      "type": "object",
+      "required": ["method", "temperature", "fit_split"],
+      "additionalProperties": false,
+      "properties": {
+        "method": { "const": "temperature_scaling" },
+        "temperature": { "type": "number", "exclusiveMinimum": 0 },
+        "fit_split": { "const": "probability_calibration" }
+      }
+    },
+    "weights": {
+      "type": "object",
+      "required": ["layout", "values", "bias"],
+      "additionalProperties": false,
+      "properties": {
+        "layout": { "const": "classes x features" },
+        "values": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "number" }
+          }
+        },
+        "bias": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "number" }
+        }
+      }
+    },
+    "onnx": {
+      "type": "object",
+      "required": ["path", "opset", "ir_version", "input", "output", "nodes"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "const": "model.onnx" },
+        "opset": { "const": 17 },
+        "ir_version": { "const": 8 },
+        "input": {
+          "type": "object",
+          "required": ["name", "shape"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "shape": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": ["string", "integer"] }
+            }
+          }
+        },
+        "output": {
+          "type": "object",
+          "required": ["name", "shape"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "shape": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": ["string", "integer"] }
+            }
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "enum": ["MatMul", "Add", "Div", "Softmax", "Identity"] }
+        }
+      }
+    },
+    "limits": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

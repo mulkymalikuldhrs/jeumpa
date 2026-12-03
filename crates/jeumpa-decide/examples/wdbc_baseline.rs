@@ -149,7 +149,7 @@ fn main() {
     let test = manifest.indices(SplitRole::Test);
 
     let digest_before_scaling = dataset_digest(&samples);
-    normalise_features(&mut samples, &train);
+    let (feature_mean, feature_scale) = normalise_features(&mut samples, &train);
 
     let train_features: Vec<Vec<f32>> =
         train.iter().map(|&i| samples[i].features.clone()).collect();
@@ -518,6 +518,24 @@ fn main() {
     fs::create_dir_all(path.parent().expect("path has a parent")).expect("create runs dir");
     fs::write(path, &json).expect("write metrics");
 
+    // Model artifact contract v1 (docs/model-artifact.md): the selected
+    // predictor is exported as a bundle, then `train/export_onnx.py` turns
+    // it into ONNX. Only the softmax-regression family is part of v1.
+    if use_mlp {
+        println!("model bundle skipped: contract v1 exports softmax regression only");
+    } else {
+        let bundle = model_bundle_json(
+            &logistic,
+            &feature_mean,
+            &feature_scale,
+            temperature,
+            &config_hash,
+        );
+        let bundle_path = Path::new("runs/002-wdbc-baseline/model.json");
+        fs::write(bundle_path, &bundle).expect("write model bundle");
+        println!("wrote {}", bundle_path.display());
+    }
+
     println!("dataset   {n} samples, classes {class_counts:?}");
     println!(
         "splits    train={} val={} pcal={} ccal={} test={}",
@@ -668,7 +686,11 @@ fn train_mlp(model: &mut Mlp, samples: &[Sample], train: &[usize], rng: &mut Rng
 }
 
 /// Standardises features using train-split statistics only.
-fn normalise_features(samples: &mut [Sample], train: &[usize]) {
+///
+/// Returns the per-column mean and population standard deviation that the
+/// model bundle has to record, so an artifact can be scored without the
+/// training data.
+fn normalise_features(samples: &mut [Sample], train: &[usize]) -> (Vec<f32>, Vec<f32>) {
     let mut mean = vec![0.0f64; FEATURES];
     for &index in train {
         for (slot, value) in mean.iter_mut().zip(samples[index].features.iter()) {
@@ -688,11 +710,82 @@ fn normalise_features(samples: &mut [Sample], train: &[usize]) {
     for slot in &mut variance {
         *slot /= train.len() as f64;
     }
+    // Standardisation keeps the f64 divisor; only the recorded metadata is
+    // narrowed to f32, so this refactor cannot move any Gate 1 number.
     for sample in samples.iter_mut() {
         for column in 0..FEATURES {
-            let scale = variance[column].sqrt().max(1e-6);
+            let divisor = variance[column].sqrt().max(1e-6);
             sample.features[column] =
-                ((f64::from(sample.features[column]) - mean[column]) / scale) as f32;
+                ((f64::from(sample.features[column]) - mean[column]) / divisor) as f32;
         }
     }
+    let mean = mean.iter().map(|value| *value as f32).collect();
+    let scale = variance
+        .iter()
+        .map(|value| value.sqrt().max(1e-6) as f32)
+        .collect();
+    (mean, scale)
+}
+
+fn f32_list(values: &[f32]) -> String {
+    values
+        .iter()
+        .map(|value| format!("{value:?}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Serialises the model bundle that `train/export_onnx.py` consumes.
+///
+/// The layout follows `docs/model-artifact.md` and is checked against
+/// `schemas/model-bundle.schema.json`. Float values use Rust's shortest
+/// round-tripping representation, so the exported graph sees exactly the
+/// weights that were trained.
+fn model_bundle_json(
+    model: &SoftmaxRegression,
+    mean: &[f32],
+    scale: &[f32],
+    temperature: f32,
+    config_hash: &str,
+) -> String {
+    let weight_rows: Vec<String> = model
+        .weights()
+        .iter()
+        .map(|row| format!("[{}]", f32_list(row)))
+        .collect();
+    format!(
+        concat!(
+            "{{\n",
+            "  \"format\": \"jeumpa-model-bundle\",\n",
+            "  \"format_version\": 1,\n",
+            "  \"created\": \"2026-12-03\",\n",
+            "  \"session\": \"002-wdbc-baseline\",\n",
+            "  \"task\": \"wdbc-binary-classification\",\n",
+            "  \"label_definition\": \"diagnosis column: M (malignant) -> class 1, B (benign) -> class 0; published clinical label, no relabelling\",\n",
+            "  \"model\": {{\"name\": \"logistic_regression\", \"kind\": \"softmax_regression\", \"params\": {}, \"features\": {}, \"classes\": [\"benign\", \"malignant\"], \"selected_on\": \"validation\", \"selection_criterion\": \"lowest nll\"}},\n",
+            "  \"training\": {{\"seed\": {}, \"config_sha256\": \"{}\", \"dataset\": {{\"name\": \"breast-cancer-wisconsin-diagnostic\", \"csv\": \"data/wdbc/wdbc.csv\", \"csv_sha256\": \"{}\", \"license\": \"CC BY 4.0\"}}}},\n",
+            "  \"preprocessing\": {{\"type\": \"z-score\", \"fit_split\": \"train\", \"mean\": [{}], \"std\": [{}]}},\n",
+            "  \"calibration\": {{\"method\": \"temperature_scaling\", \"temperature\": {:?}, \"fit_split\": \"probability_calibration\"}},\n",
+            "  \"weights\": {{\"layout\": \"classes x features\", \"values\": [{}], \"bias\": [{}]}},\n",
+            "  \"onnx\": {{\"path\": \"model.onnx\", \"opset\": 17, \"ir_version\": 8, \"input\": {{\"name\": \"features\", \"shape\": [\"batch\", {}]}}, \"output\": {{\"name\": \"probabilities\", \"shape\": [\"batch\", {}]}}, \"nodes\": [\"MatMul\", \"Add\", \"Div\", \"Softmax\"]}},\n",
+            "  \"limits\": [\n",
+            "    \"One seed, one split, public WDBC only.\",\n",
+            "    \"Contract v1 covers softmax regression; the small MLP is not exported.\",\n",
+            "    \"Latency, peak RAM, and replay have not been measured for this artifact.\"\n",
+            "  ]\n",
+            "}}\n"
+        ),
+        model.params(),
+        model.n_features(),
+        SEED,
+        config_hash,
+        DATASET_CSV_SHA256,
+        f32_list(mean),
+        f32_list(scale),
+        temperature,
+        weight_rows.join(", "),
+        f32_list(model.bias()),
+        FEATURES,
+        model.n_classes()
+    )
 }

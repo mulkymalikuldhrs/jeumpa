@@ -11,6 +11,7 @@ name = "jeumpa-decide"
 version = "0.1.0"
 dependencies = [
  "jeumpa-core",
+ "jeumpa-onnx",
 ]
 
 [[package]]
@@ -20,6 +21,13 @@ version = "0.1.0"
 [[package]]
 name = "jeumpa-ncm"
 version = "0.1.0"
+
+[[package]]
+name = "jeumpa-onnx"
+version = "0.1.0"
+dependencies = [
+ "jeumpa-core",
+]
 
 [[package]]
 name = "jeumpa-serve"

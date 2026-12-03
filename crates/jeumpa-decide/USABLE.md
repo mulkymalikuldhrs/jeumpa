@@ -5,7 +5,10 @@ Gate 2 lulus dengan batas yang dinyatakan (2026-12-03). Bukti:
 `runs/001-probability-baseline/metrics.json` dan
 `runs/002-wdbc-baseline/metrics.json`.
 Yang belum: OOD pada data OOD nyata, dan prediction set kosong belum
-masuk policy abstain.
+masuk policy abstain. Sejak 2026-12-03 model terpilih juga diekspor ke
+ONNX dan parity Python↔Rust diukur (lihat `crates/jeumpa-onnx/USABLE.md`
+dan `runs/003-onnx-parity/parity.json`); angka Gate 1/2 di bawah tidak
+berubah.
 
 ## Bisa
 
@@ -90,7 +93,8 @@ input masih dalam distribusi.
 - OOD pada data OOD nyata; yang ada baru set unbound sintetis.
 - Reliability diagram sebagai gambar (bin dan count sudah tersimpan).
 - Decision head dan output sesuai `schemas/decision.schema.json`.
-- Serving/CLI, replay lintas runtime, dan pengukuran latency/RAM.
+- Serving/CLI, replay lintas runtime dengan hash model/config/input,
+  dan pengukuran latency/RAM.
 - Klaim conformal pada data non-exchangeable (time-series).
 - Varians antar-seed: setiap run hanya satu seed.
 - Menangani prediction set kosong di decision/abstain policy.

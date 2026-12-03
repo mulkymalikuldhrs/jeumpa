@@ -75,6 +75,8 @@ dengan tes kontrak; jangan mengklaim modul tersebut sudah ada.
 - `jeumpa-core`: tensor, operasi numerik, determinisme, batas parameter.
 - `jeumpa-decide`: distribusi, metrik, calibration, conformal, abstain,
   OOD, decision head.
+- `jeumpa-onnx`: pembaca dan eksekutor ONNX terbatas tanpa dependensi
+  (ADR-0004); bukan runtime ONNX umum.
 - `jeumpa-ncm`: codec/predictor hierarkis opsional.
 - `jeumpa-market`: adapter time-series, backtest, dan risk gate domain.
 - `jeumpa-serve`: CLI dan API structured inference.
@@ -89,7 +91,8 @@ melakukan I/O jaringan.
 ## Training dan inference
 
 - Training/evaluasi/calibration fitting: Python di `train/`.
-- Artefak pertukaran: ONNX dan metadata yang dipin/hash.
+- Artefak pertukaran: ONNX dan metadata yang dipin/hash; kontraknya di
+  `docs/model-artifact.md` dan `schemas/model-bundle.schema.json`.
 - Inference: Rust.
 - Promosi: offline, evaluasi held-out, versioning, dan rollback.
 - Produksi tidak mengubah bobot model inti secara online.

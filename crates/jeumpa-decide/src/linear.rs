@@ -60,6 +60,26 @@ impl SoftmaxRegression {
         self.n_classes * self.n_features + self.n_classes
     }
 
+    /// Number of input features.
+    pub fn n_features(&self) -> usize {
+        self.n_features
+    }
+
+    /// Number of classes.
+    pub fn n_classes(&self) -> usize {
+        self.n_classes
+    }
+
+    /// Weight rows, laid out as `classes x features`.
+    pub fn weights(&self) -> &[Vec<f32>] {
+        &self.weights
+    }
+
+    /// Per-class bias.
+    pub fn bias(&self) -> &[f32] {
+        &self.bias
+    }
+
     /// Raw logits for one sample.
     pub fn logits(&self, features: &[f32]) -> Vec<f32> {
         assert_eq!(

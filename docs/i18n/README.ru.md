@@ -118,7 +118,7 @@ Predictor оценивает исход, calibration проверяет надё
 | 0 · Foundation | tensor, ops, Linear/MLP, XOR | **пройдена** |
 | 1 · Probability baseline | binary/multiclass, logistic baseline, small MLP, Brier/NLL | **пройдена (синтетика + реальные данные WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **пройдена с оговоркой**: измерено всё; OOD только на построенных unbound-наборах |
-| 3 · Rust inference | ONNX, parity, replay, latency/RAM | план |
+| 3 · Rust inference | ONNX, parity, replay, latency/RAM | **частично**: контракт, экспорт и parity измерены; replay, latency/RAM и офлайн-тест ещё нет |
 | 4 · Hierarchical/NCM | только при доказанной пользе на benchmark | опциональное исследование |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | план |
 | 6 · Serving | structured API, CLI; WASM позже | план |

@@ -79,15 +79,23 @@ WDBC hanya 57 sampel.
   OOD diukur pada set unbound sintetis, dan set conformal kosong belum
   terhubung ke policy abstain.
 
-## Fase 3 · Rust inference dan ONNX
-- [ ] Tetapkan kontrak artefak model dan metadata.
-- [ ] Ekspor predictor dan komponen yang didukung ke ONNX.
-- [ ] Jalankan inference ONNX di Rust melalui runtime yang dipilih setelah ADR dependensi.
-- [ ] Uji parity Python/Rust pada fixture yang sama.
-- [ ] Implementasikan replay dengan model/config/input hash.
+## Fase 3 · Rust inference dan ONNX — SEBAGIAN
+- [x] Tetapkan kontrak artefak model dan metadata: `docs/model-artifact.md`,
+  `schemas/model-bundle.schema.json`, dan ADR-0004. Bundle berisi
+  `model.json` (bobot, preprocessing, kalibrasi) dan `model.onnx`.
+- [x] Ekspor model terpilih ke ONNX: `runs/002-wdbc-baseline/model.onnx`,
+  opset 17, graph `MatMul → Add → Div → Softmax`, 625 byte, 62 parameter.
+- [x] Jalankan inference ONNX di Rust: crate `jeumpa-onnx` dengan eksekutor
+  terbatas tanpa dependensi (ADR-0004), bukan runtime ONNX umum.
+- [x] Uji parity Python/Rust pada fixture yang sama: 57 baris test WDBC,
+  114 nilai probabilitas, selisih maksimum 1,19e-7 (toleransi 1e-5),
+  argmax identik 57/57, eksekusi ulang identik. Bukti:
+  `runs/003-onnx-parity/parity.json` dan `metrics.json`.
+- [ ] Implementasikan replay dengan model/config/input hash lintas proses.
 - [ ] Ukur latency CPU dan peak RAM.
 - [ ] Uji offline tanpa network access.
-- [ ] Tulis `USABLE.md` dan lulus Gate 3.
+- [ ] Lulus Gate 3. `USABLE.md` per crate ada, tetapi gate belum lulus:
+  replay, latency/RAM, dan uji offline belum diukur.
 
 ## Fase 4 · Hierarchical/NCM — OPTIONAL, EVIDENCE-GATED
 - [ ] Tetapkan baseline pembanding dari Fase 1–3.

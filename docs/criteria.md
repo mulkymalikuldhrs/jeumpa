@@ -54,14 +54,26 @@ Bukti: `runs/002-wdbc-baseline/metrics.json` bagian `reliability` dan
 `reliability`. Dua hal yang belum ditutup: data OOD nyata, dan
 prediction set kosong yang belum masuk policy abstain.
 
-## Gate 3 · Rust inference
-- [ ] ONNX model berhasil dimuat di Rust.
-- [ ] Python/Rust parity lulus toleransi numerik yang ditetapkan.
-- [ ] Replay untuk fixture identik lulus.
-- [ ] Total parameter neural yang aktif ≤40M.
+## Gate 3 · Rust inference — SEBAGIAN
+- [x] Kontrak artefak model v1 tercatat dan dapat diperiksa
+  (`docs/model-artifact.md`, `schemas/model-bundle.schema.json`, ADR-0004).
+- [x] ONNX model berhasil dimuat dan dijalankan di Rust melalui
+  `jeumpa-onnx` (subset `MatMul`/`Add`/`Div`/`Softmax`, bukan runtime ONNX
+  umum).
+- [x] Python/Rust parity lulus toleransi numerik yang ditetapkan (1e-5):
+  selisih maksimum 1,19e-7 pada 114 nilai, argmax identik 57/57, hasil
+  eksekusi ulang identik.
+- [ ] Replay untuk fixture identik lulus lintas proses (dengan hash
+  model/config/input).
+- [x] Total parameter neural yang aktif ≤40M: model v1 62 parameter,
+  dicatat di `parity.json`. Ini belum menjadi uji untuk model besar.
 - [ ] Peak RAM <1.5 GB dan jalur cepat <500 ms pada perangkat acuan,
   atau hasil negatif tercatat sebagai gate gagal.
 - [ ] Uji offline membuktikan jalur inti tidak membutuhkan network.
+
+Bukti: `runs/002-wdbc-baseline/model.json` dan `model.onnx`,
+`runs/003-onnx-parity/parity.json` dan `metrics.json`. Gate belum lulus
+karena replay lintas proses, latency/RAM, dan uji offline belum diukur.
 
 ## Gate 4 · Hierarchical/NCM — opsional
 - [ ] Ada baseline lulus sebagai pembanding.

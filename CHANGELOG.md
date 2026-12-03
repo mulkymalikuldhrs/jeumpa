@@ -6,6 +6,21 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- Kontrak artefak model v1 (`docs/model-artifact.md`) dengan schema
+  `schemas/model-bundle.schema.json` dan ADR-0004: bundle `model.json`
+  (bobot, preprocessing, kalibrasi, deklarasi graph) + `model.onnx`
+  (opset 17, IR 8).
+- `crates/jeumpa-onnx`: pembaca protobuf ONNX dan JSON minimal tanpa
+  dependensi, serta eksekutor terbatas untuk `MatMul`, `Add`, `Div`,
+  `Softmax`, dan `Identity`; operator lain ditolak dengan error bernama.
+- `train/export_onnx.py` dan `train/requirements.txt`: ekspor bundle ke
+  ONNX, validasi `onnx.checker`, dan referensi ONNX Runtime + NumPy.
+- `scripts/parity.sh` dan `runs/003-onnx-parity/`: parity Python↔Rust
+  pada 57 baris test WDBC, 114 nilai probabilitas, selisih maksimum
+  1,19e-7 (toleransi 1e-5), argmax identik 57/57.
+- `wdbc_baseline.rs` menulis `runs/002-wdbc-baseline/model.json` dan
+  mengembalikan statistik standardisasi train; `metrics.json` Gate 1/2
+  tetap byte-identik dengan commit sebelumnya.
 - `jeumpa-decide::ood`: ambang pada target false-positive rate,
   `DetectionReport` (TP/FN/FP/TN beserta rate), skor `1 - max_prob` dan
   RMS fitur terstandardisasi, dengan tes.

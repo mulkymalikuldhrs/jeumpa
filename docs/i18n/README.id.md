@@ -118,7 +118,7 @@ tindakan lanjutan.
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
 | 1 · Probability baseline | distribusi binary/multiclass, logistic regression, MLP kecil, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus dengan batas**: semua terukur; OOD baru pada set unbound sintetis |
-| 3 · Rust inference | ONNX, parity, replay, latency/RAM | rencana |
+| 3 · Rust inference | ONNX, parity, replay, latency/RAM | **sebagian**: kontrak, ekspor, dan parity terukur; replay, latency/RAM, uji offline belum |
 | 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | rencana |
 | 6 · Serving | structured API dan CLI; WASM belakangan | rencana |

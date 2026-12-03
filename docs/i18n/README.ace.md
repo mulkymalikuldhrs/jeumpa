@@ -117,7 +117,7 @@ geutuléh, hasil geupeugah keu po proyek, ngon bukti lam commit.
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
 | 1 · Probability baseline | distribusi binary/multiclass, logistic, MLP ubeut, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus ngon batas**: mandum ka geuukô; OOD mantong bak set unbound sintetis |
-| 3 · Rust inference | ONNX, parity, replay, latency/RAM | rencana |
+| 3 · Rust inference | ONNX, parity, replay, latency/RAM | **sebagian**: kontrak, ekspor, parity ka-ukur; replay, latency/RAM, uji offline gohlom |
 | 4 · Hierarchical/NCM | hanya meunyoe benchmark geubuktikan manfaat | riset opsional |
 | 5 · Domain extension | time-series/pasar, backtest, anti-leakage, risk gate | rencana |
 | 6 · Serving | API terstruktur dan CLI; WASM leupah | rencana |

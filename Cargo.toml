@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/jeumpa-core",
     "crates/jeumpa-decide",
+    "crates/jeumpa-onnx",
     "crates/jeumpa-ncm",
     "crates/jeumpa-market",
     "crates/jeumpa-serve",

@@ -51,3 +51,8 @@ evaluation:
   nominal_coverage: 0.90
   abstain_threshold: 0.60
   reported_in: runs/002-wdbc-baseline/metrics.json
+
+artifacts:
+  model_bundle: runs/002-wdbc-baseline/model.json
+  onnx_export: runs/002-wdbc-baseline/model.onnx
+  parity_in: runs/003-onnx-parity/metrics.json

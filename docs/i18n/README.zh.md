@@ -105,7 +105,7 @@ confidence 分数。
 | 0 · Foundation | tensor、ops、Linear/MLP、XOR | **通过** |
 | 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **通过（合成任务 + WDBC 真实数据）** |
 | 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **带限制通过**：全部已实测；OOD 仅限构造的 unbound 集 |
-| 3 · Rust inference | ONNX 导出/加载、parity、replay、latency/RAM | 计划 |
+| 3 · Rust inference | ONNX 导出/加载、parity、replay、latency/RAM | **进行中**：契约、导出和 parity 已测量；replay、延迟/内存和离线测试未完成 |
 | 4 · Hierarchical models | NCM/residual VQ、early exit，仅在 benchmark 证明后 | 可选研究 |
 | 5 · Domain extension | time-series/market 分布、backtest、anti-leakage、risk gate | 计划 |
 | 6 · Serving | structured API、CLI；运行时稳定后做 WASM | 计划 |

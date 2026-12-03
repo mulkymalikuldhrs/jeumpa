@@ -1,0 +1,8 @@
+# Python dependencies for train/ only (ADR-0002). The Rust core stays
+# dependency-free; nothing here is imported by crates/.
+#
+# Pinned to the versions recorded in runs/003-onnx-parity/python_reference.json
+# when the parity evidence was produced.
+numpy==2.5.5
+onnx==1.23.2
+onnxruntime==1.32.0

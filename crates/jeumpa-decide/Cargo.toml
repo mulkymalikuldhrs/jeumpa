@@ -7,3 +7,7 @@ repository.workspace = true
 
 [dependencies]
 jeumpa-core = { path = "../jeumpa-core" }
+
+[dev-dependencies]
+# Only the onnx_parity example needs the ONNX executor.
+jeumpa-onnx = { path = "../jeumpa-onnx" }

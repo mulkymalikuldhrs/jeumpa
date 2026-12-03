@@ -66,7 +66,7 @@ Parameter count includes every learned neural component loaded for one inference
 - Split-conformal at nominal 0.90 measured 0.908 coverage with mean set size 1.80 on the synthetic test split. On WDBC it measured 0.895 coverage, but 6 of 57 sets were empty; the abstain policy only looks at max probability, so it answered every sample. That gap is recorded, not hidden.
 - Reliability bin counts, mean confidence, and per-bin accuracy are stored in `metrics.json` for before and after calibration on both runs.
 - OOD/unbound baseline: two transparent detectors (unconfidence, standardised-feature RMS) with thresholds fixed on validation at 5% false positives. On the 57-sample test split they flagged 6 (10.5%) and 4 (7.0%) samples. On a +3 SD shift every sample was outside the training range: the feature detector caught 57/57, the confidence detector caught 0/57 — a confident model is not an OOD detector. On column-permuted rows the confidence detector caught 16/57 and the feature detector 0/57. Those unbound sets are documented corruptions of held-out rows, not data from another domain.
-- Not established: the decision head and JSON-schema output, ONNX/Rust parity, latency, peak RAM, and OOD behaviour on genuinely foreign data.
+- Not established: the decision head and JSON-schema output, cross-process replay, latency, peak RAM, an offline-isolation test, and OOD behaviour on genuinely foreign data.
 - This snapshot contains no attention implementation and no `jeumpa-aceh` crate. Earlier drafts of this file said otherwise; that was wrong and is corrected here. The GitLab and Codeberg mirrors could not be read during this change, so their contents are not asserted either way.
 
 ## Architecture at a glance
@@ -98,7 +98,7 @@ One phase, one gate. A gate passes only when all five exist: green tests, metric
 | 0 · Foundation | tensor, ops, Linear/MLP, XOR baseline | **passed** |
 | 1 · Probability baseline | binary/multiclass distributions, logistic baseline, small MLP, Brier/NLL | **passed (synthetic + real WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **passed with stated limits**: all measured; OOD only on constructed unbound sets |
-| 3 · Rust inference | ONNX export/load, parity, replay, latency/RAM | planned |
+| 3 · Rust inference | ONNX contract/export/load, Python↔Rust parity, replay, latency/RAM | **in progress**: contract, export and parity measured; replay, latency/RAM, offline test pending |
 | 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research |
 | 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | planned |
 | 6 · Serving | structured API, CLI; WASM after runtime stability | planned |

@@ -110,7 +110,7 @@ conformal が宣言した仮定の下で候補集合を作り、decision head �
 | 0 · Foundation | tensor、ops、Linear/MLP、XOR | **合格** |
 | 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **合格（合成タスク + 実データ WDBC）** |
 | 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **条件付き合格**：すべて実測済み。OOD は構築した unbound 集合のみ |
-| 3 · Rust inference | ONNX、parity、replay、latency/RAM | 計画 |
+| 3 · Rust inference | ONNX、parity、replay、latency/RAM | **一部**: 契約・エクスポート・parity は測定済み、replay・latency/RAM・オフライン試験は未実施 |
 | 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究 |
 | 5 · Domain extension | time-series/market、backtest、anti-leakage、risk gate | 計画 |
 | 6 · Serving | structured API、CLI。WASM は後 | 計画 |

@@ -6,6 +6,17 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `jeumpa-decide::decision`: kepala keputusan tanpa dependensi yang
+  mengeluarkan JSON sesuai `schemas/decision.schema.json` — prediction,
+  uncertainty (`calibrated`, `calibration_method`, `prediction_set`,
+  `nominal_coverage`, `unbound`, `abstain`, `reason_codes`), decision, dan
+  metadata (model, `config_hash`, schema version, `levels_used`, `ms`).
+  Kebijakan abstain sama dengan Gate 2 (set kosong menang atas low
+  confidence) dan `decision.choice` selalu `null` saat abstain; head
+  menolak kelas duplikat/kosong, jumlah probabilitas yang tidak cocok,
+  label set di luar rentang, serta ambang/coverage tidak valid. Tes
+  integrasi memvalidasi keluaran terhadap berkas schema dengan kontrol
+  negatif.
 - Policy abstain Gate 2 menggabungkan ambang `max_prob` dengan prediction
   set conformal: set kosong selalu abstain, alasannya dihitung terpisah
   (`abstained_empty_set`, `abstained_low_confidence`), dan hasil policy

@@ -9,6 +9,7 @@
 pub mod abstain;
 pub mod calibration;
 pub mod conformal;
+pub mod decision;
 pub mod dist;
 pub mod linear;
 pub mod metrics;
@@ -18,6 +19,9 @@ pub mod split;
 pub use abstain::{AbstainReason, AbstainReport, PolicyReport};
 pub use calibration::{expected_calibration_error, fit_temperature, EceBin, EceReport};
 pub use conformal::{ConformalCalibrator, ConformalReport};
+pub use decision::{
+    DecisionError, DecisionHead, DecisionOutput, DecisionRequest, PredictionType, SCHEMA_VERSION,
+};
 pub use dist::{DistError, Distribution, SUM_TOLERANCE};
 pub use linear::SoftmaxRegression;
 pub use metrics::{accuracy, brier_multiclass, confusion_matrix, nll, MetricError};

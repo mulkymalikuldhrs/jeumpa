@@ -39,6 +39,15 @@ berubah.
 - `ood`: ambang pada target false-positive rate, skor `1 - max_prob` dan
   RMS fitur terstandardisasi, serta `DetectionReport` berisi TP/FN/FP/TN
   dengan false-positive, false-negative, dan detection rate.
+- `decision`: kepala keputusan yang mengeluarkan JSON sesuai
+  `schemas/decision.schema.json` (prediction, uncertainty dengan
+  `abstain`/`unbound`/`reason_codes`, decision, dan metadata berisi model,
+  config hash, schema version, `levels_used`, serta `ms`). Kebijakannya
+  sama dengan Gate 2: set conformal kosong atau `max_prob` di bawah ambang
+  berarti abstain, set kosong menang, dan `decision.choice` selalu `null`
+  saat abstain. Keluaran deterministik (urutan kunci tetap), dan tes
+  integrasi memvalidasinya terhadap schema dari berkas, termasuk kontrol
+  negatif yang harus ditolak.
 
 ## Angka yang benar-benar terukur — tugas sintetis, satu seed
 
@@ -98,9 +107,12 @@ input masih dalam distribusi.
 
 - OOD pada data OOD nyata; yang ada baru set unbound sintetis.
 - Reliability diagram sebagai gambar (bin dan count sudah tersimpan).
-- Decision head dan output sesuai `schemas/decision.schema.json`.
+- Endpoint `/v1/decide`: kepala keputusan sudah ada sebagai pustaka dan
+  keluarannya lolos schema, tetapi belum ada server, CLI, atau validasi
+  request HTTP.
 - Serving/CLI, replay lintas runtime dengan hash model/config/input,
-  dan pengukuran latency/RAM.
+  dan pengukuran latency/RAM. Nilai `ms` diisi pemanggil, belum diukur
+  oleh kepala keputusan.
 - Klaim conformal pada data non-exchangeable (time-series).
 - Varians antar-seed: setiap run hanya satu seed.
 - Perbandingan antar-dataset yang adil: WDBC jauh lebih mudah dan

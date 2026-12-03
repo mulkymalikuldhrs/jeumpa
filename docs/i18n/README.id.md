@@ -53,11 +53,24 @@ Implementasi attention dan modul Bahasa Aceh yang sudah ada dipertahankan. Kedua
 
 **Fase 0 — fondasi numerik telah lulus.** Bukti XOR tersedia di
 `runs/000-baseline/metrics.json`: 2.000 epoch, learning rate 0,5,
-seed 42, 17 parameter, loss akhir 4,83e-13, maximum absolute error
-8,34e-7. Angka ini hanya membuktikan baseline XOR.
+seed 42, 17 parameter, 4/4 benar. Error akhir tepat nol pada presisi
+`f32` karena tanh menjenuh; itu artefak tugas empat titik, bukan klaim
+akurasi umum.
 
-Brier Score, NLL, ECE, conformal coverage, latency, dan peak RAM belum
-memiliki hasil yang boleh diklaim.
+**Fase 1 — probability baseline lulus pada tugas sintetis.** Prior,
+logistic regression, dan MLP kecil dibandingkan di
+`runs/001-probability-baseline/metrics.json`: accuracy test 0,275 / 0,675
+/ 0,625, NLL 1,1032 / 0,7272 / 0,8577. Model terpilih adalah logistic
+regression, bukan MLP.
+
+Temperature scaling (T = 1,183) menurunkan NLL test 0,7272 → 0,7173 dan
+Brier 0,4362 → 0,4315, tetapi ECE naik 0,0979 → 0,1009. Split-conformal
+pada nominal 0,90 menghasilkan coverage 0,9083 dengan rata-rata set 1,80.
+
+OOD/unbound, decision head, parity ONNX/Rust, latency, dan peak RAM
+belum memiliki hasil yang boleh diklaim. Snapshot ini juga tidak memuat
+implementasi attention maupun crate `jeumpa-aceh`; dokumentasi lama
+menyebutnya ada, dan itu keliru.
 
 ## Alur arsitektur
 
@@ -87,8 +100,8 @@ tindakan lanjutan.
 | Fase | Isi | Status |
 |---|---|---|
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
-| 1 · Probability baseline | distribusi binary/multiclass, logistic regression, MLP kecil, Brier/NLL | rencana |
-| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | rencana |
+| 1 · Probability baseline | distribusi binary/multiclass, logistic regression, MLP kecil, Brier/NLL | **lulus (tugas sintetis)** |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | sebagian: kalibrasi, conformal, abstain terukur; OOD belum |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | rencana |
 | 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | rencana |

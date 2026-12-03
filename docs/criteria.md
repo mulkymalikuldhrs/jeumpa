@@ -7,21 +7,26 @@ tetap sah; klaim tanpa angka tidak.
 
 ## Gate 0 · Fondasi — PASSED
 - [x] `cargo test` dan tes numerik fondasi lulus pada baseline yang dicatat.
-- [x] Matmul cocok dengan referensi NumPy dalam toleransi yang dicatat.
+- [x] Matmul cocok dengan referensi NumPy dalam toleransi yang dicatat
+  (`runs/000-baseline/numpy_parity.json`, toleransi 1e-5, selisih
+  maksimum 5,67e-8, NumPy 2.5.5).
 - [x] XOR 4/4 benar.
 - [x] `runs/000-baseline/metrics.json` tersedia.
 - [x] `crates/jeumpa-core/USABLE.md` tersedia.
 
-## Gate 1 · Probabilistic baseline
-- [ ] Prior/majority baseline dan logistic regression baseline tersedia.
-- [ ] Small MLP dibandingkan dengan baseline sederhana.
-- [ ] Distribusi klasifikasi finite, non-negative, dan jumlah probabilitas = 1
+## Gate 1 · Probabilistic baseline — PASSED pada tugas sintetis
+- [x] Prior/majority baseline dan logistic regression baseline tersedia.
+- [x] Small MLP dibandingkan dengan baseline sederhana.
+- [x] Distribusi klasifikasi finite, non-negative, dan jumlah probabilitas = 1
   dalam toleransi numerik.
-- [ ] Brier Score, NLL, accuracy, confusion matrix, sample count tercatat.
-- [ ] Train/validation/calibration/conformal-calibration/test dipisahkan.
-- [ ] Seed, data revision/hash, label definition, dan config hash tercatat.
-- [ ] Tidak ada final-test tuning.
-- [ ] `USABLE.md` dan metrics lengkap.
+- [x] Brier Score, NLL, accuracy, confusion matrix, sample count tercatat.
+- [x] Train/validation/calibration/conformal-calibration/test dipisahkan.
+- [x] Seed, data revision/hash, label definition, dan config hash tercatat.
+- [x] Tidak ada final-test tuning.
+- [x] `USABLE.md` dan metrics lengkap.
+
+Bukti: `runs/001-probability-baseline/metrics.json` dan `REPORT.md`.
+Dataset sintetis, satu seed. Tidak ada klaim domain nyata.
 
 ## Gate 2 · Calibration dan uncertainty
 - [ ] ECE < 0.15 pada evaluasi yang ditetapkan; jumlah bin, strategi binning,

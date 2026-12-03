@@ -1,0 +1,19 @@
+{
+  "session": "000-baseline",
+  "date": "2026-12-03",
+  "task": "xor",
+  "config": "xor-mlp widths=[2,4,1] activation=tanh loss=mse epochs=2000 lr=0.5 seed=42",
+  "config_sha256": "277cd7e5b38a85f1e33fc72216aaffdf435f4df1ddd1b89010e1a7f464fcf4fb",
+  "seed": 42,
+  "epochs": 2000,
+  "learning_rate": 0.5,
+  "architecture": "2-4-1 tanh",
+  "parameters": 17,
+  "parameter_ceiling": 40000000,
+  "final_loss_mse": 0.000000e0,
+  "max_absolute_error": 0.000000e0,
+  "correct_of_4": 4,
+  "predictions": [-1.000000000000, 1.000000000000, 1.000000000000, -1.000000000000],
+  "targets": [-1.0, 1.0, 1.0, -1.0],
+  "limits": "Only the XOR baseline is established. No probability, calibration, latency, or RAM claim follows from this run."
+}

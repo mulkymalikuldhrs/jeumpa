@@ -5,7 +5,24 @@ setiap perubahan dokumentasi.
 
 ## [Unreleased]
 
+### Added
+- `jeumpa-core`: matriks dense, RNG deterministik, SHA-256 tanpa
+  dependensi, layer dense, dan MLP dengan backprop manual serta tes
+  gradien.
+- `jeumpa-decide`: distribusi probabilitas tervalidasi, Brier, NLL,
+  accuracy, confusion matrix, manifest split lima arah, softmax
+  regression, temperature scaling, ECE dengan bin, split conformal, dan
+  evaluasi abstain/selective risk.
+- Bukti Gate 0 dan Gate 1: `runs/000-baseline/metrics.json`,
+  `runs/001-probability-baseline/metrics.json`, `REPORT.md` keduanya,
+  `USABLE.md` untuk kedua crate, dan `configs/prob_baseline.yaml`.
+
 ### Changed
+- Status dokumentasi diselaraskan dengan isi repository: klaim angka XOR
+  lama diganti hasil terukur, dan klaim bahwa attention serta crate
+  `jeumpa-aceh` sudah ada dihapus karena tidak ada di snapshot ini.
+- Temperature scaling dilaporkan sebagai hasil campuran: NLL dan Brier
+  turun, ECE naik tipis pada 120 sampel test.
 - Arah utama Jeumpa ditetapkan probability-first melalui ADR-0005.
 - Plafon 40M diperjelas sebagai jumlah gabungan parameter neural yang
   aktif bersama pada satu konfigurasi inference.

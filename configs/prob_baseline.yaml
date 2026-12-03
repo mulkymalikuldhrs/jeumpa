@@ -1,0 +1,44 @@
+# Konfigurasi probability baseline (Fase 1)
+#
+# Tugas sintetis: 3 kelas Gaussian, 4 fitur, 400 sampel per kelas.
+# Data dihasilkan ulang persis oleh
+# crates/jeumpa-decide/examples/probability_baseline.rs dengan seed 1337.
+name: probability_baseline_synthetic
+seed: 1337
+
+data:
+  source: generated
+  generator: gaussian-blobs-v1
+  sha256: f106d4b9e024dd28e552d545452f9fe8a8cca6f37458b74ee4d7370a412bf761
+  license: CC0-1.0 (generated, no third-party data)
+  samples: 1200
+  features: 4
+  classes: [alpha, beta, gamma]
+
+split:
+  ratios: [0.50, 0.15, 0.15, 0.10, 0.10]
+  roles: [train, validation, probability_calibration, conformal_calibration, test]
+
+models:
+  prior:
+    params: 3
+  logistic_regression:
+    params: 15
+    learning_rate: 0.5
+    epochs: 600
+    l2: 0.001
+  mlp:
+    widths: [4, 16, 3]
+    activation: tanh
+    epochs: 120
+    batch_size: 32
+    learning_rate: 0.05
+    params: 131
+
+evaluation:
+  metric_binning: equal-width
+  bins: 15
+  clip_epsilon: 1.0e-12
+  nominal_coverage: 0.90
+  abstain_threshold: 0.60
+  reported_in: runs/001-probability-baseline/metrics.json

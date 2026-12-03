@@ -1,4 +1,23 @@
-//! jeumpa-decide — head keputusan, kalibrasi, conformal, router.
+//! jeumpa-decide — probability, calibration, conformal, decisions.
 //!
-//! Tiga primitif: choice, score, noul. Selalu boleh abstain (Piagam #7).
-//! Belum ada implementasi: Fase 3 mengisinya.
+//! Tanggung jawab tiap modul dipisah (D5): distribusi tidak mengklaim
+//! terkalibrasi, kalibrator tidak mengubah ranking, conformal tidak
+//! memberi posterior, dan abstain tidak menyembunyikan error.
+
+#![forbid(unsafe_code)]
+
+pub mod abstain;
+pub mod calibration;
+pub mod conformal;
+pub mod dist;
+pub mod linear;
+pub mod metrics;
+pub mod split;
+
+pub use abstain::AbstainReport;
+pub use calibration::{expected_calibration_error, fit_temperature, EceBin, EceReport};
+pub use conformal::{ConformalCalibrator, ConformalReport};
+pub use dist::{DistError, Distribution, SUM_TOLERANCE};
+pub use linear::SoftmaxRegression;
+pub use metrics::{accuracy, brier_multiclass, confusion_matrix, nll, MetricError};
+pub use split::{SplitError, SplitManifest, SplitRole};

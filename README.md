@@ -40,7 +40,7 @@ The implementation order is:
 5. Domain extensions such as time-series and market forecasting.
 6. Serving and sandboxed tools after the core path is reliable.
 
-Existing attention work is retained as reusable research. It does not make Transformer or language-model training a prerequisite for the probability engine.
+Attention and hierarchical models remain research options. Neither is a prerequisite for the probability engine.
 
 ## Hard limits
 
@@ -48,7 +48,7 @@ Existing attention work is retained as reusable research. It does not make Trans
 |---|---:|---|
 | Combined deployed neural model | ≤ 40M parameters | hard design limit; enforce with tests |
 | Fast inference path | < 500 ms on 8 GB CPU | target, not yet measured |
-| Calibration | ECE < 0.15 | target, not yet measured |
+| Calibration | ECE < 0.15 | measured 0.101 on the synthetic baseline (test, 15 equal-width bins); real-data target still open |
 | Peak RAM | < 1.5 GB | target, not yet measured |
 | Network inside `jeumpa-core` | zero | enforced by architecture/review |
 | `unsafe` | none in v1 | project rule |
@@ -57,10 +57,14 @@ Parameter count includes every learned neural component loaded for one inference
 
 ## Current status
 
-- **Phase 0 — numerical foundation: passed.**
-- The repository contains an attention implementation and the offline Aceh module. Their presence does not mean the probability-first gates have passed.
-- The XOR baseline is measured in `runs/000-baseline/metrics.json`: 2,000 epochs, learning rate 0.5, seed 42, 17 parameters, final loss `4.83e-13`, maximum absolute error `8.34e-7`.
-- Probability baseline, Brier score, NLL, ECE, conformal coverage, inference latency, and peak RAM are **not yet established**. No such result is claimed.
+- **Phase 0 — numerical foundation: passed.** Matrix operations, a deterministic RNG, SHA-256, dense layers, and an MLP with hand-written backprop and gradient checks are implemented in `jeumpa-core`.
+- **Phase 1 — probability baseline: passed on a synthetic task.** Prior, softmax regression, and a small MLP are compared in `runs/001-probability-baseline/metrics.json` with Brier, NLL, accuracy, confusion matrix, five-way splits, and a measured ECE.
+- The XOR baseline is measured in `runs/000-baseline/metrics.json`: 2,000 epochs, learning rate 0.5, seed 42, 17 parameters, 4/4 correct. The final error is exactly zero at `f32` precision because tanh saturated; that is an artifact of a four-point task, not an accuracy claim.
+- On the synthetic baseline the selected model is softmax regression, not the MLP: test accuracy 0.675 vs 0.625, NLL 0.727 vs 0.858. A larger model was not automatically better.
+- Temperature scaling (T = 1.183) lowered test NLL 0.727 → 0.717 and Brier 0.436 → 0.432, but ECE rose 0.0979 → 0.1009. Calibration is not a monotone improvement in every metric, and 120 test samples are a small sample.
+- Split-conformal at nominal 0.90 measured 0.908 empirical coverage with mean set size 1.80 on 120 test samples.
+- Not established: OOD/unbound detection, the decision head and JSON-schema output, ONNX/Rust parity, latency, and peak RAM. No such result is claimed.
+- This snapshot contains no attention implementation and no `jeumpa-aceh` crate. Earlier drafts of this file said otherwise; that was wrong and is corrected here. The GitLab and Codeberg mirrors could not be read during this change, so their contents are not asserted either way.
 
 ## Architecture at a glance
 
@@ -89,8 +93,8 @@ One phase, one gate. A gate passes only when all five exist: green tests, metric
 | Phase | Content | State |
 |---|---|---|
 | 0 · Foundation | tensor, ops, Linear/MLP, XOR baseline | **passed** |
-| 1 · Probability baseline | binary/multiclass distributions, logistic baseline, small MLP, Brier/NLL | planned |
-| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | planned |
+| 1 · Probability baseline | binary/multiclass distributions, logistic baseline, small MLP, Brier/NLL | **passed (synthetic task)** |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | partial: calibration, conformal, abstain measured; OOD pending |
 | 3 · Rust inference | ONNX export/load, parity, replay, latency/RAM | planned |
 | 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research |
 | 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | planned |

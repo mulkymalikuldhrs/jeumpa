@@ -1,0 +1,27 @@
+{
+  "session": "001-probability-baseline",
+  "date": "2026-12-03",
+  "task": "synthetic-gaussian-blobs-3class",
+  "label_definition": "class = index of the Gaussian centre that generated the sample; centres from CENTRES, unit-variance noise, 400 samples per class",
+  "config": "task=synthetic-3class seed=1337 splits=0.5/0.15/0.15/0.1/0.1 mlp=[4,16,3] temp_fit=pcal conformal=0.90 bins=15",
+  "config_sha256": "9d25485e63d48dfcea32483c7233c1b70f932176d97c2fa211e380cfa990ec4c",
+  "seed": 1337,
+  "dataset": {"name": "synthetic-gaussian-blobs-v1", "revision": "generator-v1", "sha256": "f106d4b9e024dd28e552d545452f9fe8a8cca6f37458b74ee4d7370a412bf761", "license": "CC0-1.0 (generated, no third-party data)", "samples": 1200, "features": 4, "classes": ["alpha", "beta", "gamma"]},
+  "split_ratios": [0.5, 0.15, 0.15, 0.1, 0.1],
+  "split_counts": {"train": 600, "validation": 180, "probability_calibration": 180, "conformal_calibration": 120, "test": 120},
+  "models": {
+    "prior": {"params": 3, "test": {"accuracy": 0.275000, "brier": 0.669733, "nll": 1.103196, "confusion_actual_rows": [[0, 46, 0], [0, 33, 0], [0, 41, 0]]}},
+    "logistic_regression": {"params": 15, "validation_nll": 0.610022, "test": {"accuracy": 0.675000, "brier": 0.436232, "nll": 0.727198, "confusion_actual_rows": [[26, 4, 16], [7, 23, 3], [8, 1, 32]]}},
+    "mlp": {"params": 131, "validation_nll": 0.727174, "test": {"accuracy": 0.625000, "brier": 0.503943, "nll": 0.857734, "confusion_actual_rows": [[26, 7, 13], [11, 22, 0], [10, 4, 27]]}}
+  },
+  "model_selection": {"split": "validation", "criterion": "lowest nll", "selected": "logistic_regression"},
+  "calibration": {"model": "logistic_regression", "method": "temperature_scaling", "fit_split": "probability_calibration", "temperature": 1.183229, "clip_epsilon": 1.0e-12, "bins": 15, "binning": "equal-width over [0,1], confidence = max probability", "test_before": { "ece": 0.097946, "metrics": {"accuracy": 0.675000, "brier": 0.436232, "nll": 0.727198, "confusion_actual_rows": [[26, 4, 16], [7, 23, 3], [8, 1, 32]]} }, "test_after": { "ece": 0.100939, "metrics": {"accuracy": 0.675000, "brier": 0.431529, "nll": 0.717272, "confusion_actual_rows": [[26, 4, 16], [7, 23, 3], [8, 1, 32]]} } },
+  "conformal": {"method": "split-conformal, score = 1 - p(true)", "fit_split": "conformal_calibration", "nominal_coverage": 0.90, "empirical_coverage": 0.908333, "average_set_size": 1.800000, "samples": 120, "assumption": "exchangeability of calibration and test samples"},
+  "abstain": {"policy": "answer when max_prob >= threshold", "threshold": 0.60, "abstention_rate": 0.341667, "selective_risk": 0.227848, "answered_accuracy": 0.772152, "answered": 79, "samples": 120},
+  "limits": [
+    "Synthetic dataset only; no claim about real domains.",
+    "Single seed; no variance across seeds is reported.",
+    "Conformal coverage assumes exchangeability.",
+    "Latency and peak RAM were not measured in this run."
+  ]
+}

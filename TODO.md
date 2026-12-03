@@ -21,33 +21,41 @@ Bukti XOR: 17 parameter, 2.000 epoch, loss akhir 4.83e-13, max absolute
 error 8.34e-7. Ini hanya membuktikan baseline XOR, bukan kualitas
 probabilitas atau performa umum.
 
-## Pekerjaan yang sudah ada tetapi belum menjadi gate probability
-- [x] Implementasi attention tersedia di `jeumpa-core`.
-- [x] Modul offline Bahasa Aceh tersedia di `jeumpa-aceh`.
-- [ ] Selesaikan pengujian/replay dan catat gate terkait sebelum
-  mengklaim kesiapan produksi.
+## Komponen yang disebut dokumentasi lama
+- [ ] Implementasi attention di `jeumpa-core`: **tidak ada** di snapshot
+  GitHub ini. Dokumentasi lama menyebutnya tersedia; itu keliru.
+- [ ] Modul offline Bahasa Aceh (`jeumpa-aceh`): **tidak ada** di snapshot
+  ini, termasuk crate-nya.
+- [ ] Cermin GitLab dan Codeberg tidak dapat dibaca saat perubahan ini
+  dibuat, jadi isinya tidak diklaim. Rekonsiliasi sebelum sinkronisasi
+  (lihat `docs/mirrors.md`).
 
-## Fase 1 · Probabilistic baseline — NEXT
-- [ ] Tetapkan satu tugas klasifikasi kecil dengan label dan definisi target yang eksplisit.
-- [ ] Buat baseline prior/majority dan logistic regression.
-- [ ] Buat small MLP sebagai pembanding, bukan asumsi bahwa MLP pasti lebih baik.
-- [ ] Definisikan output distribusi multiclass yang jumlah probabilitasnya 1.
-- [ ] Implementasikan Brier Score, NLL/log loss, accuracy, dan confusion matrix.
-- [ ] Buat split train/validation/probability-calibration/conformal-calibration/test.
-- [ ] Simpan seed, config hash, dataset revision, dan SHA256.
-- [ ] Catat hasil di `runs/001-probability-baseline/metrics.json`.
-- [ ] Tulis `USABLE.md` dan lulus Gate 1.
+## Fase 1 · Probabilistic baseline — PASSED (tugas sintetis)
+- [x] Tetapkan satu tugas klasifikasi kecil dengan label dan definisi target yang eksplisit.
+- [x] Buat baseline prior/majority dan logistic regression.
+- [x] Buat small MLP sebagai pembanding, bukan asumsi bahwa MLP pasti lebih baik.
+- [x] Definisikan output distribusi multiclass yang jumlah probabilitasnya 1.
+- [x] Implementasikan Brier Score, NLL/log loss, accuracy, dan confusion matrix.
+- [x] Buat split train/validation/probability-calibration/conformal-calibration/test.
+- [x] Simpan seed, config hash, dataset revision, dan SHA256.
+- [x] Catat hasil di `runs/001-probability-baseline/metrics.json`.
+- [x] Tulis `USABLE.md` dan lulus Gate 1.
 
-## Fase 2 · Calibration, uncertainty, conformal
-- [ ] Implementasikan temperature scaling pada calibration split yang terpisah.
-- [ ] Hitung ECE dengan definisi/binning yang terdokumentasi.
-- [ ] Simpan reliability diagram dan per-bin counts.
-- [ ] Implementasikan split-conformal pada conformal-calibration split.
-- [ ] Tetapkan nominal coverage sebelum final test (misalnya 90%).
-- [ ] Ukur empirical coverage dan average prediction-set size pada test.
-- [ ] Implementasikan abstain berdasarkan policy yang tervalidasi.
+Catatan: tugasnya sintetis (`synthetic-gaussian-blobs-v1`), satu seed.
+Gate 1 lulus untuk tugas itu; tidak ada klaim domain nyata. MLP kalah dari
+logistic regression pada data ini, dan hasilnya dilaporkan sebagai apa
+adanya.
+
+## Fase 2 · Calibration, uncertainty, conformal — SEBAGIAN
+- [x] Implementasikan temperature scaling pada calibration split yang terpisah.
+- [x] Hitung ECE dengan definisi/binning yang terdokumentasi.
+- [ ] Simpan reliability diagram dan per-bin counts. (Bin dihitung di API, belum disimpan ke `metrics.json`.)
+- [x] Implementasikan split-conformal pada conformal-calibration split.
+- [x] Tetapkan nominal coverage sebelum final test (0,90).
+- [x] Ukur empirical coverage dan average prediction-set size pada test (0,9083 dan 1,80).
+- [x] Implementasikan abstain berdasarkan policy yang tervalidasi (ambang 0,60).
 - [ ] Implementasikan OOD/unbound detector dan ukur false-positive/false-negative.
-- [ ] Catat Brier/NLL/ECE sebelum dan sesudah calibration.
+- [x] Catat Brier/NLL/ECE sebelum dan sesudah calibration.
 - [ ] Tulis `USABLE.md` dan lulus Gate 2.
 
 ## Fase 3 · Rust inference dan ONNX

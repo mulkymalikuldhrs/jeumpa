@@ -1,28 +1,30 @@
 # Changelog
 
-Mengikuti Keep a Changelog, versi mengikuti SemVer. Angka `x` naik setiap
-gate lulus.
+Mengikuti Keep a Changelog. Versi naik setelah gate lulus, bukan setelah
+setiap perubahan dokumentasi.
 
 ## [Unreleased]
 
-### Added
-- Kerangka repo: lima crate, folder `train/`, `docs/`, `runs/`
-- Dokumentasi: arsitektur, design, blueprint, criteria, api, data,
-  testing, ops-kaggle, keamanan, glosarium, model card
-- Tiga ADR awal beserta templatnya
-- README lengkap: banner, ilustrasi, tiga diagram
-- `CONTRIBUTING.md`, `CONTRIBUTORS.md`, `CODE_OF_CONDUCT.md`
-- Templat pull request dan issue
 ### Changed
-- `AGENTS.md` diperluas: batas keras, gate, etika
+- Arah utama Jeumpa ditetapkan probability-first melalui ADR-0005.
+- Plafon 40M diperjelas sebagai jumlah gabungan parameter neural yang
+  aktif bersama pada satu konfigurasi inference.
+- Roadmap diubah agar probabilistic baseline, calibration, conformal,
+  dan abstain mendahului NCM/Transformer/Kronos.
+- Dokumentasi API dan JSON Schema diarahkan ke output probabilistik
+  terstruktur; belum mengklaim endpoint terimplementasi.
+- Data protocol memisahkan train, validation, probability calibration,
+  conformal calibration, dan final test.
+- README dan ringkasan bahasa diselaraskan dengan status repository
+  yang sebenarnya.
 
-### Decisions
-- ADR-0001: nama proyek `jeumpa` beserta delapan prinsipnya
-- ADR-0002: Rust untuk inti, Python hanya untuk training
-- ADR-0003: GPU T4×2 di Kaggle, bukan TPU
-
----
+### Preserved
+- ADR-0001: nama Jeumpa dan prinsip.
+- ADR-0002: Rust core, Python training-only, ONNX.
+- ADR-0003: GPU T4×2 sebagai opsi training Kaggle.
+- ADR-0004: modul Bahasa Aceh offline; gateway tidak diserap.
+- Implementasi attention dan modul Bahasa Aceh yang sudah ada.
 
 ## [0.0.1] — 2026-11-28
 ### Added
-- Dokumen rencana. Belum ada kode.
+- Kerangka awal repository dan dokumentasi proyek.

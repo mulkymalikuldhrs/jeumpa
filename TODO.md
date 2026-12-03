@@ -1,65 +1,106 @@
-# TODO
+# TODO — Probability-first
 
-## Sekarang
-- [ ] Konfirmasi spek laptop: RAM, CPU, sistem operasi
-- [ ] Buat repo Hugging Face privat bernama `jeumpa`
-- [x] Buat repo GitHub `jeumpa`
-- [ ] Verifikasi akun Kaggle untuk akses GPU
+Sumber checklist implementasi. README merangkum fase; jika ada perbedaan,
+file ini menjadi daftar tugas rinci. Semua status harus mencerminkan
+berkas dan bukti yang benar-benar ada.
 
-## Fase 0 · Fondasi
-- [ ] `tensor.rs` beserta tes
-- [ ] `ops.rs`: matmul, softmax, layernorm, dengan tes numerik
-- [ ] `nn.rs`: Linear, MLP, SGD, MSE
-- [ ] XOR konvergen
-- [ ] `train/kaggle/runner.py` (kerangka)
-- [ ] `runs/000-baseline/`
+## Prasyarat operasional
+- [ ] Konfirmasi spesifikasi laptop: CPU, RAM, OS.
+- [ ] Siapkan repo Hugging Face privat `jeumpa` untuk checkpoint (jika training GPU diperlukan).
+- [ ] Verifikasi kuota dan akses Kaggle.
+- [ ] Buat manifest eksperimen dan pin dataset sebelum training.
 
-## Fase 1 · Transformer
-- [ ] attention, multi-head, RoPE
-- [ ] model bahasa tingkat karakter
-- [ ] `replay.rs`
+## Fase 0 · Fondasi numerik — PASSED
+- [x] Tensor dan operasi numerik dasar.
+- [x] Linear/MLP dan training XOR.
+- [x] Baseline tercatat di `runs/000-baseline/metrics.json`.
+- [x] `crates/jeumpa-core/USABLE.md`.
+- [x] Gate 0 lulus.
 
-## Fase 2 · Kuantisasi
-- [ ] dequantisasi Q4_0
-- [ ] kernel ternary
-- [ ] tabel banding tiga format
+Bukti XOR: 17 parameter, 2.000 epoch, loss akhir 4.83e-13, max absolute
+error 8.34e-7. Ini hanya membuktikan baseline XOR, bukan kualitas
+probabilitas atau performa umum.
 
-## Fase 3 · Decision
-- [ ] head choice, score, noul
-- [ ] kalibrasi suhu
-- [ ] conformal, abstain, unbound
-- [ ] router aksara
-- [ ] pemuat ONNX lewat `ort`
+## Pekerjaan yang sudah ada tetapi belum menjadi gate probability
+- [x] Implementasi attention tersedia di `jeumpa-core`.
+- [x] Modul offline Bahasa Aceh tersedia di `jeumpa-aceh`.
+- [ ] Selesaikan pengujian/replay dan catat gate terkait sebelum
+  mengklaim kesiapan produksi.
 
-## Fase 4 · NCM
-- [ ] tokenizer residual VQ bertingkat
-- [ ] generator block-diagonal
-- [ ] sampler 12 langkah
-- [ ] inference di Rust
-- [ ] sesi Kaggle pertama, kedua, ketiga
+## Fase 1 · Probabilistic baseline — NEXT
+- [ ] Tetapkan satu tugas klasifikasi kecil dengan label dan definisi target yang eksplisit.
+- [ ] Buat baseline prior/majority dan logistic regression.
+- [ ] Buat small MLP sebagai pembanding, bukan asumsi bahwa MLP pasti lebih baik.
+- [ ] Definisikan output distribusi multiclass yang jumlah probabilitasnya 1.
+- [ ] Implementasikan Brier Score, NLL/log loss, accuracy, dan confusion matrix.
+- [ ] Buat split train/validation/probability-calibration/conformal-calibration/test.
+- [ ] Simpan seed, config hash, dataset revision, dan SHA256.
+- [ ] Catat hasil di `runs/001-probability-baseline/metrics.json`.
+- [ ] Tulis `USABLE.md` dan lulus Gate 1.
 
-## Fase 5 · Hierarkis
-- [ ] head membaca kode lapisan tengah
-- [ ] berhenti lebih awal lewat conformal
-- [ ] laporan langkah berbanding akurasi
+## Fase 2 · Calibration, uncertainty, conformal
+- [ ] Implementasikan temperature scaling pada calibration split yang terpisah.
+- [ ] Hitung ECE dengan definisi/binning yang terdokumentasi.
+- [ ] Simpan reliability diagram dan per-bin counts.
+- [ ] Implementasikan split-conformal pada conformal-calibration split.
+- [ ] Tetapkan nominal coverage sebelum final test (misalnya 90%).
+- [ ] Ukur empirical coverage dan average prediction-set size pada test.
+- [ ] Implementasikan abstain berdasarkan policy yang tervalidasi.
+- [ ] Implementasikan OOD/unbound detector dan ukur false-positive/false-negative.
+- [ ] Catat Brier/NLL/ECE sebelum dan sesudah calibration.
+- [ ] Tulis `USABLE.md` dan lulus Gate 2.
 
-## Fase 6 · Pasar
-- [ ] port Kronos-small
-- [ ] backtester dan tes anti-leakage
-- [ ] risk gate
+## Fase 3 · Rust inference dan ONNX
+- [ ] Tetapkan kontrak artefak model dan metadata.
+- [ ] Ekspor predictor dan komponen yang didukung ke ONNX.
+- [ ] Jalankan inference ONNX di Rust melalui runtime yang dipilih setelah ADR dependensi.
+- [ ] Uji parity Python/Rust pada fixture yang sama.
+- [ ] Implementasikan replay dengan model/config/input hash.
+- [ ] Ukur latency CPU dan peak RAM.
+- [ ] Uji offline tanpa network access.
+- [ ] Tulis `USABLE.md` dan lulus Gate 3.
 
-## Fase 7 · Serve
-- [ ] axum kompatibel OpenAI
-- [ ] ekspor ONNX
-- [ ] WASM dan halaman statis
+## Fase 4 · Hierarchical/NCM — OPTIONAL, EVIDENCE-GATED
+- [ ] Tetapkan baseline pembanding dari Fase 1–3.
+- [ ] Implementasikan residual VQ/tokenizer hanya jika sesuai dengan tugas.
+- [ ] Uji hierarchical predictor dan coarse-to-fine inference.
+- [ ] Uji early exit; laporkan trade-off latency vs Brier/NLL/ECE/coverage.
+- [ ] Buktikan manfaat pada held-out data sebelum menambah kompleksitas.
+- [ ] Jaga total parameter gabungan ≤40M.
+- [ ] Gate hanya lulus jika ada peningkatan atau trade-off yang jelas dan dapat diterima.
 
-## Fase 8 · Agen
-- [ ] loop perkakas di sandbox
-- [ ] diff review
-- [ ] audit log
+## Fase 5 · Domain extension: time-series/market
+- [ ] Definisikan target, horizon, unit, dan label secara eksplisit.
+- [ ] Buat baseline sederhana untuk setiap horizon.
+- [ ] Evaluasi distribusi, bukan hanya arah naik/turun.
+- [ ] Split data secara kronologis dan uji anti-lookahead.
+- [ ] Tambahkan spread, fee, slippage, dan latency pada backtest.
+- [ ] Ukur calibration drift dan performa per regime.
+- [ ] Risk gate tetap terpisah; tidak ada live execution.
 
-## Bukan untuk versi pertama
-- [ ] OCR dan vision
-- [ ] GGUF
-- [ ] aplikasi mobile native
-- [ ] MoE penuh
+## Fase 6 · Serving
+- [ ] CLI untuk structured prediction.
+- [ ] API lokal hanya setelah core inference stabil.
+- [ ] Validasi request/response dengan JSON Schema.
+- [ ] Pastikan endpoint keputusan tidak memanggil LLM atau jaringan keluar.
+- [ ] WASM hanya setelah runtime CPU stabil.
+
+## Fase 7 · Agen dan tooling — DEFERRED
+- [ ] Tool loop dalam sandbox.
+- [ ] Diff review wajib.
+- [ ] Audit log dan izin eksplisit.
+- [ ] Tidak ada akses otomatis ke uang nyata atau kredensial.
+
+## Optimisasi opsional, bukan prioritas
+- [ ] Q4/ternary quantization setelah model baseline ada dan benchmark menunjukkan bottleneck.
+- [ ] Transformer/NCM hanya setelah pembanding probabilistik.
+- [ ] Kronos-small hanya untuk domain time-series dan setelah baseline.
+- [ ] GPU/Kaggle hanya bila training CPU tidak efisien; jangan memakai GPU untuk evaluasi yang bisa dilakukan di CPU.
+
+## Bukan target v1
+- [ ] Chatbot generatif sebagai inti.
+- [ ] LLM miliaran parameter.
+- [ ] OCR/vision.
+- [ ] Mobile native.
+- [ ] MoE penuh.
+- [ ] Eksekusi uang nyata otomatis.

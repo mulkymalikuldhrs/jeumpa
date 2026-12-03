@@ -42,7 +42,8 @@ Structured output + audit metadata
 
 ## Kontrak konseptual
 
-Trait yang sudah direncanakan tetap menjadi fondasi:
+Kontrak trait berikut adalah rencana, bukan modul yang sudah ada.
+Hanya `jeumpa-core` dan `jeumpa-decide` yang terisi pada snapshot ini.
 
 ```rust
 trait Codec {
@@ -76,8 +77,11 @@ dengan tes kontrak; jangan mengklaim modul tersebut sudah ada.
   OOD, decision head.
 - `jeumpa-ncm`: codec/predictor hierarkis opsional.
 - `jeumpa-market`: adapter time-series, backtest, dan risk gate domain.
-- `jeumpa-aceh`: deteksi/analisis bahasa Aceh offline.
 - `jeumpa-serve`: CLI dan API structured inference.
+
+Crate `jeumpa-ncm`, `jeumpa-market`, dan `jeumpa-serve` masih kerangka
+kosong. Tidak ada crate `jeumpa-aceh` pada snapshot ini; rencana modul
+Bahasa Aceh offline belum diimplementasikan.
 
 Tidak ada crate yang bergantung pada `serve`. `jeumpa-core` tidak
 melakukan I/O jaringan.

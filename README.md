@@ -108,10 +108,9 @@ Detailed tasks: [`TODO.md`](TODO.md). Gate definitions: [`docs/criteria.md`](doc
 ```
 crates/jeumpa-core/      tensors · numeric ops · deterministic primitives
 crates/jeumpa-decide/    probability · calibration · conformal · decisions
-crates/jeumpa-ncm/       optional hierarchical codec/predictor inference
-crates/jeumpa-market/    time-series adapters · backtest · risk gate
-crates/jeumpa-serve/     structured API · CLI · later WASM
-crates/jeumpa-aceh/      offline Acehnese detection and lexicon
+crates/jeumpa-ncm/       planned: optional hierarchical codec/predictor inference
+crates/jeumpa-market/    planned: time-series adapters · backtest · risk gate
+crates/jeumpa-serve/     planned: structured API · CLI · later WASM
 train/                   Python ONLY for training and evaluation (ADR-0002)
 docs/                    architecture · design · criteria · ADR · i18n
 configs/ schemas/        model/data configs · validated output schemas

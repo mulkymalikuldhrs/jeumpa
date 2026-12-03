@@ -38,7 +38,7 @@ Urutan pembangunan:
 5. Ekstensi domain seperti time-series dan market forecasting.
 6. Serving dan agent tooling setelah core stabil.
 
-Implementasi attention dan modul Bahasa Aceh yang sudah ada dipertahankan. Keduanya bukan alasan untuk menunda baseline probabilitas.
+Attention dan model hierarkis tetap menjadi opsi riset; keduanya bukan prasyarat mesin probabilitas.
 
 ## Batas dan status
 
@@ -46,7 +46,7 @@ Implementasi attention dan modul Bahasa Aceh yang sudah ada dipertahankan. Kedua
 |---|---:|---|
 | Total parameter neural yang aktif bersama | ≤40M | batas desain |
 | Jalur inference cepat | <500 ms pada CPU 8 GB | target, belum diukur |
-| Calibration ECE | <0,15 | target, belum diukur |
+| Calibration ECE | <0,15 | terukur 0,101 pada baseline sintetis (test, 15 bin); target data nyata belum |
 | Peak RAM | <1,5 GB | target, belum diukur |
 | Network di `jeumpa-core` | nol | aturan arsitektur |
 | `unsafe` pada v1 | tidak digunakan | aturan proyek |

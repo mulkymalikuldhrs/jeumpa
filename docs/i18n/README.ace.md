@@ -5,55 +5,126 @@ Jeumpa geuteurimong input nyang teuratur, geupeuwoe distribusi
 probabilitas, ukuran ketidakpastian, prediction set, ngon keputusan
 nyang jeuet geubaca lé kode.
 
-Jeumpa **kon chatbot**. LLM kon inti produk dan kon syarat keu jalur
-keputusan versi pertama.
+Jeumpa **kon chatbot**. Generasi basa kon inti produk dan kon syarat
+keu jalur keputusan versi pertama.
+
+Meunyoe bukti hana cukup atawa input di luwa distribusi nyang geudukung,
+Jeumpa jeuet **abstain** — geujaweub "hana tueh". Abstain nyan salah
+saboh hasil nyang sah.
 
 ## Arah utama
 
 **Probability-first. Batas maksimal 40 juta parameter.**
 
 40 juta nyan batas gabungan parameter neural nyang aktif meusajan
-dalam saboh konfigurasi inference, kon target ukuran model. Model
-pertama harus ubeut dan sederhana, asal hasil jih jeuet geuukur.
+dalam saboh konfigurasi inference (encoder, predictor, ngon learned
+head), kon target ukuran model dan kon kuota tunggal keu tiep komponen.
+Model pertama harus ubeut that di yup batas nyan.
 
 Urutan pembangunan:
-1. Fondasi numerik dan baseline predictor.
-2. Brier Score, NLL, calibration, uncertainty, conformal, abstain.
-3. Inference Rust dan kontrak ONNX.
+1. Fondasi numerik dan baseline predictor nyang transparan.
+2. Evaluasi probabilitas, calibration, uncertainty, conformal, abstain.
+3. Inference Rust dan parity Python → ONNX → Rust.
 4. NCM/hierarchical hanya meunyoe hasil uji held-out leubeh get.
 5. Ekstensi time-series/pasar.
 6. Serving dan agent tools setelah core stabil.
 
-Implementasi attention dan modul Bahasa Aceh nyang ka na tetap
-geupeugah. Nyan kon berarti probability baseline ka lulus.
+Attention ngon model hierarchical tetap jeuet pilihan riset; duwa-duwa
+kon syarat keu mesin probabilitas.
 
-## Batas
+## Batas ngon keadaan
 
 | Batas | Nilai | Keadaan |
 |---|---:|---|
-| Parameter neural gabungan | ≤40M | batas keras |
+| Parameter neural gabungan saboh konfigurasi | ≤40M | batas keras, geuuji lé tes |
 | Inference CPU 8 GB | <500 ms | target, goh geuukô |
-| ECE | <0,15 | target, goh geuukô |
+| Calibration ECE | <0,15 | geuukô 0,101 bak baseline sintetis (test, 15 bin saban lhôk); target data nyata goh |
 | RAM puncak | <1,5 GB | target, goh geuukô |
-| Jaringan bak `jeumpa-core` | hana | aturan |
+| Jaringan bak `jeumpa-core` | hana | aturan arsitektur |
+| `unsafe` | hana bak v1 | aturan proyek |
 
-Fase 0 fondasi numerik ka lulus. Bukti XOR na bak
-`runs/000-baseline/metrics.json`. Brier, NLL, ECE, conformal coverage,
-latency, ngon RAM goh na hasil nyang jeuet geuklaim.
+## Keadaan jinoe
+
+- **Fase 0 (fondasi numerik) ka lulus.** Lam `jeumpa-core` ka na operasi
+  matriks, RNG deterministik, SHA-256, dense layer, ngon MLP ngon
+  backprop tuléh droeue ngon peuriksa gradien.
+- **Fase 1 (baseline probabilitas) lulus bak tugas sintetis.** Prior,
+  softmax regression, ngon MLP ubeut geubandeng lam
+  `runs/001-probability-baseline/metrics.json`: Brier, NLL, accuracy,
+  confusion matrix, lime bagoe split, ngon ECE nyang geuukô.
+- Bukti XOR na bak `runs/000-baseline/metrics.json`: 2.000 epoch,
+  learning rate 0,5, seed 42, 17 parameter, 4/4 beutoi. Eror akhee
+  saban that ngon nol bak `f32` sabab tanh meujeuh; nyan akibat tugas
+  peuet titik, kon klaim akurasi.
+- Bak baseline sintetis, model nyang geupiléh nyan softmax regression,
+  kon MLP: test accuracy 0,675 lawan 0,625, NLL 0,727 lawan 0,858.
+  Model nyang leubeh rayek hana otomatis leubeh get.
+- Temperature scaling (T = 1,183) geupeutren test NLL 0,727 → 0,717
+  ngon Brier 0,436 → 0,432, tapi ECE naik 0,0979 → 0,1009. Calibration
+  kon selalu peubagot tiep metrik, ngon 120 sampel test nyan ubeut that.
+- Split-conformal nominal 0,90: coverage 0,908, rata-rata ukuran
+  prediction set 1,80 (120 sampel test).
+- Goh ka na: deteksi OOD/unbound, decision head ngon output JSON Schema,
+  parity ONNX/Rust, latency, ngon peak RAM. Hana klaim keu nyan.
+- Snapshot nyoe hana memuat implementasi attention dan hana crate
+  `jeumpa-aceh`. Dokumentasi yamun nyang peugah seubalek nyan ka
+  geupeubeutoi disino.
+
+## Arsitektur
+
+```
+input terstruktur
+    ↓
+codec / feature encoder
+    ↓
+probabilistic predictor
+    ↓
+calibration
+    ↓
+uncertainty + conformal prediction
+    ↓
+decision head + abstain policy
+    ↓
+output terstruktur nyang ka geupeuriksa
+```
+
+Predictor geu-estimasi hasil, calibration geuuji reliabilitas
+probabilitas, conformal geupeugot set kandidat ngon asumsi nyang
+geupeunyata, decision head geupake aturan, risk gate jeuet geutulak
+tindakan nyang hana aman. Tiep-tiep tanggung jawab nyan hana jeuet
+geupeusaboh lam saboh skor confidence nyang hana transparan.
 
 ## Roadmap
 
+Saboh fase, saboh gate. Gate lulus hanya meunyoe lime nyan lengkap:
+tes hijau, metrik lam `runs/<session>/metrics.json`, `USABLE.md` nyang
+geutuléh, hasil geupeugah keu po proyek, ngon bukti lam commit.
+
 | Fase | Isi | Keadaan |
 |---|---|---|
-| 0 · Fondasi | tensor, ops, MLP, XOR | **lulus** |
-| 1 · Probability baseline | distribusi, logistic regression, MLP kecil, Brier/NLL | rencana |
-| 2 · Calibration | ECE, reliability, conformal, abstain, OOD | rencana |
+| 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
+| 1 · Probability baseline | distribusi binary/multiclass, logistic, MLP ubeut, Brier/NLL | **lulus (tugas sintetis)** |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | sebagian: calibration, conformal, abstain ka geuukô; OOD goh |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | rencana |
-| 4 · NCM | hierarchical predictor, riset opsional | opsional |
-| 5 · Time-series/pasar | distribusi, backtest, anti-leakage | rencana |
-| 6 · Serving | API terstruktur dan CLI | rencana |
-| 7 · Agent | sandbox dan audit log | teuhah |
+| 4 · Hierarchical/NCM | hanya meunyoe benchmark geubuktikan manfaat | riset opsional |
+| 5 · Domain extension | time-series/pasar, backtest, anti-leakage, risk gate | rencana |
+| 6 · Serving | API terstruktur dan CLI; WASM leupah | rencana |
+| 7 · Agent tools | sandbox, diff review, audit log | teuhah |
 
 Dokumen utama: [README](../../README.md). Daftar tugas:
 [`TODO.md`](../../TODO.md). Syarat gate:
-[`docs/criteria.md`](../criteria.md).
+[`docs/criteria.md`](../criteria.md). Keputusan: [`docs/adr/`](../adr/).
+
+## Aturan teknis
+
+- Rust keu core, inference, ngon serving. Python hanya lam `train/`.
+  ONNX nyan format pertukaran.
+- Jalur keputusan v1 hana peureulèe LLM atawa jaringan.
+- Training geupeugot offline, terpisah dari inference produksi. Hana
+  peubahan bobot diam-diam.
+- Hana angka tanpa bukti nyang jeuet geuulang lam `runs/`.
+- Train, model-selection, probability-calibration,
+  conformal-calibration, ngon final test wajib geupisah.
+- Hana eksekusi uang nyata otomatis. Prediksi kon paréntah transaksi.
+
+Aturan lengkap: [`AGENTS.md`](../../AGENTS.md). Lisensi Apache-2.0.

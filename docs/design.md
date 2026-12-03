@@ -52,9 +52,10 @@ Dependensi baru memerlukan alasan, lisensi kompatibel, dan catatan ADR.
 Jangan memakai paket nonkomersial yang tidak sesuai tujuan proyek.
 
 ## D11 · Kompleksitas harus membuktikan manfaat
-Attention yang sudah ada dipertahankan sebagai komponen riset. NCM,
-Transformer, quantization, dan Kronos hanya dilanjutkan jika benchmark
-held-out menunjukkan peningkatan atau trade-off yang dibutuhkan.
+Attention tetap opsi riset; snapshot ini belum memuat implementasinya.
+NCM, Transformer, quantization, dan Kronos hanya dilanjutkan jika
+benchmark held-out menunjukkan peningkatan atau trade-off yang
+dibutuhkan.
 
 ## D12 · Training bukan self-modification produksi
 Model dilatih offline. Bobot tidak berubah diam-diam saat inference.

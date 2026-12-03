@@ -1,48 +1,122 @@
 # Jeumpa — Probability-first
 
-Jeumpa は、小規模な確率予測・構造化意思決定エンジンです。構造化入力から、確率分布、不確実性、prediction set、機械可読な判断を返します。**チャットボットではありません。** LLM は v1 の意思決定経路に必要ありません。
+Jeumpa は、小規模な確率予測・構造化意思決定エンジンです。構造化入力から、
+確率分布、不確実性、prediction set、機械可読な判断を返します。
+**チャットボットではありません。** 生成言語は中核製品でも、v1 の
+意思決定経路の前提条件でもありません。
+
+証拠が不足している場合や入力がサポート分布の外にある場合、Jeumpa は
+**abstain**（「わからない」）を返せます。棄権は正当な出力です。
 
 ## 方針
 
 **Probability-first。総パラメータ上限は 4,000 万。**
 
-4,000 万は、1 つの推論構成で同時にロードされる encoder・predictor・learned head の合計上限です。目標サイズではありません。小さなモデルから始め、評価結果に基づいて複雑さを追加します。
+4,000 万は、1 つの推論構成で同時にロードされる encoder・predictor・
+learned head の合計上限です。目標サイズでも、コンポーネントごとの
+別枠でもありません。最初の有用なモデルは上限よりずっと小さいべきです。
 
 1. 数値基盤と透明な確率 baseline
-2. Brier Score、NLL、calibration、uncertainty、conformal、abstain
+2. 確率評価、calibration、uncertainty、conformal、abstain
 3. Rust inference と Python → ONNX → Rust parity
-4. 効果が実証された場合のみ NCM/hierarchical predictor
-5. time-series/market domain extension
-6. serving と sandboxed tools
+4. held-out で効果が実証された場合のみ NCM/hierarchical
+5. time-series/market などの domain extension
+6. core 安定後の serving と sandboxed tools
 
-既存の attention 実装と Aceh 言語モジュールは保持しますが、確率 baseline の合格を意味しません。
+attention と hierarchical モデルは研究オプションのままで、確率エンジンの
+前提条件ではありません。
 
 ## 制約と状態
 
 | 制約 | 値 | 状態 |
 |---|---:|---|
-| 合計 neural parameters | ≤40M | ハード上限 |
+| 1 構成で同時にロードする neural parameters | ≤40M | テストで強制するハード上限 |
 | CPU 8GB inference | <500 ms | 未測定の目標 |
-| ECE | <0.15 | 未測定の目標 |
+| Calibration ECE | <0.15 | 合成 baseline で 0.101 を実測（test、等幅 15 bin）。実データ目標は未達 |
 | Peak RAM | <1.5 GB | 未測定の目標 |
 | `jeumpa-core` network | 0 | 設計ルール |
+| `unsafe` | v1 では使用しない | プロジェクトルール |
 
-Phase 0（数値基盤）は合格済みです。XOR の証拠は
-`runs/000-baseline/metrics.json` にあります。Brier、NLL、ECE、
-conformal coverage、latency、RAM はまだ実測結果がありません。
+## 現在の状態
+
+- **Phase 0（数値基盤）は合格済み。** `jeumpa-core` に行列演算、
+  決定論的 RNG、SHA-256、dense layer、手書き backprop と勾配チェック付き
+  MLP を実装しました。
+- **Phase 1（確率 baseline）は合成タスクで合格。** prior、softmax
+  regression、small MLP を `runs/001-probability-baseline/metrics.json`
+  で比較し、Brier、NLL、accuracy、confusion matrix、5 方向 split、
+  実測 ECE を記録しています。
+- XOR の証拠は `runs/000-baseline/metrics.json`：2,000 epoch、
+  learning rate 0.5、seed 42、17 パラメータ、4/4 正解。最終誤差が
+  `f32` でちょうどゼロなのは tanh が飽和したためで、4 点タスクの
+  産物であり精度の主張ではありません。
+- 合成 baseline で選ばれたのは MLP ではなく softmax regression です：
+  test accuracy 0.675 対 0.625、NLL 0.727 対 0.858。大きいモデルが
+  自動的に良いわけではありませんでした。
+- Temperature scaling（T = 1.183）で test NLL 0.727 → 0.717、
+  Brier 0.436 → 0.432 に下がりましたが、ECE は 0.0979 → 0.1009 に
+  上昇しました。calibration はすべての指標を単調に改善するものでは
+  なく、120 個の test サンプルは小さい標本です。
+- Split-conformal（nominal 0.90）は coverage 0.908、平均 set サイズ
+  1.80 を実測（120 test サンプル）。
+- 未確立：OOD/unbound 検出、decision head と JSON Schema 出力、
+  ONNX/Rust parity、latency、peak RAM。これらは主張しません。
+- このスナップショットに attention 実装はなく、`jeumpa-aceh` crate も
+  ありません。以前の文書の記述はここで訂正します。
+
+## アーキテクチャ
+
+```
+構造化入力
+    ↓
+codec / feature encoder
+    ↓
+probabilistic predictor
+    ↓
+calibration
+    ↓
+uncertainty + conformal prediction
+    ↓
+decision head + abstain policy
+    ↓
+検証済みの構造化出力
+```
+
+predictor が結果を推定し、calibration が確率の信頼性を評価し、
+conformal が宣言した仮定の下で候補集合を作り、decision head が判断
+ルールを適用し、risk gate が危険な下流動作を拒否できます。これらを
+1 つの不透明な confidence スコアにまとめてはいけません。
 
 ## Roadmap
 
+1 フェーズ 1 ゲート。ゲートは次の 5 つが揃ったときだけ合格です：
+テストが緑、`runs/<session>/metrics.json` に指標、`USABLE.md` の
+記述、所有者への説明、commit 内の証拠。
+
 | Phase | 内容 | 状態 |
 |---|---|---|
-| 0 · Foundation | tensor、ops、MLP、XOR | **合格** |
-| 1 · Probability baseline | binary/multiclass、logistic regression、small MLP、Brier/NLL | 計画 |
-| 2 · Calibration | ECE、reliability、conformal、abstain、OOD | 計画 |
+| 0 · Foundation | tensor、ops、Linear/MLP、XOR | **合格** |
+| 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **合格（合成タスク）** |
+| 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | 一部：calibration・conformal・abstain は実測済み、OOD は未着手 |
 | 3 · Rust inference | ONNX、parity、replay、latency/RAM | 計画 |
-| 4 · NCM | hierarchical predictor、任意の研究 | オプション |
-| 5 · Time-series/market | 分布予測、backtest、anti-leakage | 計画 |
-| 6 · Serving | structured API、CLI | 計画 |
-| 7 · Agent | sandbox、diff review、audit log | 保留 |
+| 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究 |
+| 5 · Domain extension | time-series/market、backtest、anti-leakage、risk gate | 計画 |
+| 6 · Serving | structured API、CLI。WASM は後 | 計画 |
+| 7 · Agent tools | sandbox、diff review、audit log | 保留 |
 
 詳細は [英語版 README](../../README.md)、[`TODO.md`](../../TODO.md)、
-[`docs/criteria.md`](../criteria.md) を参照してください。
+[`docs/criteria.md`](../criteria.md)、[`docs/adr/`](../adr/) を参照。
+
+## 技術ルール
+
+- core・inference・serving は Rust。Python は `train/` のみ。ONNX が
+  交換形式。
+- v1 の意思決定経路は LLM もネットワークも必要としない。
+- training と production inference は分離。隠れたオンライン重み更新は
+  しない。
+- `runs/` に再現可能な証拠がない数値を書かない。
+- train、model-selection、probability-calibration、
+  conformal-calibration、final test を分離する。
+- 実資金の執行や自動取引はしない。予測は注文ではない。
+
+完全なルール：[`AGENTS.md`](../../AGENTS.md)。ライセンス：Apache-2.0。

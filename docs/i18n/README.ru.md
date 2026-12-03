@@ -2,9 +2,14 @@
 
 Jeumpa — компактный движок вероятностного прогнозирования и
 структурированных решений. Он принимает структурированные наблюдения
-и возвращает распределения вероятностей, неопределённость, prediction
-sets и машинно-читаемые решения. **Это не чат-бот.** LLM не требуется
-для основного пути принятия решений v1.
+и возвращает распределения вероятностей, оценку неопределённости,
+prediction sets и машинно-читаемые решения. **Это не чат-бот.**
+Генерация текста не является ни ядром продукта, ни условием для
+пути принятия решений v1.
+
+Если доказательств недостаточно или вход вне поддерживаемого
+распределения, Jeumpa может **abstain** — ответить «не знаю».
+Отказ от ответа — допустимый результат.
 
 ## Направление
 
@@ -12,46 +17,114 @@ sets и машинно-читаемые решения. **Это не чат-б�
 
 40 млн — общий жёсткий предел всех нейронных параметров, одновременно
 загруженных в одной конфигурации inference (encoder, predictor и
-обучаемые heads). Это не целевой размер. Начинаем с минимальной модели,
-которая подтверждает качество на измерениях.
+обучаемые heads). Это не целевой размер и не отдельная квота для
+каждого компонента. Первая полезная модель должна быть значительно
+меньше предела.
 
-Порядок:
 1. Численная основа и прозрачный вероятностный baseline.
-2. Brier Score, NLL, calibration, uncertainty, conformal и abstain.
+2. Оценка вероятностей, calibration, uncertainty, conformal и abstain.
 3. Rust inference и проверка parity Python → ONNX → Rust.
 4. NCM/hierarchical predictor только при доказанной пользе на held-out.
 5. Расширение на time-series/market.
 6. Serving и sandboxed tools после стабилизации core.
 
-Существующая реализация attention и модуль языка Aceh сохраняются, но
-не означают, что probability baseline уже прошёл gate.
+Attention и иерархические модели остаются исследовательскими
+опциями; ни одна из них не требуется для вероятностного движка.
 
 ## Ограничения и статус
 
 | Ограничение | Значение | Статус |
 |---|---:|---|
-| Общие neural parameters | ≤40M | жёсткий предел |
+| Общие neural parameters одной конфигурации | ≤40M | жёсткий предел, проверяется тестами |
 | CPU 8GB inference | <500 ms | цель, не измерено |
-| ECE | <0.15 | цель, не измерено |
+| Calibration ECE | <0.15 | измерено 0.101 на синтетическом baseline (test, 15 равных bin); цель на реальных данных открыта |
 | Peak RAM | <1.5 GB | цель, не измерено |
 | Network в `jeumpa-core` | 0 | правило архитектуры |
+| `unsafe` | не используется в v1 | правило проекта |
 
-Фаза 0 (численная основа) пройдена. Данные XOR находятся в
-`runs/000-baseline/metrics.json`. Brier, NLL, ECE, conformal coverage,
-latency и RAM пока не подтверждены измерениями.
+## Текущий статус
+
+- **Фаза 0 (численная основа) пройдена.** В `jeumpa-core` реализованы
+  матричные операции, детерминированный RNG, SHA-256, dense-слои и
+  MLP с ручным backprop и проверкой градиентов.
+- **Фаза 1 (вероятностный baseline) пройдена на синтетической задаче.**
+  Prior, softmax regression и небольшая MLP сравниваются в
+  `runs/001-probability-baseline/metrics.json`: Brier, NLL, accuracy,
+  confusion matrix, пять split-ов и измеренный ECE.
+- Данные XOR находятся в `runs/000-baseline/metrics.json`: 2 000 эпох,
+  learning rate 0.5, seed 42, 17 параметров, 4/4 верно. Итоговая ошибка
+  ровно ноль во `f32`, потому что tanh насыщается; это артефакт задачи
+  из четырёх точек, а не заявление о точности.
+- На синтетическом baseline выбрана softmax regression, а не MLP:
+  test accuracy 0.675 против 0.625, NLL 0.727 против 0.858. Большая
+  модель не оказалась автоматически лучше.
+- Temperature scaling (T = 1.183) снизил test NLL 0.727 → 0.717 и
+  Brier 0.436 → 0.432, но ECE вырос 0.0979 → 0.1009. Калибровка не
+  улучшает все метрики монотонно, а 120 test-примеров — маленькая
+  выборка.
+- Split-conformal при nominal 0.90: измеренное coverage 0.908, средний
+  размер prediction set 1.80 (120 test-примеров).
+- Не установлено: OOD/unbound детекция, decision head и вывод по JSON
+  Schema, ONNX/Rust parity, latency и peak RAM. Такие результаты не
+  заявляются.
+- В этом снимке нет реализации attention и нет crate `jeumpa-aceh`.
+  Обратные утверждения в ранних версиях документации исправлены здесь.
+
+## Архитектура
+
+```
+структурированный вход
+    ↓
+codec / feature encoder
+    ↓
+probabilistic predictor
+    ↓
+calibration
+    ↓
+uncertainty + conformal prediction
+    ↓
+decision head + abstain policy
+    ↓
+проверенный структурированный выход
+```
+
+Predictor оценивает исход, calibration проверяет надёжность
+вероятностей, conformal строит множество кандидатов при заявленных
+допущениях, decision head применяет правило, risk gate может отклонить
+небезопасное действие. Эти обязанности нельзя сворачивать в один
+непрозрачный confidence-score.
 
 ## План
 
+Одна фаза — один gate. Gate пройден только при наличии всех пяти
+пунктов: зелёные тесты, метрики в `runs/<session>/metrics.json`,
+написанный `USABLE.md`, результат объяснён владельцу, доказательство
+в commit.
+
 | Фаза | Содержание | Статус |
 |---|---|---|
-| 0 · Foundation | tensor, ops, MLP, XOR | **пройдена** |
-| 1 · Probability baseline | binary/multiclass, logistic regression, small MLP, Brier/NLL | план |
-| 2 · Calibration | ECE, reliability, conformal, abstain, OOD | план |
+| 0 · Foundation | tensor, ops, Linear/MLP, XOR | **пройдена** |
+| 1 · Probability baseline | binary/multiclass, logistic baseline, small MLP, Brier/NLL | **пройдена (синтетическая задача)** |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | частично: calibration, conformal, abstain измерены; OOD впереди |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | план |
-| 4 · NCM | hierarchical predictor, опциональное исследование | опционально |
-| 5 · Time-series/market | распределения, backtest, anti-leakage | план |
-| 6 · Serving | structured API, CLI | план |
-| 7 · Agent | sandbox, diff review, audit log | отложено |
+| 4 · Hierarchical/NCM | только при доказанной пользе на benchmark | опциональное исследование |
+| 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | план |
+| 6 · Serving | structured API, CLI; WASM позже | план |
+| 7 · Agent tools | sandbox, diff review, audit log | отложено |
 
 Подробности: [основной README](../../README.md), [`TODO.md`](../../TODO.md),
-[`docs/criteria.md`](../criteria.md).
+[`docs/criteria.md`](../criteria.md), [`docs/adr/`](../adr/).
+
+## Технические правила
+
+- Rust для core, inference и serving. Python только в `train/`.
+  ONNX — формат обмена.
+- Путь решений v1 не требует LLM или сети.
+- Training отделён от production inference; никаких скрытых онлайн-
+  обновлений весов.
+- Никаких чисел без воспроизводимых доказательств в `runs/`.
+- Train, model-selection, probability-calibration, conformal-calibration
+  и final test должны быть разделены.
+- Никакого исполнения реальных денежных операций. Прогноз — не приказ.
+
+Полные правила: [`AGENTS.md`](../../AGENTS.md). Лицензия Apache-2.0.

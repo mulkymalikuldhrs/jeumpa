@@ -10,7 +10,7 @@ mingguan bukan komitmen; gate dan bukti yang menentukan progres.
 - `crates/jeumpa-core/USABLE.md`.
 - Gate 0 lulus.
 
-## Fase 1 · Probabilistic baseline
+## Fase 1 · Probabilistic baseline — PASSED (tugas sintetis)
 1. Definisikan satu tugas klasifikasi, label, populasi, dan target.
 2. Buat majority/prior baseline.
 3. Buat logistic regression baseline.
@@ -20,7 +20,9 @@ mingguan bukan komitmen; gate dan bukti yang menentukan progres.
 7. Pisahkan train, validation, probability-calibration, conformal-calibration,
    dan final test.
 8. Simpan manifest, seed, config hash, dataset revision, dan metrik.
-→ Gate 1.
+→ Gate 1 lulus pada tugas sintetis: `runs/001-probability-baseline/`
+  (`metrics.json`, `REPORT.md`) dan `crates/jeumpa-decide/USABLE.md`.
+  Ulangi pada dataset nyata sebelum klaim di luar tugas sintetis.
 
 ## Fase 2 · Calibration, uncertainty, conformal
 1. Temperature scaling dan pembanding uncalibrated.

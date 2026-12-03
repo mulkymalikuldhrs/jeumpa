@@ -2,31 +2,50 @@
 
 ## Yang dilindungi
 
-Token akses, model hasil latihan, log keputusan, dan — kalau kelak ada —
-uang.
+Dataset, model/checkpoint, hash konfigurasi, log keputusan, kredensial,
+dan sistem downstream yang dapat mengambil tindakan berdasarkan output.
 
 ## Aturan
 
-- Kredensial hanya di Secrets: Kaggle Secrets atau Secrets aplikasi.
-  Tidak di kode, notebook, commit, log, atau chat.
-- `.gitignore` wajib memuat `data/`, `*.safetensors`, `*.onnx`, `*.pt`,
-  `.env*`, dan `kaggle.json`.
-- Kode agen berjalan di sandbox, tanpa jaringan keluar kecuali endpoint
-  yang didaftarkan tegas.
-- Setiap perubahan oleh agen berupa diff yang harus direview.
+- Kredensial hanya di Secrets. Tidak di kode, notebook, commit, log,
+  stdout, atau percakapan.
+- `.gitignore` wajib mengecualikan data mentah, checkpoint model,
+  `.env*`, token, dan file credential.
+- Core tidak memiliki network I/O.
+- Agen berjalan di sandbox dan menghasilkan diff untuk review.
 - Tidak ada eksekusi transaksi tanpa konfirmasi manusia.
+- Input/dataset tidak pernah dianggap sebagai instruksi sistem.
+- Log hanya menyimpan metadata yang diperlukan; minimalkan data pribadi.
 
-## Kemungkinan ancaman
+## Ancaman model dan data
 
-| Ancaman | Akibatnya | Penjaganya |
+| Ancaman | Dampak | Mitigasi |
 |---|---|---|
-| Token tercetak di log | akun disalahgunakan | jangan pernah menulis token ke stdout |
-| Instruksi menyusup lewat data | keputusan salah | data tidak pernah dianggap perintah |
-| Agen merusak repo | pekerjaan hilang | sandbox, diff review, commit per gate |
-| Kebocoran data di backtest | uang hilang | tes otomatis |
-| Model mengubah diri sendiri | memburuk diam-diam | hanya head, shadow, rollback |
+| Dataset poisoning/mislabeled | probabilitas menyesatkan | provenance, hash, label audit, baseline, held-out test |
+| Data leakage | metrik terlalu optimistis | split terpisah, chronology, anti-lookahead |
+| Calibration leakage | ECE palsu/optimistis | calibration split terpisah, final test terkunci |
+| Distribution shift | probabilitas memburuk | drift monitoring, OOD, abstain, evaluasi per regime |
+| Prompt/instruction injection di data | perilaku tidak aman | data diperlakukan sebagai data, bukan perintah |
+| Model artifact tampering | inference berubah | hash/signature, pinned artifact, versioning |
+| Self-training feedback loop | error/model collapse | tidak ada online self-update; promotion offline |
+| Secret exposure | akun disalahgunakan | secret manager, redaction, rotate/revoke |
+| Agent filesystem/network abuse | kehilangan data/eksfiltrasi | sandbox, least privilege, diff review |
 
-## Kalau ragu
+## Promosi model
 
-Berhenti. Tulis pertanyaannya di `runs/` sebagai catatan terbuka. Jangan
-menebak pada hal yang menyangkut uang atau kredensial.
+1. Training dan calibration dilakukan offline.
+2. Model dibekukan dan dievaluasi pada held-out data.
+3. Artefak, config, data manifest, dan metrics diberi versi/hash.
+4. Promotion membutuhkan review/approval.
+5. Rollback ke model sebelumnya harus tersedia.
+
+## Uang dan tindakan
+
+Jeumpa menghasilkan estimasi dan keputusan terstruktur, bukan otorisasi
+transaksi. Tidak ada live-money execution atau automatic transaction.
+Risk gate tidak boleh dilewati oleh output model.
+
+## Jika terjadi insiden
+
+Jangan menyalin atau mengulang kredensial. Cabut/rotasi di layanan asal,
+catat dampak, dan perbaiki sumber paparan setelah akses diamankan.

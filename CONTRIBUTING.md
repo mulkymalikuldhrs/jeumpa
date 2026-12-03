@@ -55,8 +55,8 @@ kode, format massal, dan perubahan desain yang tidak berkaitan.
 - 40M adalah plafon, bukan target.
 - Jalur keputusan v1 tidak bergantung pada LLM atau network.
 - Tidak ada bobot yang diperbarui diam-diam di produksi.
-- Dependensi baru harus memiliki alasan, lisensi kompatibel, dan catatan
-  ADR bila mengubah arsitektur.
+- Setiap dependensi baru wajib memiliki alasan, lisensi kompatibel, dan
+  catatan ADR; persyaratan ini berlaku untuk semua dependensi baru.
 
 ## Standar data dan metrik
 

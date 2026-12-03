@@ -1,209 +1,112 @@
 # Berkontribusi
 
-Terima kasih sudah mampir. Proyek ini kecil, sengaja lambat, dan belum punya
-kode yang bisa dijalankan — jadi kabar baiknya: **tidak ada warisan rumit yang
-harus kamu pahami lebih dulu**.
+Jeumpa sedang membangun mesin prediksi probabilistik dan keputusan
+terstruktur. Fondasi numerik sudah memiliki hasil yang dapat dijalankan;
+probability engine masih dalam tahap pembangunan. Kontribusi dokumentasi,
+pengujian, data, dan hasil negatif yang terukur sama berharganya dengan
+kode.
 
-Jeumpa dulu tumbuh liar tanpa ditanam. Sekarang ia sulit ditemukan. Yang tidak
-dirawat akan hilang, dan yang tidak dicatat akan diulang dari nol. Karena itu
-kontribusi di sini bukan cuma soal kode — mencatat juga termasuk.
+## Sebelum mulai
 
----
+Baca:
+- [`AGENTS.md`](AGENTS.md) — piagam, batas 40M, aturan data dan gate.
+- [`docs/adr/0005-probability-first.md`](docs/adr/0005-probability-first.md)
+  — arah probability-first.
+- [`docs/architecture.md`](docs/architecture.md) — batas komponen.
+- [`docs/criteria.md`](docs/criteria.md) — syarat gate.
+- [`docs/security.md`](docs/security.md) — keamanan data dan model.
 
-## Empat cara membantu, dari yang paling ringan
+Jangan menganggap roadmap sebagai implementasi yang sudah selesai.
+Periksa kode dan bukti di `runs/`.
 
-**1. Laporkan yang tidak bekerja.** Satu laporan bug yang jelas lebih berharga
-daripada sepuluh bintang. Pakai templat issue; sertakan versi, sistem operasi,
-dan apa yang kamu harapkan terjadi.
+## Area kontribusi
 
-**2. Kirim angka.** Punya laptop, HP, atau Raspberry Pi? Jalankan
-`./scripts/bench.sh` lalu kirim hasilnya beserta spek mesin. Tabel benchmark
-yang jujur dengan mesin lemah justru yang paling berguna, karena di situlah
-proyek ini dijanjikan berjalan.
-
-**3. Perbaiki dokumen.** Kalau ada paragraf yang kamu baca dua kali dan masih
-bingung, itu bug. Tulis ulang, kirim PR. Tidak perlu izin.
-
-**4. Tulis kode.** Baca dulu bagian di bawah. Kodenya Rust, dan setiap baris
-yang masuk harus bisa dijelaskan.
-
----
-
-## Sebelum menyentuh apa pun
-
-Tiga berkas ini bukan formalitas — isinya yang menentukan apakah PR-mu diterima:
-
-| Berkas | Untuk apa |
-|---|---|
-| [`AGENTS.md`](AGENTS.md) | piagam delapan baris, batas keras, definisi "gate lulus" |
-| [`docs/criteria.md`](docs/criteria.md) | kapan sebuah fase dianggap selesai |
-| [`docs/architecture.md`](docs/architecture.md) | invarian yang tidak boleh dilanggar |
-
-Kalau setelah membacanya kamu merasa piagamnya yang salah, jangan diam-diam
-melanggarnya. Ajukan ADR untuk mengubah piagamnya. Itu justru kontribusi yang
-bagus.
-
----
+1. **Probability baseline:** distribusi binary/multiclass, baseline
+   sederhana, Brier Score, NLL, dan evaluasi.
+2. **Calibration dan uncertainty:** ECE, reliability, conformal,
+   abstention, OOD.
+3. **Rust inference:** ONNX, parity, replay, latency, dan RAM.
+4. **Data:** provenance, label definition, split manifest, dan
+   anti-leakage.
+5. **Dokumentasi:** jelaskan kemampuan, batas, dan hasil yang benar-benar
+   sudah diverifikasi.
+6. **Eksperimen model kompleks:** NCM, attention, Transformer, dan
+   time-series harus dibandingkan dengan baseline held-out.
 
 ## Alur kerja
 
 ```bash
-# 1. fork, lalu
-git clone https://github.com/<kamu>/jeumpa.git
-cd jeumpa
-
-# 2. satu cabang, satu tujuan
-git checkout -b feat/core-matmul
-
-# 3. tulis, lalu pastikan hijau
+git checkout -b feat/probability-baseline
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --all
-# atau semuanya sekaligus:
 ./scripts/verify.sh
-
-# 4. commit, push, buka pull request
 ```
 
-**Satu PR, satu tujuan.** PR yang memperbaiki bug sekaligus merapikan format
-sulit direview, dan review yang sulit akan menggantung. Pecah jadi dua.
+Satu branch/PR sebaiknya punya satu tujuan. Jangan menggabungkan perubahan
+kode, format massal, dan perubahan desain yang tidak berkaitan.
 
-**Jangan pernah** mengirim kredensial, model, atau data mentah. Lihat
-[`docs/security.md`](docs/security.md).
+## Standar teknis
 
----
+- Rust untuk core, inference, dan serving.
+- Python hanya di `train/` untuk training/evaluasi.
+- ONNX sebagai kontrak model.
+- Total parameter neural yang dimuat bersama tidak boleh melebihi 40M.
+- 40M adalah plafon, bukan target.
+- Jalur keputusan v1 tidak bergantung pada LLM atau network.
+- Tidak ada bobot yang diperbarui diam-diam di produksi.
+- Setiap dependensi baru wajib memiliki alasan, lisensi kompatibel, dan
+  catatan ADR; persyaratan ini berlaku untuk semua dependensi baru.
 
-## Standar yang dijaga
+## Standar data dan metrik
 
-**Kode.** Rust 2021, tanpa `unsafe` di versi pertama, tanpa dependensi baru
-tanpa alasan tertulis. Komentar dan nama dalam bahasa Inggris singkat. `cargo
-fmt` menentukan gaya, bukan selera.
+Setiap eksperimen mencatat dataset revision/hash, lisensi, label
+definition, split, seed, config hash, environment, dan metrik.
 
-**Angka.** Setiap klaim performa harus disertai cara mengukurnya: perintah,
-spek mesin, dan berkas hasil di `runs/<sesi>/metrics.json`. "Lebih cepat" tanpa
-angka akan diminta angkanya, bukan ditolak langsung — tapi tidak akan digabung
-sebelum angkanya ada.
+Pisahkan train, validation/model-selection, probability-calibration,
+conformal-calibration, dan final test. Untuk time-series gunakan split
+kronologis dan anti-lookahead.
 
-**Dokumentasi.** Bahasa Indonesia sederhana, seperti [`README.md`](README.md).
-Analogi dulu, rumus kemudian. Kalau kamu perlu rumus untuk menjelaskan sesuatu
-kepada pembaca pertama kali, itu tanda penjelasannya belum selesai.
+Jangan gunakan accuracy sebagai pengganti metrik probabilitas. Laporkan
+Brier, NLL, ECE (termasuk binning dan jumlah sampel), reliability,
+coverage, average set size, abstention rate, dan selective risk sesuai
+jenis tugas.
 
-**Commit.** `tipe(lingkup): kalimat`, misalnya `feat(core): matmul dan tes
-numerik`. Tipe yang dipakai: `feat`, `fix`, `docs`, `test`, `refactor`,
-`perf`, `chore`.
+## Gate
 
----
-
-## Gate: kapan pekerjaan dianggap selesai
-
-Satu fase, satu gate, lima syarat. Kurang satu, belum lulus — walaupun kodenya
-jalan.
-
+Gate lulus hanya jika:
 1. Tes hijau.
-2. Angka tercatat di `runs/`.
-3. `USABLE.md` ditulis: bisa dipakai untuk apa, belum bisa untuk apa, jangan
-   dipakai untuk apa.
-4. Bisa dijelaskan ulang dengan bahasa sendiri.
-5. Pesan commit memuat angka.
+2. Metrik tersimpan di `runs/<session>/metrics.json`.
+3. `USABLE.md` menjelaskan bisa/belum bisa/jangan dipakai untuk apa.
+4. Hasil dijelaskan kepada pemilik.
+5. Commit menyertakan angka atau referensi bukti.
 
-Hasil negatif yang **terukur** tetap lulus. Yang tidak lulus adalah hasil yang
-tidak diukur sama sekali.
+Hasil negatif yang terukur tetap kontribusi. Klaim tanpa bukti tidak.
 
----
+## Keamanan dan batas
 
-## Yang selalu diterima
-
-- Tes yang menemukan bug nyata.
-- Laporan bahwa sesuatu **tidak** bekerja.
-- Angka benchmark dengan spek mesin lengkap.
-- Perbaikan dokumentasi yang membingungkan.
-- Terjemahan yang membuat proyek ini bisa dibaca lebih banyak orang.
-- ADR yang berani membantah keputusan lama, dengan alasan.
-
-## Yang ditolak
-
-- Klaim performa tanpa angka.
-- Dependensi baru tanpa satu paragraf alasan.
-- Perubahan yang membuat `jeumpa-core` butuh jaringan, dalam bentuk apa pun.
-- Model di atas 40 juta parameter tanpa ADR.
-- Paket berlisensi nonkomersial.
-- Kode yang hanya jalan kalau ada GPU.
-- Menyentuh uang nyata atau menambah eksekusi otomatis.
-
----
-
-## Melaporkan bug
-
-Judul yang berguna: `matmul salah untuk ukuran ganjil`, bukan `error`.
-
-Isi yang berguna:
-
-```
-Versi / commit :
-Sistem         : (mis. Fujitsu LifeBook, i5-8250U, 8GB, Ubuntu 24.04)
-Perintah       :
-Harapan        :
-Kenyataan      :
-Sudah dicoba   :
-```
-
-Kalau menyangkut angka, sertakan nilai yang kamu dapat dan yang kamu harapkan,
-beserta toleransinya.
-
----
-
-## Mengirim angka benchmark
-
-Tempel di PR atau issue, dengan format ini:
-
-```
-Mesin    : AMD Ryzen 5 5500U, 16GB, Linux 6.8
-Model    : jeumpa-kecil-q4 (12,4M param)
-Perintah : ./scripts/bench.sh --model kecil --quant q4
-Hasil    : 92 ms/token, puncak RAM 640 MB, 10 putaran
-Catatan  : turbo mati, colok listrik
-```
-
-Tanpa spek mesin, angkanya tidak bisa dibandingkan dengan apa pun.
-
----
+- Jangan commit credential, model besar, atau data mentah.
+- Jangan menambahkan network I/O ke `jeumpa-core`.
+- Jangan menggunakan dependensi dengan lisensi yang tidak kompatibel.
+- Tidak ada live-money execution atau transaksi otomatis.
+- Prediction bukan order; risk gate tetap terpisah.
+- Agen bekerja dalam sandbox dan menghasilkan diff untuk review.
 
 ## Menulis ADR
 
-Kalau perubahanmu mengubah arsitektur, menambah dependensi, atau membatalkan
-keputusan lama, tambahkan satu berkas di `docs/adr/` mengikuti
-[`0000-template.md`](docs/adr/0000-template.md). Nomor berikutnya, judul
-singkat, lalu: konteks, keputusan, akibat, dan apa yang akan membuat keputusan
-ini salah.
+Gunakan `docs/adr/0000-template.md`. Nomor berikutnya harus mengikuti
+ADR tertinggi yang sudah ada. Jangan mengubah ADR historis untuk
+menyembunyikan keputusan lama; buat ADR baru yang menyatakan keputusan
+yang menggantikan atau memperjelasnya.
 
-ADR yang jujur menyebut kelemahannya sendiri lebih berguna daripada ADR yang
-terdengar yakin.
+## Commit
 
----
+Gunakan format `type(scope): summary`, misalnya:
+- `feat(decide): add multiclass Brier score`
+- `test(calibration): cover temperature scaling`
+- `docs(architecture): clarify probability pipeline`
 
-## Etika
+## Melaporkan bug
 
-Proyek ini menyentuh uang, jadi ada aturan yang tidak bisa dinegosiasikan:
-
-- Tidak ada eksekusi otomatis pada uang nyata. Selalu ada manusia yang menekan
-  tombol.
-- Kode yang ditulis otonom berjalan di sandbox; hasilnya berupa diff yang
-  direview manusia.
-- Kalau backtest terlihat bagus, curigai kebocoran data dulu.
-- Model yang boleh abstain lebih berguna daripada model yang selalu yakin.
-
----
-
-## Setelah PR-mu digabung
-
-Namamu masuk ke [`CONTRIBUTORS.md`](CONTRIBUTORS.md). Kalau kamu lebih suka
-tidak dicantumkan, bilang saja — itu juga dihormati.
-
----
-
-## Kalau ragu
-
-Buka issue berjudul `tanya: ...` dan tulis pertanyaannya. Bertanya lebih murah
-daripada membangun di atas asumsi yang salah.
-
-Terima kasih sudah membaca sampai sini. Itu sudah satu tanda niat baik.
+Sertakan commit, OS/perangkat, perintah, input minimal, hasil aktual,
+hasil yang diharapkan, dan toleransi numerik bila relevan.

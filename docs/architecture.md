@@ -1,9 +1,48 @@
-# Arsitektur
+# Arsitektur Jeumpa
 
-## Bentuk yang mengikat
+## Tujuan
 
-Tiga trait menahan seluruh sistem. Karena ketiganya trait, runtime tidak
-peduli apakah kode datang dari teks, dari candle, atau dari gambar.
+Jeumpa adalah mesin prediksi probabilistik dan keputusan terstruktur.
+Jalur inti tidak memerlukan chatbot, LLM, jaringan, atau server eksternal.
+
+## Lapisan keputusan
+
+```
+Input
+  ↓
+Router / Input validation
+  ↓
+Codec / Feature encoder
+  ↓
+Predictor → raw probability distribution
+  ↓
+Calibration
+  ↓
+Uncertainty + Conformal prediction
+  ↓
+Decision head
+  ↓
+Abstain policy / optional domain risk gate
+  ↓
+Structured output + audit metadata
+```
+
+### Tanggung jawab
+
+| Lapisan | Tanggung jawab | Bukan tanggung jawabnya |
+|---|---|---|
+| Input/router | validasi bentuk, tipe, domain, dan versi skema | membuat prediksi |
+| Codec | mengubah input menjadi representasi numerik | memilih keputusan |
+| Predictor | menghasilkan logits/distribusi atau parameter distribusi | mengklaim probabilitas terkalibrasi |
+| Calibration | memperbaiki reliabilitas probabilitas pada data kalibrasi | memperbaiki ranking/akurasi secara ajaib |
+| Conformal | membentuk prediction set pada asumsi yang dinyatakan | memberi probabilitas posterior per kelas |
+| Decision head | menerapkan pertanyaan, utility, dan aturan keputusan | mengubah skor menjadi klaim kepastian |
+| Abstain/OOD | menolak saat bukti tidak cukup atau input di luar domain | menyembunyikan error |
+| Risk gate | menolak tindakan downstream yang melampaui batas | mengeksekusi transaksi otomatis |
+
+## Kontrak konseptual
+
+Trait yang sudah direncanakan tetap menjadi fondasi:
 
 ```rust
 trait Codec {
@@ -20,39 +59,66 @@ trait Decider {
 }
 ```
 
-Implementasinya: `NcmCodec` (residual VQ) dan `KronosCodec` (BSQ) untuk
-Codec; `NcmGenerator` dan `KronosTransformer` untuk Predictor;
-`LinearHead` untuk Decider.
+`Dist` harus memiliki semantik eksplisit: untuk klasifikasi, probabilitas
+kelas non-negatif yang jumlahnya 1; untuk regresi/time-series, parameter
+distribusi atau quantile yang terdokumentasi. Jangan menyebut logits,
+softmax score, confidence, dan calibrated probability sebagai hal yang
+sama.
 
-## Lapisan
+Calibration, conformal, dan abstention akan menjadi komponen terpisah
+di `jeumpa-decide`. Bentuk trait final ditentukan saat implementasi,
+dengan tes kontrak; jangan mengklaim modul tersebut sudah ada.
 
-```
-serve  →  orkestrasi  →  { decide, ncm, market }  →  core
-```
+## Pembagian crate
 
-Tidak ada crate yang bergantung pada `serve`. Inti bisa diuji tanpa
-membuka port apa pun.
+- `jeumpa-core`: tensor, operasi numerik, determinisme, batas parameter.
+- `jeumpa-decide`: distribusi, metrik, calibration, conformal, abstain,
+  OOD, decision head.
+- `jeumpa-ncm`: codec/predictor hierarkis opsional.
+- `jeumpa-market`: adapter time-series, backtest, dan risk gate domain.
+- `jeumpa-aceh`: deteksi/analisis bahasa Aceh offline.
+- `jeumpa-serve`: CLI dan API structured inference.
 
-## Aliran satu keputusan
+Tidak ada crate yang bergantung pada `serve`. `jeumpa-core` tidak
+melakukan I/O jaringan.
 
-```
-router → codec → predictor (level 0..K) → decider → kalibrasi
-       → conformal → risk gate → keluaran
-```
+## Training dan inference
 
-Berhenti lebih awal terjadi setelah conformal: bila set berukuran satu,
-lapisan berikutnya tidak dihitung.
+- Training/evaluasi/calibration fitting: Python di `train/`.
+- Artefak pertukaran: ONNX dan metadata yang dipin/hash.
+- Inference: Rust.
+- Promosi: offline, evaluasi held-out, versioning, dan rollback.
+- Produksi tidak mengubah bobot model inti secara online.
 
-## Invarian yang tidak boleh dilanggar
+## Data dan determinisme
 
-1. Inti tidak melakukan I/O jaringan.
-2. Setiap keputusan mencatat hash konfigurasi dan versi model.
-3. Decider tidak pernah memanggil LLM.
-4. Tidak ada fitur yang membaca waktu melebihi sekarang.
-5. Model inti tidak lebih dari 40 juta parameter.
+Setiap keputusan mencatat model hash, config hash, versi skema, dan
+input/reference hash sesuai kebijakan privasi. Jangan menyimpan data
+pribadi mentah tanpa kebutuhan dan izin. Replay harus menggunakan
+artefak dan konfigurasi yang sama.
+
+## Batas parameter
+
+Batas 40M menghitung seluruh parameter neural yang dimuat dalam satu
+konfigurasi inference: encoder + predictor + learned heads. Hitung semua
+parameter yang resident/loaded dalam konfigurasi tersebut, termasuk modul
+bertahap atau conditional yang tidak dieksekusi pada jalur request tertentu.
+Early-exit, routing, atau conditional execution tidak boleh dipakai untuk
+menghitung hanya subset parameter yang kebetulan aktif pada satu request.
+Jangan menghitung tiap komponen sendiri-sendiri. Kuantisasi mengubah
+representasi bobot, bukan jumlah parameternya.
+
+## Conformal dan time-series
+
+Split-conformal standar memerlukan asumsi exchangeability untuk jaminan
+coverage marginal. Data time-series biasanya memiliki dependensi waktu
+dan distribution shift; jangan menjanjikan coverage nominal tanpa
+metode dan validasi yang sesuai. Laporkan coverage aktual pada test,
+horizon, regime, dan ukuran prediction set.
 
 ## Determinisme
 
-Replay dilakukan dengan mencatat tiga hal: hash model, hash konfigurasi,
-dan input mentah. Hasilnya wajib identik. Kalau tidak identik, itu bug —
-bukan sifat bawaan bilangan pecahan.
+Replay mencatat model hash, config hash, versi runtime, dan input.
+Toleransi numerik antar perangkat boleh didefinisikan eksplisit; klaim
+"identik persis" hanya berlaku pada konfigurasi determinisme yang memang
+menjamin hal itu.

@@ -1,0 +1,112 @@
+<p align="center">
+  <img src="../../assets/banner.svg" alt="Jeumpa — predictive · concept · decision" width="100%">
+</p>
+
+<h1 align="center">Jeumpa</h1>
+<p align="center"><b>Mesin kecerdasan probabilistik kecil. Probability-first. CPU-first. Offline-first.</b></p>
+
+<p align="center">
+  <a href="../../README.md">English</a> ·
+  <a href="README.id.md">Indonesia</a> ·
+  <a href="README.ace.md">Aceh</a> ·
+  <a href="README.zh.md">中文</a> ·
+  <a href="README.ru.md">Русский</a> ·
+  <a href="README.ja.md">日本語</a>
+</p>
+
+---
+
+## Apa itu Jeumpa?
+
+Jeumpa adalah mesin prediksi probabilistik dan pengambilan keputusan terstruktur. Ia menerima observasi terstruktur lalu menghasilkan distribusi probabilitas, estimasi ketidakpastian, prediction set, dan keputusan yang dapat dibaca mesin.
+
+Jeumpa **bukan chatbot**. LLM dan generasi bahasa bukan inti produk atau prasyarat jalur keputusan v1. Prioritasnya adalah probabilitas yang dapat diukur, dikalibrasi, direproduksi, dan diuji.
+
+Jika bukti tidak cukup atau input berada di luar distribusi yang didukung, Jeumpa boleh melakukan **abstain**: tidak memberikan keputusan.
+
+## Arah utama
+
+**Probability-first. Maksimal 40 juta parameter.**
+
+40 juta adalah batas keras gabungan seluruh parameter neural yang aktif bersama dalam satu konfigurasi inference, bukan target ukuran dan bukan kuota terpisah per komponen. Model awal harus sekecil mungkin selama mampu menyelesaikan tugas dengan hasil terukur.
+
+Urutan pembangunan:
+1. Fondasi numerik dan baseline prediktor transparan.
+2. Evaluasi probabilitas, calibration, uncertainty, conformal prediction, dan abstain.
+3. Inference Rust serta parity Python → ONNX → Rust.
+4. NCM/hierarchical predictor hanya jika unggul pada data held-out.
+5. Ekstensi domain seperti time-series dan market forecasting.
+6. Serving dan agent tooling setelah core stabil.
+
+Implementasi attention dan modul Bahasa Aceh yang sudah ada dipertahankan. Keduanya bukan alasan untuk menunda baseline probabilitas.
+
+## Batas dan status
+
+| Batas | Nilai | Status |
+|---|---:|---|
+| Total parameter neural yang aktif bersama | ≤40M | batas desain |
+| Jalur inference cepat | <500 ms pada CPU 8 GB | target, belum diukur |
+| Calibration ECE | <0,15 | target, belum diukur |
+| Peak RAM | <1,5 GB | target, belum diukur |
+| Network di `jeumpa-core` | nol | aturan arsitektur |
+| `unsafe` pada v1 | tidak digunakan | aturan proyek |
+
+**Fase 0 — fondasi numerik telah lulus.** Bukti XOR tersedia di
+`runs/000-baseline/metrics.json`: 2.000 epoch, learning rate 0,5,
+seed 42, 17 parameter, loss akhir 4,83e-13, maximum absolute error
+8,34e-7. Angka ini hanya membuktikan baseline XOR.
+
+Brier Score, NLL, ECE, conformal coverage, latency, dan peak RAM belum
+memiliki hasil yang boleh diklaim.
+
+## Alur arsitektur
+
+```
+input terstruktur
+    ↓
+codec / feature encoder
+    ↓
+probabilistic predictor
+    ↓
+calibration
+    ↓
+uncertainty + conformal prediction
+    ↓
+decision head + abstain policy
+    ↓
+output terstruktur
+```
+
+Predictor mengestimasi hasil. Calibration menguji reliabilitas
+probabilitas. Conformal membentuk prediction set berdasarkan asumsi
+metode. Decision head menerapkan aturan keputusan. Risk gate membatasi
+tindakan lanjutan.
+
+## Roadmap
+
+| Fase | Isi | Status |
+|---|---|---|
+| 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
+| 1 · Probability baseline | distribusi binary/multiclass, logistic regression, MLP kecil, Brier/NLL | rencana |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | rencana |
+| 3 · Rust inference | ONNX, parity, replay, latency/RAM | rencana |
+| 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional |
+| 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | rencana |
+| 6 · Serving | structured API dan CLI; WASM belakangan | rencana |
+| 7 · Agent tools | sandbox, diff review, audit log | ditunda |
+
+Daftar tugas: [`TODO.md`](../../TODO.md). Syarat gate:
+[`docs/criteria.md`](../criteria.md). Keputusan: [`docs/adr/`](../adr/).
+
+## Aturan teknis
+
+- Rust untuk core, inference, dan serving.
+- Python hanya di `train/`; ONNX menjadi kontrak ekspor.
+- Jalur keputusan v1 tidak membutuhkan LLM atau jaringan.
+- Training dan promosi model dilakukan offline; tidak ada perubahan bobot diam-diam.
+- Train, validation, probability-calibration, conformal-calibration,
+  dan final test wajib dipisah.
+- Prediksi bukan perintah transaksi. Tidak ada eksekusi uang nyata otomatis.
+
+Dokumen utama dan versi paling lengkap: [`README.md`](../../README.md).
+Lisensi Apache-2.0.

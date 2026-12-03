@@ -1,56 +1,81 @@
 # Glosarium
 
-Ditulis untuk dibaca malam ini, bukan untuk dihafal.
+**Tensor** — wadah angka. Skalar satu angka, vektor deretan angka,
+matriks tabel angka, tensor dapat memiliki banyak dimensi.
 
-**Tensor** — kotak angka. Satu angka disebut skalar, sederet angka disebut
-vektor, tabel angka disebut matriks, dan kalau lebih dari dua dimensi kita
-memanggilnya tensor.
+**Parameter** — angka yang dipelajari model. Batas Jeumpa menghitung
+gabungan parameter neural yang aktif bersama, bukan per file.
 
-**Matmul** — mengalikan dua tabel angka dengan cara tertentu. Ini sekitar
-90% dari seluruh pekerjaan AI.
+**Logit** — skor mentah model sebelum diubah menjadi probabilitas.
 
-**Attention** — cara model memutuskan bagian mana yang penting. Setiap kata
-menimbang kata lain sebelum menentukan artinya.
+**Probabilitas** — angka antara 0 dan 1 yang menyatakan peluang suatu
+kejadian menurut model dan informasi yang tersedia.
 
-**Parameter** — angka yang dipelajari model. Satu miliar parameter berarti
-satu miliar angka.
+**Distribusi probabilitas** — sekumpulan probabilitas untuk hasil yang
+saling eksklusif; untuk klasifikasi jumlahnya 1.
 
-**Kuantisasi** — menyimpan angka dengan presisi lebih rendah supaya model
-mengecil. Q4 berarti 4 bit per angka, dari asalnya 32 bit.
+**Confidence** — istilah yang sering dipakai untuk skor keyakinan model.
+Confidence tidak otomatis sama dengan probabilitas kejadian yang
+terkalibrasi.
 
-**Ternary** — bobot hanya bernilai -1, 0, atau +1. Perkaliannya berubah
-jadi penjumlahan, pengurangan, atau dilewati saja.
+**Calibration (kalibrasi)** — kesesuaian probabilitas prediksi dengan
+frekuensi kejadian aktual pada kelompok prediksi yang sebanding. Jika
+prediksi 0,7 terkalibrasi, kejadian terkait terjadi kira-kira 70% pada
+kelompok prediksi sejenis.
 
-**Autoregressive** — menulis satu token per langkah, seperti mengetik.
+**Temperature scaling** — metode sederhana yang mengubah skala logits
+sebelum softmax untuk memperbaiki calibration tanpa melatih ulang
+seluruh predictor.
 
-**Non-autoregressive** — menulis banyak token sekaligus.
+**Brier Score** — rata-rata squared error antara distribusi probabilitas
+dan label one-hot. Lebih rendah lebih baik; definisi multiclass harus
+dinyatakan.
 
-**VQ (vector quantization)** — mengubah vektor menjadi nomor indeks di buku
-kode. Seperti menyebut "warna nomor tujuh" daripada "merah agak gelap".
+**NLL / Log Loss** — negative log likelihood probabilitas kelas benar.
+Menghukum prediksi yang sangat yakin tetapi salah.
 
-**Residual** — sisa kesalahan. Lapisan berikutnya memperbaiki sisa itu,
-bukan mengulang dari awal.
+**ECE** — Expected Calibration Error. Ringkasan kesenjangan confidence
+rata-rata dan akurasi dalam bin. Hasilnya bergantung pada metode binning.
 
-**Coarse-to-fine** — kasar dulu, detail kemudian. Seperti peta: negara,
-lalu provinsi, lalu kota, lalu nama jalan.
+**Reliability diagram** — grafik probabilitas prediksi dibanding
+frekuensi aktual per bin.
 
-**Kalibrasi** — apakah angka "70%" benar-benar terjadi 70% dari waktu.
+**Uncertainty** — ketidakpastian prediksi. Dapat berasal dari noise data,
+keterbatasan model, atau input yang berbeda dari data training.
 
-**ECE** — ukuran seberapa salah kalibrasinya. Semakin kecil semakin jujur.
-Di bawah 0,15 sudah cukup baik.
+**OOD / Unbound** — input di luar distribusi yang didukung model.
 
-**Conformal prediction** — bukan satu jawaban, tapi satu set jawaban yang
-dijamin memuat jawaban benar dengan probabilitas tertentu.
+**Conformal prediction** — prosedur yang menghasilkan himpunan label
+dengan coverage marginal di bawah asumsi tertentu. Bukan probabilitas
+posterior untuk satu kelas dan bukan jaminan individual.
 
-**Abstain** — model menolak menjawab karena tidak yakin. Ini fitur, bukan
-kegagalan.
+**Coverage** — proporsi label benar yang tercakup dalam prediction set
+pada kumpulan evaluasi.
 
-**Unbound** — input berada di luar wilayah yang pernah dilihat model.
+**Prediction set** — kumpulan label yang belum dapat dieliminasi oleh
+prosedur conformal.
 
-**Speculative decoding** — model kecil menebak dengan cepat, model besar
-memverifikasi. Kalau tebakannya diterima, waktu hemat tanpa mengubah hasil.
+**Abstain** — model menolak memberikan keputusan ketika policy
+ketidakpastian atau validitas input tidak terpenuhi.
 
-**Replay** — memutar ulang keputusan lama dan memastikan hasilnya identik.
+**Selective risk** — tingkat kesalahan pada subset prediksi yang tidak
+diabstain.
 
-**ONNX** — format berkas model yang portabel: satu berkas, bisa jalan di
-Rust maupun di browser.
+**Distribution shift** — perubahan distribusi data antara training dan
+penggunaan/evaluasi.
+
+**Leakage** — informasi yang seharusnya tidak tersedia saat prediksi
+masuk ke fitur, training, atau evaluasi.
+
+**ONNX** — format pertukaran model agar model hasil training Python
+dapat dijalankan oleh runtime lain seperti Rust.
+
+**Replay** — menjalankan ulang keputusan dengan input, model, dan
+konfigurasi yang sama untuk memeriksa reproduksibilitas.
+
+**NCM / Non-autoregressive Concept Model** — pendekatan representasi atau
+generasi bertahap non-autoregressive yang menjadi jalur riset opsional,
+bukan prasyarat probability-first.
+
+**Residual VQ** — vector quantization bertingkat; setiap tahap
+mengodekan sisa representasi dari tahap sebelumnya.

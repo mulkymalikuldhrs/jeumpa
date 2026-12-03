@@ -1,10 +1,9 @@
-<p align="center">
+ <p align="center">
   <img src="../../assets/banner.svg" alt="Jeumpa — predictive · concept · decision" width="100%">
 </p>
 
 <h1 align="center">Jeumpa</h1>
-
-<p align="center"><b>Mesin keputusan kecil. Jalan di CPU. Offline. Tanpa server, tanpa akun.</b></p>
+<p align="center"><b>Mesin kecerdasan probabilistik kecil. Probability-first. CPU-first. Offline-first.</b></p>
 
 <p align="center">
   <a href="../../README.md">English</a> ·
@@ -17,89 +16,97 @@
 
 ---
 
-## Apa ini
+## Apa itu Jeumpa?
 
-Jeumpa menerima keadaan — teks, angka pasar, gambar — lalu mengembalikan sesuatu yang bisa langsung dipakai kode lain: pilihan, skor, atau probabilitas, beserta tingkat keyakinan. Ini bukan chatbot. Ini tidak menulis paragraf.
+Jeumpa adalah mesin prediksi probabilistik dan pengambilan keputusan terstruktur. Ia menerima observasi terstruktur lalu menghasilkan distribusi probabilitas, estimasi ketidakpastian, prediction set, dan keputusan yang dapat dibaca mesin.
 
-Kalau masukannya di luar yang pernah dilihat model, Jeumpa menjawab **"saya tidak tahu"**. Itu jawaban yang sah, bukan kegagalan.
+Jeumpa **bukan chatbot**. LLM dan generasi bahasa bukan inti produk atau prasyarat jalur keputusan v1. Prioritasnya adalah probabilitas yang dapat diukur, dikalibrasi, direproduksi, dan diuji.
 
-## Batas keras
+Jika bukti tidak cukup atau input berada di luar distribusi yang didukung, Jeumpa boleh melakukan **abstain**: tidak memberikan keputusan.
+
+## Arah utama
+
+**Probability-first. Maksimal 40 juta parameter.**
+
+40 juta adalah batas keras gabungan seluruh parameter neural yang aktif bersama dalam satu konfigurasi inference, bukan target ukuran dan bukan kuota terpisah per komponen. Model awal harus sekecil mungkin selama mampu menyelesaikan tugas dengan hasil terukur.
+
+Urutan pembangunan:
+1. Fondasi numerik dan baseline prediktor transparan.
+2. Evaluasi probabilitas, calibration, uncertainty, conformal prediction, dan abstain.
+3. Inference Rust serta parity Python → ONNX → Rust.
+4. NCM/hierarchical predictor hanya jika unggul pada data held-out.
+5. Ekstensi domain seperti time-series dan market forecasting.
+6. Serving dan agent tooling setelah core stabil.
+
+Implementasi attention dan modul Bahasa Aceh yang sudah ada dipertahankan. Keduanya bukan alasan untuk menunda baseline probabilitas.
+
+## Batas dan status
 
 | Batas | Nilai | Status |
+|---|---:|---|
+| Total parameter neural yang aktif bersama | ≤40M | batas desain |
+| Jalur inference cepat | <500 ms pada CPU 8 GB | target, belum diukur |
+| Calibration ECE | <0,15 | target, belum diukur |
+| Peak RAM | <1,5 GB | target, belum diukur |
+| Network di `jeumpa-core` | nol | aturan arsitektur |
+| `unsafe` pada v1 | tidak digunakan | aturan proyek |
+
+**Fase 0 — fondasi numerik telah lulus.** Bukti XOR tersedia di
+`runs/000-baseline/metrics.json`: 2.000 epoch, learning rate 0,5,
+seed 42, 17 parameter, loss akhir 4,83e-13, maximum absolute error
+8,34e-7. Angka ini hanya membuktikan baseline XOR.
+
+Brier Score, NLL, ECE, conformal coverage, latency, dan peak RAM belum
+memiliki hasil yang boleh diklaim.
+
+## Alur arsitektur
+
+```
+input terstruktur
+    ↓
+codec / feature encoder
+    ↓
+probabilistic predictor
+    ↓
+calibration
+    ↓
+uncertainty + conformal prediction
+    ↓
+decision head + abstain policy
+    ↓
+output terstruktur
+```
+
+Predictor mengestimasi hasil. Calibration menguji reliabilitas
+probabilitas. Conformal membentuk prediction set berdasarkan asumsi
+metode. Decision head menerapkan aturan keputusan. Risk gate membatasi
+tindakan lanjutan.
+
+## Roadmap
+
+| Fase | Isi | Status |
 |---|---|---|
-| Model inti | ≤ 40 juta parameter | dijaga tes sejak Fase 1 |
-| Jalur cepat tanpa LLM | < 500 ms di CPU 8 GB | target |
-| Kalibrasi | ECE < 0,15 | target |
-| RAM puncak | < 1,5 GB | target |
-| Jaringan di `jeumpa-core` | nol | dijaga |
-| `unsafe` | tidak dipakai di v1 | dijaga |
+| 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
+| 1 · Probability baseline | distribusi binary/multiclass, logistic regression, MLP kecil, Brier/NLL | rencana |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | rencana |
+| 3 · Rust inference | ONNX, parity, replay, latency/RAM | rencana |
+| 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional |
+| 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | rencana |
+| 6 · Serving | structured API dan CLI; WASM belakangan | rencana |
+| 7 · Agent tools | sandbox, diff review, audit log | ditunda |
 
-## Status
+Daftar tugas: [`TODO.md`](../../TODO.md). Syarat gate:
+[`docs/criteria.md`](../criteria.md). Keputusan: [`docs/adr/`](../adr/).
 
-Fase 0 (fondasi) lulus gate. Setelah itu semuanya masih rencana.
+## Aturan teknis
 
-Sudah diukur, dari `runs/000-baseline/metrics.json`: tugas XOR, 2000 epoch, laju belajar 0,5, seed 42, 17 parameter, loss akhir `4,83e-13`, galat absolut maksimum `8,34e-7`.
+- Rust untuk core, inference, dan serving.
+- Python hanya di `train/`; ONNX menjadi kontrak ekspor.
+- Jalur keputusan v1 tidak membutuhkan LLM atau jaringan.
+- Training dan promosi model dilakukan offline; tidak ada perubahan bobot diam-diam.
+- Train, validation, probability-calibration, conformal-calibration,
+  dan final test wajib dipisah.
+- Prediksi bukan perintah transaksi. Tidak ada eksekusi uang nyata otomatis.
 
-Belum diukur: latensi, RAM, ECE, hasil model bahasa apa pun. Jangan kutip angka yang tidak ada di `runs/`.
-
-## Mulai
-
-```bash
-cargo test                                      # tes numerik tensor dan operasi
-cargo run -p jeumpa-core --example xor_baseline  # mencetak metrik sebagai JSON
-./scripts/verify.sh                             # fmt + clippy + test
-```
-
-Butuh Rust stable. Tidak ada yang menyentuh jaringan.
-
-## Peta jalan
-
-Satu fase, satu gate. Gate lulus hanya kalau kelimanya ada: tes hijau, angka di `runs/<sesi>/metrics.json`, `USABLE.md` ditulis, hasilnya dijelaskan ke pemilik, dan angkanya masuk pesan commit.
-
-| Fase | Isi | Gate |
-|---|---|---|
-| 0 · Fondasi | tensor, ops, Linear/MLP, XOR, kerangka runner | **lulus** |
-| 1 · Transformer | attention, multi-head, RoPE, model bahasa karakter, `replay.rs` | terbuka |
-| 2 · Kuantisasi | dequantisasi Q4_0, kernel ternary, banding tiga format | terbuka |
-| 3 · Mesin keputusan | head choice · score · noul, kalibrasi suhu, conformal, abstain, router aksara, pemuat ONNX | terbuka |
-| 4 · NCM | tokenizer residual VQ, generator block-diagonal, sampler 12 langkah, inference Rust | terbuka |
-| 5 · Hierarkis | head membaca kode lapisan tengah, berhenti awal lewat conformal | terbuka |
-| 6 · Pasar | port Kronos-small, backtester, tes anti-kebocoran, risk gate | terbuka |
-| 7 · Serve | API axum kompatibel OpenAI, ekspor ONNX, WASM | terbuka |
-| 8 · Agen | loop perkakas di sandbox, diff review, audit log | terbuka |
-
-Rincian per butir: [`TODO.md`](../../TODO.md). Syarat gate: [`docs/criteria.md`](../criteria.md).
-
-## Struktur repo
-
-```
-crates/jeumpa-core/      tensor · operasi · kuantisasi · determinisme
-crates/jeumpa-decide/    head keputusan · kalibrasi · conformal · router
-crates/jeumpa-ncm/       tokenizer + generator (inference)
-crates/jeumpa-market/    Kronos · backtester · risk gate
-crates/jeumpa-serve/     API kompatibel OpenAI · CLI · WASM
-train/                   Python HANYA di sini (ADR-0002)
-docs/                    arsitektur · design · criteria · ADR · i18n
-configs/ schemas/        konfigurasi model dan dataset · skema JSON
-runs/                    satu direktori per percobaan, isinya angka
-assets/ scripts/         ilustrasi · bench.sh · verify.sh · sync-remotes.sh
-```
-
-## Aturan
-
-- Rust untuk inti. Python hanya di `train/`. Kontrak keduanya: ONNX.
-- Tanpa angka tanpa bukti di `runs/`.
-- Tanpa jaringan, tanpa server, tanpa akun di jalur inti.
-- Tanpa uang nyata, tanpa eksekusi otomatis.
-
-Aturan lengkap: [`AGENTS.md`](../../AGENTS.md). Alur kontribusi: [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
-
-## Lisensi dan kredit
-
-Apache-2.0 — lihat [`LICENSE`](../../LICENSE).
-
-Dibuat oleh **Mulky Malikul Dhaher**. Bungong Jeumpa, bunga identitas Aceh.
-
----
-
-*Berkas ini mengikuti [`README.md`](../../README.md). Kalau keduanya berbeda, versi Inggris yang berlaku.*
+Dokumen utama dan versi paling lengkap: [`README.md`](../../README.md).
+Lisensi Apache-2.0.

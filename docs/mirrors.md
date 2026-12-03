@@ -8,7 +8,7 @@ been reconciled; similar repository names do not prove synchronization.
 
 | Service | Repository | Observed state |
 |---|---|---|
-| GitHub | `github.com/mulkymalikuldhrs/jeumpa` | public; `main` = `cc83171` on 2026-12-03, matching local `HEAD` after the Gate 2 abstain push |
+| GitHub | `github.com/mulkymalikuldhrs/jeumpa` | public; read, written and re-read on 2026-12-03; `main` was `cc83171` for the Gate 2 abstain push and moves with each push, so re-read it with `git ls-remote` instead of assuming a ref |
 | GitLab | `gitlab.com/mulkymalikuldhr/jeumpa` | not publicly readable: `git ls-remote` asks for credentials and the project does not appear in the public project listing, so its refs are unverified |
 | Codeberg | `codeberg.org/mulkymalikuldhr/jeumpa` | not publicly readable: same credential prompt, and the repository is absent from the public repository listing, so its refs are unverified |
 

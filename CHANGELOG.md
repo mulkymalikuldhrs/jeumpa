@@ -6,6 +6,14 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `jeumpa-decide::ood`: ambang pada target false-positive rate,
+  `DetectionReport` (TP/FN/FP/TN beserta rate), skor `1 - max_prob` dan
+  RMS fitur terstandardisasi, dengan tes.
+- Reliability bins disimpan ke `metrics.json` untuk kedua run, sebelum
+  dan sesudah kalibrasi.
+- Pengukuran OOD/unbound pada WDBC: dua detektor, dua set unbound
+  tercatat (`shift_plus_3sd`, `permuted_columns`), false-positive pada
+  test, dan false-negative pada set unbound.
 - Dataset nyata pertama: WDBC (UCI ID 17, CC BY 4.0) di `data/wdbc/`
   dengan `PROVENANCE.md` (URL, tanggal, hash arsip dan CSV, lisensi,
 atribusi, definisi label) dan entri `configs/datasets.yaml`.

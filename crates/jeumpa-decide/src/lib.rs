@@ -12,6 +12,7 @@ pub mod conformal;
 pub mod dist;
 pub mod linear;
 pub mod metrics;
+pub mod ood;
 pub mod split;
 
 pub use abstain::AbstainReport;
@@ -20,4 +21,5 @@ pub use conformal::{ConformalCalibrator, ConformalReport};
 pub use dist::{DistError, Distribution, SUM_TOLERANCE};
 pub use linear::SoftmaxRegression;
 pub use metrics::{accuracy, brier_multiclass, confusion_matrix, nll, MetricError};
+pub use ood::{threshold_for_false_positive_rate, DetectionReport};
 pub use split::{SplitError, SplitManifest, SplitRole};

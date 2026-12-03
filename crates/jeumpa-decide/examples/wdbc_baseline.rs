@@ -14,8 +14,9 @@ use jeumpa_core::{Activation, Mlp, Rng};
 use jeumpa_decide::abstain;
 use jeumpa_decide::calibration::{expected_calibration_error, fit_temperature};
 use jeumpa_decide::conformal::{ConformalCalibrator, ConformalReport};
+use jeumpa_decide::ood;
 use jeumpa_decide::{
-    accuracy, brier_multiclass, confusion_matrix, nll, Distribution, MetricError,
+    accuracy, brier_multiclass, confusion_matrix, nll, Distribution, EceReport, MetricError,
     SoftmaxRegression, SplitManifest, SplitRole,
 };
 use std::fs;
@@ -197,23 +198,18 @@ fn main() {
 
     // Temperature scaling applies to the validation-selected model only,
     // fitted on the probability-calibration split.
-    let mut selected_logits = |indices: &[usize]| -> Vec<Vec<f32>> {
-        if use_mlp {
-            logits_of(&mut mlp, &samples, indices)
-        } else {
-            indices
-                .iter()
-                .map(|&index| logistic.logits(&samples[index].features))
-                .collect()
-        }
-    };
-
     let calibration_labels = labels_of(&samples, &probability_calibration);
-    let calibration_logits = selected_logits(&probability_calibration);
+    let calibration_logits = logits_for(
+        use_mlp,
+        &logistic,
+        &mut mlp,
+        &rows_of(&samples, &probability_calibration),
+    );
     let temperature =
         fit_temperature(&calibration_logits, &calibration_labels, CLIP).expect("temperature fit");
 
-    let test_logits = selected_logits(&test);
+    let test_rows = rows_of(&samples, &test);
+    let test_logits = logits_for(use_mlp, &logistic, &mut mlp, &test_rows);
     let test_before: Vec<Distribution> = test_logits
         .iter()
         .map(|row| Distribution::from_logits(row).expect("valid logits"))
@@ -232,7 +228,12 @@ fn main() {
     let after_ece = expected_calibration_error(&test_after, &test_labels, BINS).expect("after ece");
 
     // Conformal: fitted on its own split using calibrated probabilities.
-    let conformal_logits = selected_logits(&conformal_calibration);
+    let conformal_logits = logits_for(
+        use_mlp,
+        &logistic,
+        &mut mlp,
+        &rows_of(&samples, &conformal_calibration),
+    );
     let conformal_labels = labels_of(&samples, &conformal_calibration);
     let conformal_dists: Vec<Distribution> = conformal_logits
         .iter()
@@ -273,6 +274,137 @@ fn main() {
     .expect("conformal evaluation without calibration");
     let (empty_uncalibrated, singleton_uncalibrated) =
         set_geometry(&calibrator_uncalibrated, &test_before, NOMINAL_COVERAGE);
+
+    // OOD / unbound baselines (Gate 2). Thresholds are fixed on validation
+    // at a stated false-positive budget, then measured on the test split
+    // (false positives) and on two documented unbound sets derived from the
+    // held-out test rows.
+    const OOD_TARGET_FPR: f32 = 0.05;
+    const SHIFT_SD: f32 = 3.0;
+    const OOD_SEED: u64 = 2026;
+
+    let validation_rows = rows_of(&samples, &validation);
+    let validation_logits = logits_for(use_mlp, &logistic, &mut mlp, &validation_rows);
+    let validation_calibrated: Vec<Distribution> = validation_logits
+        .iter()
+        .map(|row| {
+            Distribution::from_logits_with_temperature(row, temperature)
+                .expect("calibrated distribution")
+        })
+        .collect();
+
+    let validation_unconfidence: Vec<f32> = validation_calibrated
+        .iter()
+        .map(ood::unconfidence)
+        .collect();
+    let confidence_threshold =
+        ood::threshold_for_false_positive_rate(&validation_unconfidence, OOD_TARGET_FPR)
+            .expect("confidence threshold");
+    let validation_rms: Vec<f32> = validation_rows
+        .iter()
+        .map(|row| ood::standardized_feature_rms(row))
+        .collect();
+    let rms_threshold = ood::threshold_for_false_positive_rate(&validation_rms, OOD_TARGET_FPR)
+        .expect("feature threshold");
+    let validation_confidence_flagged = validation_unconfidence
+        .iter()
+        .filter(|score| **score >= confidence_threshold)
+        .count();
+    let validation_rms_flagged = validation_rms
+        .iter()
+        .filter(|score| **score >= rms_threshold)
+        .count();
+
+    // Unbound set 1: every feature moved SHIFT_SD standard deviations up.
+    let shifted_rows: Vec<Vec<f32>> = test_rows
+        .iter()
+        .map(|row| row.iter().map(|value| value + SHIFT_SD).collect())
+        .collect();
+
+    // Unbound set 2: each feature independently shuffled across test rows,
+    // so marginals are preserved but the joint structure is destroyed.
+    let mut permuted_rows = test_rows.clone();
+    let mut ood_rng = Rng::new(OOD_SEED);
+    for column in 0..FEATURES {
+        let mut values: Vec<f32> = permuted_rows.iter().map(|row| row[column]).collect();
+        ood_rng.shuffle(&mut values);
+        for (row, value) in permuted_rows.iter_mut().zip(values) {
+            row[column] = value;
+        }
+    }
+
+    let test_confidence_flags: Vec<bool> = test_after
+        .iter()
+        .map(|distribution| ood::unconfidence(distribution) >= confidence_threshold)
+        .collect();
+    let test_rms_flags: Vec<bool> = test_rows
+        .iter()
+        .map(|row| ood::standardized_feature_rms(row) >= rms_threshold)
+        .collect();
+
+    let unbound_sets: [(&str, &str, &Vec<Vec<f32>>); 2] = [
+        (
+            "shift_plus_3sd",
+            "every standardised feature moved +3 standard deviations; outside the training range",
+            &shifted_rows,
+        ),
+        (
+            "permuted_columns",
+            "each feature independently shuffled across the test rows; marginals preserved, joint structure destroyed",
+            &permuted_rows,
+        ),
+    ];
+
+    let mut ood_sets_json = String::new();
+    for (index, (name, description, rows)) in unbound_sets.iter().enumerate() {
+        let logits = logits_for(use_mlp, &logistic, &mut mlp, rows.as_slice());
+        let calibrated: Vec<Distribution> = logits
+            .iter()
+            .map(|row| {
+                Distribution::from_logits_with_temperature(row, temperature)
+                    .expect("calibrated distribution")
+            })
+            .collect();
+        let confidence_flags: Vec<bool> = calibrated
+            .iter()
+            .map(|distribution| ood::unconfidence(distribution) >= confidence_threshold)
+            .collect();
+        let rms_flags: Vec<bool> = rows
+            .iter()
+            .map(|row| ood::standardized_feature_rms(row) >= rms_threshold)
+            .collect();
+        let confidence_report =
+            ood::DetectionReport::evaluate(&test_confidence_flags, &confidence_flags)
+                .expect("detection report");
+        let rms_report =
+            ood::DetectionReport::evaluate(&test_rms_flags, &rms_flags).expect("detection report");
+        if index > 0 {
+            ood_sets_json.push_str(", ");
+        }
+        ood_sets_json.push_str(&format!(
+            "{{\"name\": \"{name}\", \"kind\": \"synthetic_unbound\", \"description\": \"{description}\", \"samples\": {}, \"max_probability\": {{\"true_positive\": {}, \"false_negative\": {}, \"detection_rate\": {:.6}, \"false_negative_rate\": {:.6}}}, \"standardized_feature_rms\": {{\"true_positive\": {}, \"false_negative\": {}, \"detection_rate\": {:.6}, \"false_negative_rate\": {:.6}}}}}",
+            rows.len(),
+            confidence_report.true_positive,
+            confidence_report.false_negative,
+            confidence_report.detection_rate(),
+            confidence_report.false_negative_rate(),
+            rms_report.true_positive,
+            rms_report.false_negative,
+            rms_report.detection_rate(),
+            rms_report.false_negative_rate()
+        ));
+    }
+
+    let test_confidence_flagged = test_confidence_flags.iter().filter(|flag| **flag).count();
+    let test_rms_flagged = test_rms_flags.iter().filter(|flag| **flag).count();
+
+    let ood_json = format!(
+        "{{\"calibration_split\": \"validation\", \"target_false_positive_rate\": {OOD_TARGET_FPR:.2}, \"validation_samples\": {}, \"detectors\": {{\"max_probability\": {{\"score\": \"1 - max_prob\", \"rule\": \"unbound when score >= threshold\", \"threshold\": {confidence_threshold:.6}, \"validation_flagged\": {validation_confidence_flagged}}}, \"standardized_feature_rms\": {{\"score\": \"rms of standardized features\", \"rule\": \"unbound when score >= threshold\", \"threshold\": {rms_threshold:.6}, \"validation_flagged\": {validation_rms_flagged}}}}}, \"in_distribution\": {{\"split\": \"test\", \"samples\": {}, \"max_probability\": {{\"flagged\": {test_confidence_flagged}, \"false_positive_rate\": {:.6}}}, \"standardized_feature_rms\": {{\"flagged\": {test_rms_flagged}, \"false_positive_rate\": {:.6}}}}}, \"unbound_sets\": [{ood_sets_json}]}}",
+        validation.len(),
+        test.len(),
+        test_confidence_flagged as f32 / test.len() as f32,
+        test_rms_flagged as f32 / test.len() as f32
+    );
 
     let splits_json = format!(
         "{{\"train\": {}, \"validation\": {}, \"probability_calibration\": {}, \"conformal_calibration\": {}, \"test\": {}}}",
@@ -315,9 +447,11 @@ fn main() {
             "  }},\n",
             "  \"model_selection\": {{\"split\": \"validation\", \"criterion\": \"lowest nll\", \"selected\": \"{}\"}},\n",
             "  \"calibration\": {{\"model\": \"{}\", \"method\": \"temperature_scaling\", \"fit_split\": \"probability_calibration\", \"temperature\": {:.6}, \"clip_epsilon\": {:.1e}, \"bins\": {}, \"binning\": \"equal-width over [0,1], confidence = max probability\", \"test_before\": {{ \"ece\": {:.6}, \"metrics\": {} }}, \"test_after\": {{ \"ece\": {:.6}, \"metrics\": {} }} }},\n",
+            "  \"reliability\": {{\"split\": \"test\", \"bins\": {}, \"binning\": \"equal-width over [0,1], confidence = max probability\", \"before\": {}, \"after\": {}}},\n",
             "  \"conformal\": {{\"method\": \"split-conformal, score = 1 - p(true)\", \"fit_split\": \"conformal_calibration\", \"nominal_coverage\": {:.2}, \"empirical_coverage\": {:.6}, \"average_set_size\": {:.6}, \"empty_sets\": {}, \"singleton_sets\": {}, \"samples\": {}, \"assumption\": \"exchangeability of calibration and test samples\"}},\n",
             "  \"conformal_uncalibrated\": {{\"note\": \"same conformal procedure on uncalibrated probabilities; sensitivity check, not a second model\", \"nominal_coverage\": {:.2}, \"empirical_coverage\": {:.6}, \"average_set_size\": {:.6}, \"empty_sets\": {}, \"singleton_sets\": {}, \"samples\": {}}},\n",
             "  \"abstain\": {{\"policy\": \"answer when max_prob >= threshold\", \"threshold\": {:.2}, \"abstention_rate\": {:.6}, \"selective_risk\": {:.6}, \"answered_accuracy\": {:.6}, \"answered\": {}, \"samples\": {}}},\n",
+            "  \"ood\": {},\n",
             "  \"limits\": [\n",
             "    \"Public WDBC is small (569 samples) and its test split holds only {} samples.\",\n",
             "    \"Single seed and single split; no variance across seeds is reported.\",\n",
@@ -355,6 +489,9 @@ fn main() {
         suite_json(&before_suite),
         after_ece.ece,
         suite_json(&after_suite),
+        BINS,
+        bins_json(&before_ece),
+        bins_json(&after_ece),
         NOMINAL_COVERAGE,
         conformal_report.coverage,
         conformal_report.average_set_size,
@@ -373,6 +510,7 @@ fn main() {
         abstain_report.answered_accuracy,
         abstain_report.answered,
         abstain_report.samples,
+        ood_json,
         test.len()
     );
 
@@ -469,15 +607,42 @@ fn set_geometry(
     (empty, singleton)
 }
 
+fn bins_json(report: &EceReport) -> String {
+    let bins: Vec<String> = report
+        .bins
+        .iter()
+        .map(|bin| {
+            format!(
+                "{{\"index\": {}, \"lower\": {:.6}, \"upper\": {:.6}, \"count\": {}, \"mean_confidence\": {:.6}, \"accuracy\": {:.6}}}",
+                bin.index, bin.lower, bin.upper, bin.count, bin.mean_confidence, bin.accuracy
+            )
+        })
+        .collect();
+    format!("[{}]", bins.join(", "))
+}
+
 fn labels_of(samples: &[Sample], indices: &[usize]) -> Vec<usize> {
     indices.iter().map(|&index| samples[index].label).collect()
 }
 
-fn logits_of(model: &mut Mlp, samples: &[Sample], indices: &[usize]) -> Vec<Vec<f32>> {
+fn rows_of(samples: &[Sample], indices: &[usize]) -> Vec<Vec<f32>> {
     indices
         .iter()
-        .map(|&index| model.forward(&samples[index].features))
+        .map(|&index| samples[index].features.clone())
         .collect()
+}
+
+fn logits_for(
+    use_mlp: bool,
+    logistic: &SoftmaxRegression,
+    mlp: &mut Mlp,
+    rows: &[Vec<f32>],
+) -> Vec<Vec<f32>> {
+    if use_mlp {
+        rows.iter().map(|row| mlp.forward(row)).collect()
+    } else {
+        rows.iter().map(|row| logistic.logits(row)).collect()
+    }
 }
 
 fn train_mlp(model: &mut Mlp, samples: &[Sample], train: &[usize], rng: &mut Rng) {

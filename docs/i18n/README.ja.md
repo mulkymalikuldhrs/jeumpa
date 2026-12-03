@@ -65,8 +65,14 @@ attention と hierarchical モデルは研究オプションのままで、確�
   Temperature T = 0.399 は確率を鋭くし、NLL 0.0291、ECE 0.0393 → 0.0184
   に改善しましたが、conformal は 57 test サンプル中 6 個が空集合でした。
   詳細は `runs/002-wdbc-baseline/REPORT.md`。
-- 未確立：OOD/unbound 検出、decision head と JSON Schema 出力、
-  ONNX/Rust parity、latency、peak RAM。これらは主張しません。
+- 未確立：decision head と JSON Schema 出力、ONNX/Rust parity、
+  latency、peak RAM。これらは主張しません。
+- reliability bins は `metrics.json` に保存しました。OOD/unbound は
+  validation で false-positive 0.05 に閾値を固定：WDBC test では
+  confidence 検出器が 6/57（FPR 0.105）、特徴距離が 4/57（0.070）。
+  +3 SD シフトでは confidence 0/57・特徴距離 57/57、列置換では
+  16/57・0/57 でした。unbound 集合は文書化した合成の破損で、別ドメイン
+  のデータではありません。
 - このスナップショットに attention 実装はなく、`jeumpa-aceh` crate も
   ありません。以前の文書の記述はここで訂正します。
 
@@ -103,7 +109,7 @@ conformal が宣言した仮定の下で候補集合を作り、decision head �
 |---|---|---|
 | 0 · Foundation | tensor、ops、Linear/MLP、XOR | **合格** |
 | 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **合格（合成タスク + 実データ WDBC）** |
-| 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | 一部：calibration・conformal・abstain は実測済み、OOD は未着手 |
+| 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **条件付き合格**：すべて実測済み。OOD は構築した unbound 集合のみ |
 | 3 · Rust inference | ONNX、parity、replay、latency/RAM | 計画 |
 | 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究 |
 | 5 · Domain extension | time-series/market、backtest、anti-leakage、risk gate | 計画 |

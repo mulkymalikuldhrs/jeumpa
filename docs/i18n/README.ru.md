@@ -70,9 +70,15 @@ Attention и иерархические модели остаются иссле
   Temperature T = 0.399 обостряет вероятности, NLL падает до 0.0291, ECE
   с 0.0393 до 0.0184, но conformal даёт 6 пустых множеств из 57 test-
   примеров. Подробности: `runs/002-wdbc-baseline/REPORT.md`.
-- Не установлено: OOD/unbound детекция, decision head и вывод по JSON
-  Schema, ONNX/Rust parity, latency и peak RAM. Такие результаты не
-  заявляются.
+- Не установлено: decision head и вывод по JSON Schema, ONNX/Rust
+  parity, latency и peak RAM. Такие результаты не заявляются.
+- Reliability bins сохранены в `metrics.json`. OOD/unbound baseline:
+  порог на validation при false-positive 0.05; на test WDBC детектор
+  confidence пометил 6 из 57 (FPR 0.105), детектор расстояния в
+  признаках — 4 из 57 (0.070). На сдвиге +3 SD: confidence 0/57,
+  расстояние 57/57; на перестановке столбцов: 16/57 и 0/57. Эти
+  unbound-наборы — документированная синтетическая порча строк, а не
+  данные из другого домена.
 - В этом снимке нет реализации attention и нет crate `jeumpa-aceh`.
   Обратные утверждения в ранних версиях документации исправлены здесь.
 
@@ -111,7 +117,7 @@ Predictor оценивает исход, calibration проверяет надё
 |---|---|---|
 | 0 · Foundation | tensor, ops, Linear/MLP, XOR | **пройдена** |
 | 1 · Probability baseline | binary/multiclass, logistic baseline, small MLP, Brier/NLL | **пройдена (синтетика + реальные данные WDBC)** |
-| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | частично: calibration, conformal, abstain измерены; OOD впереди |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **пройдена с оговоркой**: измерено всё; OOD только на построенных unbound-наборах |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | план |
 | 4 · Hierarchical/NCM | только при доказанной пользе на benchmark | опциональное исследование |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | план |

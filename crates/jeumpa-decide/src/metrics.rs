@@ -22,6 +22,10 @@ pub enum MetricError {
     InvalidClipping,
     /// A requested bin count of zero is meaningless.
     NoBins,
+    /// A rate must be finite and inside `[0, 1]`.
+    InvalidRate,
+    /// A score used for thresholding was not finite.
+    NonFiniteScore,
 }
 
 impl fmt::Display for MetricError {
@@ -37,6 +41,8 @@ impl fmt::Display for MetricError {
             Self::NoClasses => write!(f, "at least one class is required"),
             Self::InvalidClipping => write!(f, "clipping epsilon must be in (0, 0.5)"),
             Self::NoBins => write!(f, "bin count must be positive"),
+            Self::InvalidRate => write!(f, "rate must be finite and in [0, 1]"),
+            Self::NonFiniteScore => write!(f, "score must be finite"),
         }
     }
 }

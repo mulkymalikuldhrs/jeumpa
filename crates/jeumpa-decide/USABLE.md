@@ -1,10 +1,11 @@
 # USABLE — jeumpa-decide
 
-Status: Gate 1 lulus pada tugas sintetis dan pada data nyata WDBC
-(2026-12-03). Bukti: `runs/001-probability-baseline/metrics.json` dan
+Status: Gate 1 lulus pada tugas sintetis dan pada data nyata WDBC, dan
+Gate 2 lulus dengan batas yang dinyatakan (2026-12-03). Bukti:
+`runs/001-probability-baseline/metrics.json` dan
 `runs/002-wdbc-baseline/metrics.json`.
-Gate 2 **belum** lulus: OOD/unbound belum ada, reliability bins belum
-disimpan, dan prediction set kosong belum masuk policy abstain.
+Yang belum: OOD pada data OOD nyata, dan prediction set kosong belum
+masuk policy abstain.
 
 ## Bisa
 
@@ -28,6 +29,11 @@ disimpan, dan prediction set kosong belum masuk policy abstain.
   prediction set, serta laporan empirical coverage dan rata-rata ukuran
   set.
 - Evaluasi abstain: abstention rate, selective risk, answered accuracy.
+- Reliability bins tersimpan: index, batas, count, mean confidence, dan
+  accuracy per bin untuk kondisi sebelum dan sesudah kalibrasi.
+- `ood`: ambang pada target false-positive rate, skor `1 - max_prob` dan
+  RMS fitur terstandardisasi, serta `DetectionReport` berisi TP/FN/FP/TN
+  dengan false-positive, false-negative, dan detection rate.
 
 ## Angka yang benar-benar terukur — tugas sintetis, satu seed
 
@@ -63,9 +69,26 @@ pada 57 sampel test. Uji sensitivitas pada probabilitas mentah memberi
 angka identik, jadi set kosong bukan akibat temperature scaling. Abstain
 ambang 0,60 menjawab semua 57 sampel (selective risk 0,0175).
 
+## Angka OOD yang terukur (WDBC, split test 57 sampel)
+
+Ambang ditetapkan pada validation dengan target false-positive 0,05
+(5 dari 85 sampel ter-flag untuk kedua detektor).
+
+| Set | Detektor `1 - max_prob` | Detektor RMS fitur |
+|---|---:|---:|
+| test (in-distribution) | 6/57 ter-flag = FPR 0,105 | 4/57 ter-flag = FPR 0,070 |
+| `shift_plus_3sd` (57 sampel) | deteksi 0/57, FN 57 | deteksi 57/57, FN 0 |
+| `permuted_columns` (57 sampel) | deteksi 16/57, FN 41 | deteksi 0/57, FN 57 |
+
+Dua set unbound itu adalah korupsi sintetis dari baris test yang
+didokumentasikan, bukan data dari domain lain. Hasil ini menunjukkan
+kedua detektor saling melengkapi, dan bahwa confidence tinggi bukan bukti
+input masih dalam distribusi.
+
 ## Belum bisa
 
-- OOD/unbound detector dan false-positive/false-negative-nya.
+- OOD pada data OOD nyata; yang ada baru set unbound sintetis.
+- Reliability diagram sebagai gambar (bin dan count sudah tersimpan).
 - Decision head dan output sesuai `schemas/decision.schema.json`.
 - Serving/CLI, replay lintas runtime, dan pengukuran latency/RAM.
 - Klaim conformal pada data non-exchangeable (time-series).

@@ -120,13 +120,56 @@ Kesimpulan yang boleh diambil:
    di antaranya punya set konformal kosong. Ini celah Gate 2 yang
    terukur, bukan sesuatu yang bisa disembunyikan.
 
+## Gate 2 — reliability bins dan OOD/unbound
+
+Reliability bins kini tersimpan di `metrics.json` (15 bin equal-width,
+sebelum dan sesudah kalibrasi): index, batas bawah/atas, count, mean
+confidence, dan accuracy per bin. Pada test WDBC hampir semua sampel
+masuk bin keyakinan tertinggi, jadi ECE 0,0184 ditopang oleh sedikit bin
+berisi; itu keterbatasan resolusi bin, bukan kelebihan.
+
+OOD/unbound diukur dengan dua detektor sederhana. Ambang ditetapkan pada
+split validation, target false-positive 0,05 (5 dari 85 sampel ter-flag
+untuk kedua detektor), lalu diukur pada test dan pada dua set unbound
+yang dibangun dari baris test yang sama.
+
+| Set | `1 - max_prob` | RMS fitur terstandardisasi |
+|---|---:|---:|
+| test (in-distribution, 57) | 6 ter-flag → FPR 0,105 | 4 ter-flag → FPR 0,070 |
+| `shift_plus_3sd` (57) | deteksi 0/57, FN 57 | deteksi 57/57, FN 0 |
+| `permuted_columns` (57) | deteksi 16/57, FN 41 | deteksi 0/57, FN 57 |
+
+- `shift_plus_3sd`: setiap fitur terstandardisasi digeser +3 simpangan
+  baku, jauh di luar rentang training.
+- `permuted_columns`: tiap fitur diacak independen antar baris test,
+  sehingga distribusi marginal tetap tetapi struktur gabungannya hilang.
+
+Temuan yang penting: **model yang sangat yakin bukan detektor OOD.** Pada
+geseran +3 SD, detektor confidence mendeteksi 0 dari 57 — logistik
+mengekstrapolasi dan tetap memberi probabilitas tinggi. Detektor jarak
+fitur menangkap semuanya. Sebaliknya pada kolom yang diacak, marginal
+identik sehingga detektor jarak buta (0/57), sementara confidence
+menangkap 16/57. Keduanya saling melengkapi dan tidak ada yang cukup
+sendiri.
+
+False-positive pada test (0,105 dan 0,070) melebihi target 0,05. Dengan
+57 sampel, satu sampel bernilai 0,0175, jadi ini dalam rentang noise;
+tetap dilaporkan sebagai melebihi anggaran, bukan dibulatkan ke bawah.
+
+Batas: kedua set unbound adalah korupsi sintetis yang didokumentasikan,
+bukan data dari domain lain. Ini bukti bahwa pengukuran dan ambangnya
+bekerja, bukan bukti kemampuan OOD di lapangan.
+
 ## Lulus gate?
 
 - [x] Gate 1 pada dataset nyata: label, lisensi, revision, hash, split,
       seed, config hash, dan metrik tercatat; test tidak dipakai untuk
       tuning.
-- [ ] Gate 2: reliability bins belum disimpan, OOD/unbound belum ada,
-      dan set conformal kosong belum masuk policy abstain.
+- [x] Gate 2 dengan batas: reliability bins tersimpan, OOD/unbound
+      diukur (FP pada test, FN pada dua set unbound), asumsi dan limit
+      dinyatakan.
+- [ ] Dua hal yang belum: OOD pada data OOD nyata, dan 6 set conformal
+      kosong yang belum masuk policy abstain.
 
 ## Yang belum diukur
 

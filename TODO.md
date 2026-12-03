@@ -54,7 +54,10 @@ WDBC hanya 57 sampel.
 ## Fase 2 · Calibration, uncertainty, conformal — SEBAGIAN
 - [x] Implementasikan temperature scaling pada calibration split yang terpisah.
 - [x] Hitung ECE dengan definisi/binning yang terdokumentasi.
-- [ ] Simpan reliability diagram dan per-bin counts. (Bin dihitung di API, belum disimpan ke `metrics.json`.)
+- [x] Simpan reliability bins (index, batas, count, mean confidence, accuracy)
+  ke `metrics.json`. Tersedia di `runs/001-probability-baseline` dan
+  `runs/002-wdbc-baseline` untuk kondisi sebelum dan sesudah kalibrasi.
+  Diagram sebagai gambar belum dibuat.
 - [x] Implementasikan split-conformal pada conformal-calibration split.
 - [x] Tetapkan nominal coverage sebelum final test (0,90).
 - [x] Ukur empirical coverage dan average prediction-set size pada test
@@ -63,9 +66,18 @@ WDBC hanya 57 sampel.
   57 set kosong sementara policy hanya melihat `max_prob`, sehingga
   semua sampel tetap dijawab.
 - [x] Implementasikan abstain berdasarkan policy yang tervalidasi (ambang 0,60).
-- [ ] Implementasikan OOD/unbound detector dan ukur false-positive/false-negative.
+- [x] Implementasikan OOD/unbound baseline (`jeumpa-decide::ood`): skor
+  `1 - max_prob` dan RMS fitur terstandardisasi, ambang dari split
+  validation pada target false-positive 0,05.
+- [x] Ukur false-positive pada test dan false-negative pada dua set
+  unbound tercatat. Bukti: `runs/002-wdbc-baseline/metrics.json` bagian
+  `ood`.
+- [ ] Ulangi pengukuran OOD pada data OOD nyata; set saat ini adalah
+  korupsi sintetis dari baris test, bukan domain lain.
 - [x] Catat Brier/NLL/ECE sebelum dan sesudah calibration.
-- [ ] Tulis `USABLE.md` dan lulus Gate 2.
+- [x] Tulis `USABLE.md` dan lulus Gate 2 dengan batas yang dinyatakan:
+  OOD diukur pada set unbound sintetis, dan set conformal kosong belum
+  terhubung ke policy abstain.
 
 ## Fase 3 · Rust inference dan ONNX
 - [ ] Tetapkan kontrak artefak model dan metadata.

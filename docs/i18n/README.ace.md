@@ -70,8 +70,14 @@ kon syarat keu mesin probabilitas.
   T = 0,399 geupeutajam probabilitas: NLL turun u 0,0291, ECE 0,0393 →
   0,0184, tapi conformal geupeuwoe 6 set kosong dari 57 sampel test.
   Rincian: `runs/002-wdbc-baseline/REPORT.md`.
-- Goh ka na: deteksi OOD/unbound, decision head ngon output JSON Schema,
-  parity ONNX/Rust, latency, ngon peak RAM. Hana klaim keu nyan.
+- Goh ka na: decision head ngon output JSON Schema, parity ONNX/Rust,
+  latency, ngon peak RAM. Hana klaim keu nyan.
+- Reliability bins ka geusimpan lam `metrics.json`. Baseline OOD/unbound
+  geupasang ambang false-positive 0,05 bak validation: bak test WDBC
+  detektor confidence geutanda 6 dari 57 (FPR 0,105), detektor jarak fitur
+  4 dari 57 (0,070). Bak set geser +3 SD, confidence 0/57 dan jarak fitur
+  57/57; bak kolom nyang geuacak, confidence 16/57 dan jarak fitur 0/57.
+  Set unbound nyan mantong karueng sintetis, kon data domain laen.
 - Snapshot nyoe hana memuat implementasi attention dan hana crate
   `jeumpa-aceh`. Dokumentasi yamun nyang peugah seubalek nyan ka
   geupeubeutoi disino.
@@ -110,7 +116,7 @@ geutuléh, hasil geupeugah keu po proyek, ngon bukti lam commit.
 |---|---|---|
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
 | 1 · Probability baseline | distribusi binary/multiclass, logistic, MLP ubeut, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
-| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | sebagian: calibration, conformal, abstain ka geuukô; OOD goh |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus ngon batas**: mandum ka geuukô; OOD mantong bak set unbound sintetis |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | rencana |
 | 4 · Hierarchical/NCM | hanya meunyoe benchmark geubuktikan manfaat | riset opsional |
 | 5 · Domain extension | time-series/pasar, backtest, anti-leakage, risk gate | rencana |

@@ -31,17 +31,28 @@ Bukti: `runs/001-probability-baseline/metrics.json` dan `REPORT.md`
 Satu seed per tugas. Tidak ada klaim di luar kedua dataset itu; test
 WDBC hanya 57 sampel dan datasetnya benchmark diagnostik publik.
 
-## Gate 2 · Calibration dan uncertainty
-- [ ] ECE < 0.15 pada evaluasi yang ditetapkan; jumlah bin, strategi binning,
-  dan jumlah sampel dilaporkan.
-- [ ] Brier dan NLL sebelum/sesudah calibration dilaporkan.
-- [ ] Reliability diagram dan per-bin counts tersedia.
-- [ ] Conformal nominal coverage ditetapkan sebelum test.
-- [ ] Empirical coverage dan average prediction-set size dilaporkan.
-- [ ] Asumsi exchangeability dan keterbatasan distribution shift dinyatakan.
-- [ ] Abstention rate dan selective risk dilaporkan; tidak dipaksa ke
+## Gate 2 · Calibration dan uncertainty — PASSED dengan batas
+- [x] ECE < 0.15 pada evaluasi yang ditetapkan; jumlah bin, strategi binning,
+  dan jumlah sampel dilaporkan. Hasil: 0,0184 (WDBC) dan 0,1009 (sintetis),
+  15 bin equal-width, 57 dan 120 sampel test.
+- [x] Brier dan NLL sebelum/sesudah calibration dilaporkan.
+- [x] Per-bin counts dan statistik bin tersimpan di `metrics.json`
+  (reliability diagram sebagai gambar belum dibuat).
+- [x] Conformal nominal coverage ditetapkan sebelum test (0,90).
+- [x] Empirical coverage dan average prediction-set size dilaporkan,
+  termasuk jumlah set kosong.
+- [x] Asumsi exchangeability dan keterbatasan distribution shift dinyatakan.
+- [x] Abstention rate dan selective risk dilaporkan; tidak dipaksa ke
   rentang 5–40%.
-- [ ] OOD/unbound false-positive dan false-negative dilaporkan.
+- [x] OOD/unbound false-positive dan false-negative dilaporkan untuk dua
+  detektor dan dua set unbound. **Batas:** set unbound adalah korupsi
+  sintetis dari baris test, bukan data dari domain lain, jadi ini bukti
+  bahwa pengukuran berjalan, bukan bukti kemampuan OOD di lapangan.
+
+Bukti: `runs/002-wdbc-baseline/metrics.json` bagian `reliability` dan
+`ood`, serta `runs/001-probability-baseline/metrics.json` bagian
+`reliability`. Dua hal yang belum ditutup: data OOD nyata, dan
+prediction set kosong yang belum masuk policy abstain.
 
 ## Gate 3 · Rust inference
 - [ ] ONNX model berhasil dimuat di Rust.

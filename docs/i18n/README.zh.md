@@ -61,8 +61,13 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
   0.0484 对 0.0930，仍选中 logistic。Temperature T = 0.399 使 NLL 降到
   0.0291、ECE 从 0.0393 降到 0.0184，但 conformal 在 57 个 test 样本中
   产生 6 个空集。详见 `runs/002-wdbc-baseline/REPORT.md`。
-- 尚未建立：OOD/unbound 检测、decision head 与 JSON Schema 输出、
-  ONNX/Rust parity、latency 和 peak RAM。这些都不作声明。
+- 尚未建立：decision head 与 JSON Schema 输出、ONNX/Rust parity、
+  latency 和 peak RAM。这些都不作声明。
+- Reliability bins 已存入 `metrics.json`。OOD/unbound 基线在 validation
+  上把 false-positive 定在 0.05：WDBC test 上 confidence 检测器标记
+  6/57（FPR 0.105），特征距离检测器 4/57（0.070）。对 +3 SD 平移集，
+  confidence 检测 0/57、特征距离 57/57；对列置换集，两者分别为
+  16/57 和 0/57。这些 unbound 集仍是构造的合成损坏，不是其他领域的数据。
 - 本快照不包含 attention 实现，也没有 `jeumpa-aceh` crate。早期
   文档中的相反说法已在此更正。
 
@@ -99,7 +104,7 @@ confidence 分数。
 |---|---|---|
 | 0 · Foundation | tensor、ops、Linear/MLP、XOR | **通过** |
 | 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **通过（合成任务 + WDBC 真实数据）** |
-| 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | 部分：calibration、conformal、abstain 已实测；OOD 待做 |
+| 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **带限制通过**：全部已实测；OOD 仅限构造的 unbound 集 |
 | 3 · Rust inference | ONNX 导出/加载、parity、replay、latency/RAM | 计划 |
 | 4 · Hierarchical models | NCM/residual VQ、early exit，仅在 benchmark 证明后 | 可选研究 |
 | 5 · Domain extension | time-series/market 分布、backtest、anti-leakage、risk gate | 计划 |

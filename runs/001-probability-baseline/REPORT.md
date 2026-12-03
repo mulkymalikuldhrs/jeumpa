@@ -60,8 +60,9 @@ Parameter: prior 3, logistic 15, MLP 131. Semua jauh di bawah plafon 40M.
 
 - Varians antar-seed dan interval kepercayaan.
 - OOD/unbound.
-- Reliability diagram sebagai artefak (bin sudah dihitung di API, belum
-  disimpan ke `metrics.json`).
+- Reliability diagram sebagai gambar. Bin dan statistiknya sudah
+  tersimpan di `metrics.json` bagian `reliability` (15 bin, sebelum dan
+  sesudah kalibrasi).
 - Latency dan peak RAM.
 - Kinerja pada dataset nyata.
 
@@ -74,6 +75,6 @@ Parameter: prior 3, logistic 15, MLP 131. Semua jauh di bawah plafon 40M.
 
 ## Langkah berikutnya
 
-Simpan reliability bins dan tambahkan OOD/unbound baseline, lalu ulangi
-dengan dataset nyata yang punya definisi label dan lisensi jelas. Gate 2
-baru bisa diklaim setelah itu.
+Reliability bins sudah tersimpan. OOD/unbound baseline dan pengukuran
+pada dataset nyata ada di run 002 (`runs/002-wdbc-baseline/`), bersama
+catatan bahwa set unbound-nya masih sintetis.

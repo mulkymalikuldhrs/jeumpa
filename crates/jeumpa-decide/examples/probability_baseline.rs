@@ -14,7 +14,7 @@ use jeumpa_decide::abstain;
 use jeumpa_decide::calibration::{expected_calibration_error, fit_temperature};
 use jeumpa_decide::conformal::{ConformalCalibrator, ConformalReport};
 use jeumpa_decide::{
-    accuracy, brier_multiclass, confusion_matrix, nll, Distribution, MetricError,
+    accuracy, brier_multiclass, confusion_matrix, nll, Distribution, EceReport, MetricError,
     SoftmaxRegression, SplitManifest, SplitRole,
 };
 use std::fs;
@@ -79,6 +79,20 @@ fn suite_json(suite: &Suite) -> String {
         suite.nll,
         rows.join(", ")
     )
+}
+
+fn bins_json(report: &EceReport) -> String {
+    let bins: Vec<String> = report
+        .bins
+        .iter()
+        .map(|bin| {
+            format!(
+                "{{\"index\": {}, \"lower\": {:.6}, \"upper\": {:.6}, \"count\": {}, \"mean_confidence\": {:.6}, \"accuracy\": {:.6}}}",
+                bin.index, bin.lower, bin.upper, bin.count, bin.mean_confidence, bin.accuracy
+            )
+        })
+        .collect();
+    format!("[{}]", bins.join(", "))
 }
 
 fn generate() -> Vec<Sample> {
@@ -270,6 +284,7 @@ fn main() {
             "  }},\n",
             "  \"model_selection\": {{\"split\": \"validation\", \"criterion\": \"lowest nll\", \"selected\": \"{}\"}},\n",
             "  \"calibration\": {{\"model\": \"{}\", \"method\": \"temperature_scaling\", \"fit_split\": \"probability_calibration\", \"temperature\": {:.6}, \"clip_epsilon\": {:.1e}, \"bins\": {}, \"binning\": \"equal-width over [0,1], confidence = max probability\", \"test_before\": {{ \"ece\": {:.6}, \"metrics\": {} }}, \"test_after\": {{ \"ece\": {:.6}, \"metrics\": {} }} }},\n",
+            "  \"reliability\": {{\"split\": \"test\", \"bins\": {}, \"binning\": \"equal-width over [0,1], confidence = max probability\", \"before\": {}, \"after\": {}}},\n",
             "  \"conformal\": {{\"method\": \"split-conformal, score = 1 - p(true)\", \"fit_split\": \"conformal_calibration\", \"nominal_coverage\": {:.2}, \"empirical_coverage\": {:.6}, \"average_set_size\": {:.6}, \"samples\": {}, \"assumption\": \"exchangeability of calibration and test samples\"}},\n",
             "  \"abstain\": {{\"policy\": \"answer when max_prob >= threshold\", \"threshold\": {:.2}, \"abstention_rate\": {:.6}, \"selective_risk\": {:.6}, \"answered_accuracy\": {:.6}, \"answered\": {}, \"samples\": {}}},\n",
             "  \"limits\": [\n",
@@ -304,6 +319,9 @@ fn main() {
         suite_json(&before_suite),
         after_ece.ece,
         suite_json(&after_suite),
+        BINS,
+        bins_json(&before_ece),
+        bins_json(&after_ece),
         NOMINAL_COVERAGE,
         conformal_report.coverage,
         conformal_report.average_set_size,

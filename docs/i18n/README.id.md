@@ -75,8 +75,16 @@ menurunkan NLL ke 0,0291 serta ECE dari 0,0393 ke 0,0184, tetapi
 conformal menghasilkan 6 set kosong dari 57 sampel test. Rincian:
 `runs/002-wdbc-baseline/REPORT.md`.
 
-OOD/unbound, decision head, parity ONNX/Rust, latency, dan peak RAM
-belum memiliki hasil yang boleh diklaim. Snapshot ini juga tidak memuat
+Reliability bins kini tersimpan di `metrics.json`. Baseline OOD/unbound
+memakai ambang pada target false-positive 0,05: pada test WDBC detektor
+confidence menandai 6 dari 57 sampel (FPR 0,105) dan detektor jarak fitur
+4 dari 57 (0,070). Pada set geser +3 SD, confidence mendeteksi 0/57
+sedangkan jarak fitur 57/57; pada kolom yang diacak, confidence 16/57 dan
+jarak fitur 0/57. Set unbound itu masih korupsi sintetis, bukan domain
+lain.
+
+Decision head, parity ONNX/Rust, latency, dan peak RAM belum memiliki
+hasil yang boleh diklaim. Snapshot ini juga tidak memuat
 implementasi attention maupun crate `jeumpa-aceh`; dokumentasi lama
 menyebutnya ada, dan itu keliru.
 
@@ -109,7 +117,7 @@ tindakan lanjutan.
 |---|---|---|
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
 | 1 · Probability baseline | distribusi binary/multiclass, logistic regression, MLP kecil, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
-| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | sebagian: kalibrasi, conformal, abstain terukur; OOD belum |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus dengan batas**: semua terukur; OOD baru pada set unbound sintetis |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | rencana |
 | 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | rencana |

@@ -99,8 +99,12 @@ artefak dan konfigurasi yang sama.
 
 ## Batas parameter
 
-Batas 40M menghitung semua parameter neural yang aktif bersama pada
-satu konfigurasi inference: encoder + predictor + learned heads.
+Batas 40M menghitung seluruh parameter neural yang dimuat dalam satu
+konfigurasi inference: encoder + predictor + learned heads. Hitung semua
+parameter yang resident/loaded dalam konfigurasi tersebut, termasuk modul
+bertahap atau conditional yang tidak dieksekusi pada jalur request tertentu.
+Early-exit, routing, atau conditional execution tidak boleh dipakai untuk
+menghitung hanya subset parameter yang kebetulan aktif pada satu request.
 Jangan menghitung tiap komponen sendiri-sendiri. Kuantisasi mengubah
 representasi bobot, bukan jumlah parameternya.
 

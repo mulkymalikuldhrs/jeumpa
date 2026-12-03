@@ -1,64 +1,85 @@
 # AGENTS.md — aturan proyek Jeumpa
 
-Dokumen ini mengikat semua yang bekerja di repo ini: manusia, asisten AI,
-dan proses otomatis. Kalau kamu agen yang baru masuk, baca sampai habis
-sebelum menyentuh berkas apa pun.
-
-Alasan dokumen ini ada bukan birokrasi. Jeumpa dulu tumbuh liar tanpa
-ditanam; sekarang ia sulit ditemukan. Yang tidak dicatat akan hilang.
-
----
+Dokumen ini mengikat manusia, agen AI, dan proses otomatis. Baca sebelum
+mengubah berkas. Piagam menang atas preferensi implementasi; perubahan
+piagam harus dicatat melalui ADR.
 
 ## 1. Piagam
 
-Delapan baris. Setiap baris punya padanan teknis, dan setiap padanan
-punya cara mengujinya.
-
-1. **Keputusan sebelum penjelasan.** — Jalur tanpa LLM < 500 ms.
-2. **Berlapis, dan berhenti saat cukup.** — Jumlah langkah dilaporkan.
-3. **Model kecil, sistem besar. Batas 40M.** — Dijaga tes, bukan niat.
-4. **Bisa diputar ulang persis, atau tidak dihitung.** — Replay identik.
-5. **Setiap tahap berguna — tulis untuk apa.** — `USABLE.md` wajib.
-6. **Tanpa server, tanpa akun, tanpa jaringan.** — Uji offline penuh.
-7. **Tanpa angka, tanpa klaim.** — Angka wajib punya bukti di `runs/`.
-8. **Terbuka, tercatat, bisa diukir ulang.** — Apache-2.0, satu ADR per
-   keputusan besar.
-
-Kalau sebuah keputusan bertabrakan dengan piagam, piagam yang menang.
-Kalau piagam terasa salah, ubah piagamnya lewat ADR — jangan diam-diam
-dilanggar.
-
----
+1. **Probabilitas sebelum kompleksitas.** Baseline harus diukur sebelum model besar atau generatif.
+2. **Keputusan sebelum penjelasan.** Jalur utama terstruktur, tanpa LLM, target < 500 ms.
+3. **Berlapis dan berhenti saat cukup.** Jumlah langkah dan alasan abstain dilaporkan.
+4. **Model kecil, sistem besar.** Batas gabungan model inti ≤ 40M parameter.
+5. **Replay atau tidak dihitung.** Input, model, dan konfigurasi yang sama harus menghasilkan output yang sama sesuai kontrak determinisme.
+6. **Setiap tahap harus berguna.** `USABLE.md` menjelaskan kemampuan dan batas tiap gate.
+7. **Offline-first.** Tidak ada jaringan di `jeumpa-core`; jalur keputusan v1 tidak memerlukan server, akun, atau LLM.
+8. **Tanpa angka tanpa bukti.** Semua klaim metrik harus punya bukti di `runs/`.
+9. **Terbuka dan tercatat.** Apache-2.0; keputusan arsitektur besar memakai ADR.
 
 ## 2. Batas keras
 
-Angka-angka ini bukan saran. Melewatinya berarti desainnya yang salah.
-
 | Batas | Nilai |
-|---|---|
-| Model inti | ≤ 40 juta parameter |
-| Jalur cepat tanpa LLM | < 500 ms pada CPU 8GB |
-| Kalibrasi (ECE) | < 0,15 pada set validasi |
-| RAM puncak | < 1,5 GB |
-| Dependensi jaringan di `jeumpa-core` | **nol** |
-| `unsafe` | tidak dipakai di versi pertama |
+|---|---:|
+| Total parameter neural yang dimuat untuk satu konfigurasi inference | ≤ 40,000,000 |
+| Jalur inference cepat | target < 500 ms pada CPU 8 GB |
+| Calibration ECE | target < 0.15 pada evaluasi yang ditetapkan |
+| Peak RAM | target < 1.5 GB |
+| Dependensi jaringan di `jeumpa-core` | nol |
+| `unsafe` | dilarang pada v1 |
 
----
+Batas parameter menghitung gabungan encoder, predictor, dan learned head
+yang aktif bersama. Kuantisasi tidak mengurangi jumlah parameter.
+Empat puluh juta adalah plafon, bukan sasaran ukuran model.
 
-## 3. Pembagian bahasa
+Angka latency, RAM, dan ECE di atas adalah target sampai dibuktikan di
+`runs/`. Jangan tulis sebagai hasil terukur sebelum ada bukti.
 
-- **Rust** — inti, inference, serving, agen, semua yang dikirim ke pengguna.
-- **Python** — hanya di `train/`, hanya untuk training dan evaluasi.
-- **Kontrak antara keduanya: ONNX.** Latih di Python, ekspor, jalankan di Rust.
+## 3. Arah model
 
-Kalau kamu tergoda menaruh logika produk di Python karena "lebih cepat
-ditulis", berhenti. Itu melanggar ADR-0002.
+Jeumpa adalah mesin prediksi probabilistik dan keputusan, bukan chatbot.
+Prioritas v1:
+- keluaran distribusi probabilitas yang maknanya jelas;
+- Brier Score, NLL, ECE, reliability, dan baseline comparison;
+- uncertainty, conformal prediction, abstain, dan OOD/unbound;
+- inference offline yang dapat direplay.
 
----
+LLM, generasi teks, OCR, dan vision bukan dependensi jalur keputusan v1.
+NCM, Transformer, dan Kronos adalah kandidat pengembangan, bukan
+prasyarat. Pertahankan hanya jika hasil held-out menunjukkan manfaat
+yang terukur.
 
-## 4. Aturan kerja
+## 4. Pembagian bahasa
 
-**Sebelum commit:**
+- **Rust:** core, inference, serving, dan kode yang dikirim ke pengguna.
+- **Python:** hanya di `train/`, untuk training, data preparation,
+  calibration fitting, dan evaluasi.
+- **ONNX:** kontrak ekspor dari training Python ke inference Rust.
+
+Jangan memindahkan logika produk ke Python di luar `train/`. Ikuti
+ADR-0002.
+
+## 5. Aturan data dan evaluasi
+
+Pisahkan secara eksplisit:
+1. train — pembaruan bobot;
+2. validation/model-selection — pemilihan arsitektur dan hyperparameter;
+3. probability-calibration — fitting temperature atau kalibrator;
+4. conformal-calibration — fitting skor/kuantil conformal setelah model
+   dan kalibrator dibekukan;
+5. final test — evaluasi akhir, tidak dipakai untuk fitting atau tuning.
+
+Untuk time-series gunakan split kronologis dan fitur pada waktu t hanya
+boleh memakai informasi yang tersedia sampai t. Jangan mengacak baris
+time-series. Catat dataset revision, SHA256, license, label definition,
+horizon, timestamp, dan transformasi.
+
+Conformal coverage hanya boleh diklaim dengan menyebut asumsi metode.
+Jaminan standar split-conformal bergantung pada exchangeability; jangan
+mengklaim jaminan distribusi bebas untuk time-series non-stasioner.
+
+## 6. Aturan kerja dan dependensi
+
+Sebelum commit:
 
 ```bash
 cargo fmt --check
@@ -66,119 +87,47 @@ cargo clippy --all-targets -- -D warnings
 cargo test --all
 ```
 
-Ketiganya wajib hijau. `./scripts/verify.sh` menjalankan semuanya.
+Ketiganya wajib hijau. Jalankan `./scripts/verify.sh` bila tersedia.
 
-**Yang tidak boleh:**
+- Dependensi baru memerlukan alasan dan lisensi yang tercatat dalam ADR.
+- Jangan menulis angka performa tanpa artefak di `runs/<session>/`.
+- Jangan menyimpan data mentah, model besar, atau kredensial di Git.
+- Jangan menambah jaringan ke `jeumpa-core`.
+- Jangan memakai paket berlisensi nonkomersial yang tidak kompatibel.
+- Hasil negatif yang terukur tetap kontribusi.
 
-- Menambah dependensi tanpa satu paragraf alasan di ADR.
-- Menulis angka performa di dokumentasi tanpa bukti di `runs/`.
-- Menyentuh data uang nyata. Menambah eksekusi otomatis.
-- Menyimpan model besar, data mentah, atau kredensial di repo.
-- Membuat `jeumpa-core` butuh jaringan, dalam bentuk apa pun.
-- Memakai paket berlisensi nonkomersial (misalnya `vegaml-learn`).
+## 7. Graphify
 
-**Yang selalu boleh:**
+Ikuti instruksi Graphify yang sudah berlaku di repository. Baca graph
+sebelum perubahan kode, perbarui graph setelah perubahan kode, dan jangan
+mengedit output Graphify secara manual. Untuk perubahan dokumentasi saja,
+jangan mengklaim graph kode berubah.
 
-- Bilang "tidak tahu". Itu keluaran yang sah, bukan kegagalan.
-- Menolak tugas yang melanggar piagam, dan menjelaskan alasannya.
-- Menulis laporan bahwa sesuatu **tidak** bekerja. Itu kontribusi.
+## 8. Gate
 
----
-
-## 4b. Graphify (wajib)
-
-Setiap agen yang bekerja di repo ini **wajib** memakai graphify untuk
-memahami kode sebelum menyentuh berkas, dan **wajib** memperbarui graph
-setelah perubahan.
-
-- **Sebelum bekerja:** baca `graphify-out/GRAPH_REPORT.md` (dan query
-  `graphify-out/graph.json` bila perlu) untuk memahami struktur dan
-  ketergantungan. Jangan tebak dari nama berkas.
-- **Setelah perubahan:** jalankan ulang ekstraksi dan clustering:
-  ```bash
-  graphify extract . --code-only
-  graphify cluster-only . --no-label
-  ```
-  (untuk perubahan dokumen/gambar, jalankan tanpa `--code-only` agar
-  pass semantik ikut.)
-- **Sebelum commit:** pastikan `graphify-out/GRAPH_REPORT.md` mencerminkan
-  perubahan terbaru. Jangan commit perubahan kode tanpa memperbarui graph.
-- **Jangan** mengedit berkas di `graphify-out/` secara manual; semuanya
-  keluaran alat.
-
-## 5. Kredensial
-
-Kredensial hanya hidup di Secrets: Kaggle Secrets, atau Secrets aplikasi.
-Tidak di kode, notebook, commit, log, atau chat.
-
-Kalau seseorang menempelkan token atau API key ke dalam percakapan:
-jangan pakai, jangan ulangi, jangan tulis ke berkas. Minta mereka
-memindahkannya ke Secrets.
-
-Kalau kamu menemukan kredensial di repo, itu insiden: laporkan, jangan
-perbaiki diam-diam.
-
----
-
-## 6. Gate
-
-Satu fase, satu gate. Gate lulus hanya kalau **kelimanya** ada:
-
+Gate hanya lulus bila seluruh syarat berikut ada:
 1. Tes hijau.
-2. Angka tercatat di `runs/<sesi>/metrics.json`.
-3. `USABLE.md` ditulis: bisa dipakai untuk apa, belum bisa untuk apa,
-   jangan dipakai untuk apa.
-4. Dijelaskan ke pemilik, dengan bahasa yang bisa diulang.
-5. Pesan commit memuat angka.
+2. Metrik tersimpan di `runs/<session>/metrics.json`.
+3. `USABLE.md` menyebut apa yang bisa, belum bisa, dan tidak boleh dilakukan.
+4. Hasil dijelaskan kepada pemilik.
+5. Commit menyertakan metrik atau referensi artefak yang benar.
 
-Kurang satu, gate belum lulus — walaupun kodenya jalan. Kode yang jalan
-tapi tidak bisa dijelaskan akan jadi hutang yang dibayar nanti.
+## 9. Etika dan batas operasi
 
-Hasil negatif yang **terukur** tetap lulus gate. Yang tidak lulus adalah
-hasil yang tidak diukur sama sekali.
+- Tidak ada live-money execution atau transaksi otomatis.
+- Prediksi bukan perintah transaksi.
+- Bobot inti tidak berubah diam-diam saat inference/produksi.
+- Training dan promotion berlangsung offline, dievaluasi, diberi versi,
+  dan dapat di-rollback.
+- Perubahan agen berjalan dalam sandbox dan menghasilkan diff untuk
+  review manusia.
+- Curigai data leakage sebelum mempercayai hasil backtest.
 
----
+## 10. Yang bukan target v1
 
-## 7. Cara menulis
+AGI, LLM miliaran parameter, chatbot generatif sebagai inti, trading
+frekuensi tinggi, eksekusi uang nyata otomatis, OCR/vision, aplikasi
+mobile native, dan dukungan ratusan bahasa penuh.
 
-- Kode dan komentar: Inggris singkat.
-- Dokumentasi: Indonesia sederhana.
-- Penjelasan teknis: analogi dulu, rumus kemudian.
-- Pesan commit: `tipe(lingkup): kalimat`, misalnya
-  `feat(core): matmul dan tes numerik`.
-- Satu fase satu branch, satu gate satu tag.
-
----
-
-## 8. Yang tidak akan dibangun
-
-Daftar ini sama pentingnya dengan daftar yang dibangun.
-
-AGI · LLM miliaran parameter dari nol · trading frekuensi tinggi ·
-eksekusi uang nyata otomatis · aplikasi mobile native · OCR dan vision
-di versi pertama · dukungan penuh ratusan bahasa.
-
-Kalau sebuah ide baru terasa mendesak, tulis di `TODO.md` bagian
-"nanti", bukan di kode.
-
----
-
-## 9. Etika
-
-- Uang nyata tidak dieksekusi otomatis. Selalu ada manusia yang menekan
-  tombol, sampai minimal tiga bulan paper trading lolos.
-- Model tidak mengubah bobot utamanya di produksi. Hanya lapisan
-  keputusan, hanya setelah menang di evaluasi, dengan rollback siap.
-- Kode yang ditulis otonom berjalan di sandbox; hasilnya berupa diff
-  yang direview manusia.
-- Kalau backtest terlihat bagus, curigai kebocoran data dulu. Jangan
-  bersyukur.
-
----
-
-## 10. Kalau ragu
-
-Berhenti. Tulis pertanyaannya di `runs/` sebagai catatan terbuka. Jangan
-menebak pada hal yang menyangkut uang, kredensial, atau angka performa.
-
-Bertanya lebih murah daripada membangun di atas asumsi yang salah.
+Jika ragu pada data, uang, kredensial, atau klaim metrik: berhenti dan
+catat pertanyaan di `runs/`.

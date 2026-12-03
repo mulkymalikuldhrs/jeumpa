@@ -1,105 +1,48 @@
-<p align="center">
-  <img src="../../assets/banner.svg" alt="Jeumpa — predictive · concept · decision" width="100%">
-</p>
+# Jeumpa — Probability-first
 
-<h1 align="center">Jeumpa</h1>
+Jeumpa は、小規模な確率予測・構造化意思決定エンジンです。構造化入力から、確率分布、不確実性、prediction set、機械可読な判断を返します。**チャットボットではありません。** LLM は v1 の意思決定経路に必要ありません。
 
-<p align="center"><b>小さな判断エンジン。CPU だけで動く。オフライン。サーバーもアカウントも不要。</b></p>
+## 方針
 
-<p align="center">
-  <a href="../../README.md">English</a> ·
-  <a href="README.id.md">Indonesia</a> ·
-  <a href="README.ace.md">Aceh</a> ·
-  <a href="README.zh.md">中文</a> ·
-  <a href="README.ru.md">Русский</a> ·
-  <a href="README.ja.md">日本語</a>
-</p>
+**Probability-first。総パラメータ上限は 4,000 万。**
 
----
+4,000 万は、1 つの推論構成で同時にロードされる encoder・predictor・learned head の合計上限です。目標サイズではありません。小さなモデルから始め、評価結果に基づいて複雑さを追加します。
 
-## これは何か
+1. 数値基盤と透明な確率 baseline
+2. Brier Score、NLL、calibration、uncertainty、conformal、abstain
+3. Rust inference と Python → ONNX → Rust parity
+4. 効果が実証された場合のみ NCM/hierarchical predictor
+5. time-series/market domain extension
+6. serving と sandboxed tools
 
-Jeumpa は状態（テキスト、市場の数値、画像）を受け取り、他のコードがそのまま使える形で返します。選択・スコア・確率、そして信頼度です。チャットボットではありません。文章は書きません。
+既存の attention 実装と Aceh 言語モジュールは保持しますが、確率 baseline の合格を意味しません。
 
-モデルが見ていない入力には **「わかりません」** と答えます。それは失敗ではなく、正しい出力です。
+## 制約と状態
 
-## 厳しい上限
+| 制約 | 値 | 状態 |
+|---|---:|---|
+| 合計 neural parameters | ≤40M | ハード上限 |
+| CPU 8GB inference | <500 ms | 未測定の目標 |
+| ECE | <0.15 | 未測定の目標 |
+| Peak RAM | <1.5 GB | 未測定の目標 |
+| `jeumpa-core` network | 0 | 設計ルール |
 
-| 上限 | 値 | 状態 |
+Phase 0（数値基盤）は合格済みです。XOR の証拠は
+`runs/000-baseline/metrics.json` にあります。Brier、NLL、ECE、
+conformal coverage、latency、RAM はまだ実測結果がありません。
+
+## Roadmap
+
+| Phase | 内容 | 状態 |
 |---|---|---|
-| コアモデル | 4000 万パラメータ以下 | フェーズ 1 以降テストで担保 |
-| LLM なしの高速経路 | 8 GB CPU で 500 ms 未満 | 目標 |
-| キャリブレーション | ECE < 0.15 | 目標 |
-| ピークメモリ | 1.5 GB 未満 | 目標 |
-| `jeumpa-core` 内のネットワーク | ゼロ | 担保済み |
-| `unsafe` | v1 では使わない | 担保済み |
+| 0 · Foundation | tensor、ops、MLP、XOR | **合格** |
+| 1 · Probability baseline | binary/multiclass、logistic regression、small MLP、Brier/NLL | 計画 |
+| 2 · Calibration | ECE、reliability、conformal、abstain、OOD | 計画 |
+| 3 · Rust inference | ONNX、parity、replay、latency/RAM | 計画 |
+| 4 · NCM | hierarchical predictor、任意の研究 | オプション |
+| 5 · Time-series/market | 分布予測、backtest、anti-leakage | 計画 |
+| 6 · Serving | structured API、CLI | 計画 |
+| 7 · Agent | sandbox、diff review、audit log | 保留 |
 
-## 状態
-
-フェーズ 0（基盤）はゲートを通過しました。それ以降はすべて計画です。
-
-実測値、`runs/000-baseline/metrics.json` より：XOR タスク、2000 エポック、学習率 0.5、シード 42、17 パラメータ、最終ロス `4.83e-13`、最大絶対誤差 `8.34e-7`。
-
-未計測：レイテンシ、メモリ、ECE、言語モデルの結果。`runs/` にない数値を引用しないこと。
-
-## クイックスタート
-
-```bash
-cargo test                                      # テンソルと演算の数値テスト
-cargo run -p jeumpa-core --example xor_baseline  # 指標を JSON で出力
-./scripts/verify.sh                             # fmt + clippy + test
-```
-
-Rust stable が必要です。ネットワークには一切触れません。
-
-## ロードマップ
-
-1 フェーズにつき 1 ゲート。ゲート通過の条件は 5 つすべて：テストが緑、`runs/<セッション>/metrics.json` に数値、`USABLE.md` の執筆、所有者への説明、コミットメッセージへの数値記載。
-
-| フェーズ | 内容 | ゲート |
-|---|---|---|
-| 0 · 基盤 | テンソル、演算、Linear/MLP、XOR、runner の骨組み | **通過** |
-| 1 · Transformer | attention、multi-head、RoPE、文字レベル言語モデル、`replay.rs` | 未着手 |
-| 2 · 量子化 | Q4_0 逆量子化、三値カーネル、3 形式の比較 | 未着手 |
-| 3 · 判断エンジン | choice · score · noul ヘッド、温度スケーリング、conformal、棄権、文字系ルータ、ONNX ローダ | 未着手 |
-| 4 · NCM | 残差 VQ トークナイザ、ブロック対角生成器、12 ステップサンプラ、Rust 推論 | 未着手 |
-| 5 · 階層 | 中間層のコードを読むヘッド、conformal による早期終了 | 未着手 |
-| 6 · 市場 | Kronos-small の移植、バックテスタ、リーク防止テスト、リスクゲート | 未着手 |
-| 7 · 配信 | OpenAI 互換の axum API、ONNX 書き出し、WASM | 未着手 |
-| 8 · エージェント | サンドボックス内のツールループ、diff レビュー、監査ログ | 未着手 |
-
-項目ごとの詳細：[`TODO.md`](../../TODO.md)。ゲート基準：[`docs/criteria.md`](../criteria.md)。
-
-## リポジトリ構成
-
-```
-crates/jeumpa-core/      テンソル · 演算 · 量子化 · 決定性
-crates/jeumpa-decide/    判断ヘッド · キャリブレーション · conformal · ルータ
-crates/jeumpa-ncm/       トークナイザ + 生成器（推論）
-crates/jeumpa-market/    Kronos · バックテスタ · リスクゲート
-crates/jeumpa-serve/     OpenAI 互換 API · CLI · WASM
-train/                   Python はここだけ（ADR-0002）
-docs/                    アーキテクチャ · 設計 · 基準 · ADR · i18n
-configs/ schemas/        モデルとデータの設定 · JSON スキーマ
-runs/                    実験ごとに 1 ディレクトリ、数値のみ
-assets/ scripts/         図版 · bench.sh · verify.sh · sync-remotes.sh
-```
-
-## ルール
-
-- コアは Rust。Python は `train/` のみ。両者の契約は ONNX。
-- `runs/` に証拠がない数値は書かない。
-- コア経路にネットワーク・サーバー・アカウントを持ち込まない。
-- 実際のお金を扱わない。自動執行をしない。
-
-すべてのルール：[`AGENTS.md`](../../AGENTS.md)。貢献の流れ：[`CONTRIBUTING.md`](../../CONTRIBUTING.md)。
-
-## ライセンスとクレジット
-
-Apache-2.0 — [`LICENSE`](../../LICENSE) を参照。
-
-作者 **Mulky Malikul Dhaher**。Bungong Jeumpa、アチェの象徴の花。
-
----
-
-*このファイルは [`README.md`](../../README.md) に対応します。食い違う場合は英語版が正です。*
+詳細は [英語版 README](../../README.md)、[`TODO.md`](../../TODO.md)、
+[`docs/criteria.md`](../criteria.md) を参照してください。

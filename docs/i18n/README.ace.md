@@ -1,105 +1,59 @@
-<p align="center">
-  <img src="../../assets/banner.svg" alt="Jeumpa — predictive · concept · decision" width="100%">
-</p>
+# Jeumpa — Probability-first
 
-<h1 align="center">Jeumpa</h1>
+Jeumpa nyo mesin prediksi probabilitas ngon keputusan nyang terstruktur.
+Jeumpa geuteurimong input nyang teuratur, geupeuwoe distribusi
+probabilitas, ukuran ketidakpastian, prediction set, ngon keputusan
+nyang jeuet geubaca lé kode.
 
-<p align="center"><b>Mesin keputusan ubeut. Jalan bak CPU. Offline. Hana server, hana akun.</b></p>
+Jeumpa **kon chatbot**. LLM kon inti produk dan kon syarat keu jalur
+keputusan versi pertama.
 
-<p align="center">
-  <a href="../../README.md">English</a> ·
-  <a href="README.id.md">Indonesia</a> ·
-  <a href="README.ace.md">Aceh</a> ·
-  <a href="README.zh.md">中文</a> ·
-  <a href="README.ru.md">Русский</a> ·
-  <a href="README.ja.md">日本語</a>
-</p>
+## Arah utama
 
----
+**Probability-first. Batas maksimal 40 juta parameter.**
 
-## Peue nyoe
+40 juta nyan batas gabungan parameter neural nyang aktif meusajan
+dalam saboh konfigurasi inference, kon target ukuran model. Model
+pertama harus ubeut dan sederhana, asal hasil jih jeuet geuukur.
 
-Jeumpa teurimong saboh keadaan — teks, angka pasar, gambar — lalu geupeuwoe sesuatu nyang jeuet geungui lansông lé kode laén: pilihan, skor, atawa probabilitas, ngon tingkat keyakinan. Nyoe kon chatbot. Hana geutuléh paragraf.
+Urutan pembangunan:
+1. Fondasi numerik dan baseline predictor.
+2. Brier Score, NLL, calibration, uncertainty, conformal, abstain.
+3. Inference Rust dan kontrak ONNX.
+4. NCM/hierarchical hanya meunyoe hasil uji held-out leubeh get.
+5. Ekstensi time-series/pasar.
+6. Serving dan agent tools setelah core stabil.
 
-Meunyo input di luwa peungetahuan model, Jeumpa geujawoeb **"hana lôn teupeue"**. Nyan jawoeb nyang sah, kon kegagalan.
+Implementasi attention dan modul Bahasa Aceh nyang ka na tetap
+geupeugah. Nyan kon berarti probability baseline ka lulus.
 
-## Batas keras
+## Batas
 
 | Batas | Nilai | Keadaan |
+|---|---:|---|
+| Parameter neural gabungan | ≤40M | batas keras |
+| Inference CPU 8 GB | <500 ms | target, goh geuukô |
+| ECE | <0,15 | target, goh geuukô |
+| RAM puncak | <1,5 GB | target, goh geuukô |
+| Jaringan bak `jeumpa-core` | hana | aturan |
+
+Fase 0 fondasi numerik ka lulus. Bukti XOR na bak
+`runs/000-baseline/metrics.json`. Brier, NLL, ECE, conformal coverage,
+latency, ngon RAM goh na hasil nyang jeuet geuklaim.
+
+## Roadmap
+
+| Fase | Isi | Keadaan |
 |---|---|---|
-| Model inti | ≤ 40 juta parameter | geujaga lé tes sejak Fase 1 |
-| Jalur ceupat tanpa LLM | < 500 ms bak CPU 8 GB | target |
-| Kalibrasi | ECE < 0,15 | target |
-| RAM puncak | < 1,5 GB | target |
-| Jaringan bak `jeumpa-core` | hana | geujaga |
-| `unsafe` | hana bak v1 | geujaga |
+| 0 · Fondasi | tensor, ops, MLP, XOR | **lulus** |
+| 1 · Probability baseline | distribusi, logistic regression, MLP kecil, Brier/NLL | rencana |
+| 2 · Calibration | ECE, reliability, conformal, abstain, OOD | rencana |
+| 3 · Rust inference | ONNX, parity, replay, latency/RAM | rencana |
+| 4 · NCM | hierarchical predictor, riset opsional | opsional |
+| 5 · Time-series/pasar | distribusi, backtest, anti-leakage | rencana |
+| 6 · Serving | API terstruktur dan CLI | rencana |
+| 7 · Agent | sandbox dan audit log | teuhah |
 
-## Keadaan
-
-Fase 0 (fondasi) ka lulus gate. Ók nyang laén masih rencana.
-
-Ka geuukô, dari `runs/000-baseline/metrics.json`: tugaih XOR, 2000 epoch, laju belajar 0,5, seed 42, 17 parameter, loss akhé `4,83e-13`, galat absolut paléng rayeuk `8,34e-7`.
-
-Hana lom geuukô: latensi, RAM, ECE, hasil model basa. Bek neucitat angka nyang hana bak `runs/`.
-
-## Puphôn
-
-```bash
-cargo test                                      # tes numerik tensor ngon operasi
-cargo run -p jeumpa-core --example xor_baseline  # geucetak metrik dalam JSON
-./scripts/verify.sh                             # fmt + clippy + test
-```
-
-Perlu Rust stable. Hana nyang meusambông u jaringan.
-
-## Peta jalan
-
-Saboh fase, saboh gate. Gate lulus meunyo limong nyoe na: tes ijo, angka bak `runs/<sesi>/metrics.json`, `USABLE.md` ka geutuléh, hasil geupeugah u po proyek, dan angka geupeutamah bak pesan commit.
-
-| Fase | Isi | Gate |
-|---|---|---|
-| 0 · Fondasi | tensor, ops, Linear/MLP, XOR, kerangka runner | **lulus** |
-| 1 · Transformer | attention, multi-head, RoPE, model basa aksara, `replay.rs` | teuhah |
-| 2 · Kuantisasi | dequantisasi Q4_0, kernel ternary, banding lhéë format | teuhah |
-| 3 · Mesin keputusan | head choice · score · noul, kalibrasi suhu, conformal, abstain, router aksara, pemuat ONNX | teuhah |
-| 4 · NCM | tokenizer residual VQ, generator block-diagonal, sampler 12 langkah, inference Rust | teuhah |
-| 5 · Hierarkis | head mubaca kode lapisan tengah, berhenti awai lé conformal | teuhah |
-| 6 · Pasar | port Kronos-small, backtester, tes anti-kebocoran, risk gate | teuhah |
-| 7 · Serve | API axum kompatibel OpenAI, ekspor ONNX, WASM | teuhah |
-| 8 · Agen | loop perkakas bak sandbox, diff review, audit log | teuhah |
-
-Rincian: [`TODO.md`](../../TODO.md). Syarat gate: [`docs/criteria.md`](../criteria.md).
-
-## Struktur repo
-
-```
-crates/jeumpa-core/      tensor · operasi · kuantisasi · determinisme
-crates/jeumpa-decide/    head keputusan · kalibrasi · conformal · router
-crates/jeumpa-ncm/       tokenizer + generator (inference)
-crates/jeumpa-market/    Kronos · backtester · risk gate
-crates/jeumpa-serve/     API kompatibel OpenAI · CLI · WASM
-train/                   Python HANYA di sinoe (ADR-0002)
-docs/                    arsitektur · design · criteria · ADR · i18n
-configs/ schemas/        konfigurasi model ngon dataset · skema JSON
-runs/                    saboh direktori saboh percobaan, isi jih angka
-assets/ scripts/         ilustrasi · bench.sh · verify.sh · sync-remotes.sh
-```
-
-## Aturan
-
-- Rust keu inti. Python hanya bak `train/`. Kontrak geudua nyan: ONNX.
-- Hana angka tanpa bukti bak `runs/`.
-- Hana jaringan, hana server, hana akun bak jalur inti.
-- Hana pèng haba, hana eksekusi otomatis.
-
-Aturan peunoh: [`AGENTS.md`](../../AGENTS.md). Alur kontribusi: [`CONTRIBUTING.md`](../../CONTRIBUTING.md).
-
-## Lisensi ngon kredit
-
-Apache-2.0 — kalon [`LICENSE`](../../LICENSE).
-
-Geupeugot lé **Mulky Malikul Dhaher**. Bungong Jeumpa, bunga identitas Aceh.
-
----
-
-*Terjemahan nyoe geucok dari [`README.md`](../../README.md). Meunyo na bida, versi Inggris nyang geungui. Na salah narit? Peugah, lôn peuréksa.*
+Dokumen utama: [README](../../README.md). Daftar tugas:
+[`TODO.md`](../../TODO.md). Syarat gate:
+[`docs/criteria.md`](../criteria.md).

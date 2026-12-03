@@ -1,74 +1,101 @@
-# API
+# API — structured probabilistic inference
 
-Dua muka, satu mesin.
+Kontrak ini mendeskripsikan target API. Endpoint belum dianggap
+terimplementasi sampai Gate serving lulus.
 
-## Jalur utama — `/v1/decide`
+## Jalur utama — `POST /v1/decide`
 
-Ini jalur yang sesungguhnya, dan ia tidak pernah memanggil LLM.
+Tidak memanggil LLM dan tidak membuka koneksi keluar. Input harus
+terstruktur dan memiliki definisi target/pertanyaan yang jelas.
+
+Contoh request:
 
 ```json
-POST /v1/decide
 {
-  "state": { "text": "..." },
-  "questions": {
-    "arah": {
-      "type": "choice",
-      "instructions": "Arah posisi?",
-      "criteria": { "long": "...", "short": "...", "wait": "..." }
-    },
-    "kekuatan": {
-      "type": "score",
-      "instructions": "Seberapa kuat?",
-      "criteria": ["lemah", "cukup", "kuat", "sangat kuat"]
-    },
-    "breakout": {
-      "type": "noul",
-      "instructions": "Apakah ini breakout?"
-    }
+  "state": {
+    "features": [0.12, 0.31, 0.08],
+    "domain": "example"
+  },
+  "question": {
+    "id": "outcome",
+    "type": "choice",
+    "classes": ["A", "B", "C"]
+  },
+  "policy": {
+    "nominal_coverage": 0.9,
+    "allow_abstain": true
   }
 }
 ```
 
-Jawabannya:
+Contoh response (angka hanya ilustrasi, bukan benchmark Jeumpa):
 
 ```json
 {
-  "answers": {
-    "arah":     { "choice": "wait", "confidence": 0.60,
-                  "probs": {"long":0.12,"short":0.28,"wait":0.60} },
-    "kekuatan": { "score": 1.4, "confidence": 0.55 },
-    "breakout": { "noul": 0.31 }
+  "prediction": {
+    "type": "multiclass",
+    "classes": ["A", "B", "C"],
+    "probabilities": [0.12, 0.73, 0.15],
+    "selected": "B"
   },
-  "conformal": { "set": ["wait"], "coverage": 0.90 },
-  "abstain": false,
-  "unbound": false,
-  "levels_used": 6,
-  "ms": 214,
-  "model": "jeumpa-ncm-40m@sha256:...",
-  "why": "Tidak ada konfirmasi entry yang cukup."
+  "uncertainty": {
+    "calibrated": true,
+    "calibration_method": "temperature_scaling",
+    "prediction_set": ["B"],
+    "nominal_coverage": 0.9,
+    "unbound": false,
+    "abstain": false
+  },
+  "decision": {
+    "choice": "B",
+    "reason_code": "policy_satisfied"
+  },
+  "metadata": {
+    "model": "jeumpa-prob-baseline@sha256:...",
+    "config_hash": "sha256:...",
+    "schema_version": "1",
+    "levels_used": 1,
+    "ms": 12
+  }
 }
 ```
 
-`why` selalu satu baris. Penjelasan panjang ada di `/v1/explain`, dan itu
-memanggil LLM — sengaja dipisah dari jalur keputusan.
+ECE, Brier, NLL, empirical coverage, dan reliability diagram adalah
+metrik evaluasi dataset/run; jangan menyajikannya seolah-olah dapat
+dihitung dari satu request.
 
-## Jalur kompatibel — `/v1/chat/completions`
+## Tipe prediksi
 
-Supaya alat yang sudah ada bisa memakai Jeumpa tanpa diubah. Permintaan
-diterjemahkan ke `/v1/decide` bila isinya pertanyaan terstruktur; kalau
-tidak, ditolak dengan 422 dan pesan yang jelas.
+- `binary`: probabilitas dua kelas dengan urutan kelas eksplisit.
+- `multiclass`: distribusi atas kelas yang saling eksklusif.
+- `regression_distribution`: parameter distribusi atau quantiles dengan
+  unit dan horizon yang jelas.
+- `time_series_distribution`: distribusi/quantiles per horizon.
 
-## Lain-lain
+Untuk klasifikasi, probabilitas harus finite, non-negative, dan jumlahnya
+1 dalam toleransi numerik.
 
-| Endpoint | Guna |
-|---|---|
-| `GET /v1/models` | daftar model beserta hash |
-| `GET /health` | siap, versi, pemakaian RAM |
-| `POST /v1/forecast` | Kronos: OHLCV menjadi distribusi |
-| `POST /v1/explain` | satu-satunya endpoint yang memanggil LLM |
+## Abstain
+
+Abstain dapat dipicu oleh prediction set yang terlalu lebar, OOD/unbound,
+input tidak valid, atau policy yang menolak risiko. Response tetap
+mengembalikan probabilitas bila valid, tetapi `decision.choice` dapat
+bernilai null dan `abstain=true`.
+
+## Endpoint lanjutan
+
+| Endpoint | Tujuan | Status |
+|---|---|---|
+| `GET /v1/models` | daftar model dan hash | rencana |
+| `GET /health` | readiness dan pemakaian resource | rencana |
+| `POST /v1/forecast` | distribusi time-series | rencana |
+| `POST /v1/chat/completions` | adapter terbatas untuk request terstruktur saja | opsional |
+| `POST /v1/explain` | penjelasan bahasa natural melalui sistem terpisah | bukan jalur inti/v1 |
 
 ## Aturan
 
-- Keluaran selalu JSON yang tervalidasi skema. Tidak ada teks bebas.
-- Setiap jawaban memuat `model` dan `ms`.
-- `/v1/decide` tidak boleh membuka koneksi jaringan keluar.
+- JSON tervalidasi dengan `schemas/decision.schema.json`.
+- Setiap output menyertakan model/config/schema version dan latency.
+- Tidak ada LLM pada jalur decide.
+- Tidak ada network egress dari jalur core.
+- Jangan menganggap probabilitas sebagai jaminan hasil individual.

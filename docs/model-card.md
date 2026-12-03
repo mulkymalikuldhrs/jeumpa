@@ -1,32 +1,65 @@
-# Model Card — <nama model>
+# Model Card — template model probabilistik Jeumpa
+
+Jangan mengisi bagian dengan perkiraan. Gunakan `N/A — belum diukur`
+sampai ada artefak bukti.
 
 ## Identitas
-- Nama, versi, hash
-- Jumlah parameter, ukuran berkas
-- Lisensi
+- Nama dan versi:
+- Model/config hash:
+- Jumlah parameter total (encoder + predictor + learned heads):
+- Ukuran artefak dan format:
+- Lisensi:
+- Tanggal training dan runtime:
 
-## Dilatih dari apa
-- Dataset beserta revisi
-- Jumlah token yang dilihat
-- Perangkat dan durasi
+## Intended use
+- Domain dan populasi:
+- Tugas/target:
+- Label definition:
+- Prediction horizon/unit:
+- Output type: binary / multiclass / regression distribution / time-series distribution:
 
-## Bisa apa
-- Tugas yang terbukti, dengan angkanya
-- Bahasa dan domain yang dicakup
+## Data
+- Dataset, revision, SHA256, lisensi:
+- Train/validation/probability-calibration/conformal-calibration/test split:
+- Jumlah sampel tiap split:
+- Periode dan timezone:
+- Known sampling/selection bias:
 
-## Tidak bisa apa
-- Daftar jujur. Misalnya: pilihan lebih dari 20, teks di luar domain,
-  input sangat panjang
+## Training
+- Architecture:
+- Parameter count:
+- Seed dan hyperparameter:
+- Hardware dan durasi:
+- Preprocessing:
+- Checkpoint/hash:
 
-## Kalibrasi
-- ECE pada set validasi
-- Tingkat abstain
+## Evaluasi
+- Baseline:
+- Accuracy/confusion matrix:
+- Brier Score:
+- NLL:
+- ECE (binning, bins, sample count):
+- Reliability diagram:
+- Coverage nominal dan empirical:
+- Average prediction-set size:
+- Abstention rate dan selective risk:
+- OOD false-positive/false-negative:
+- Latency dan peak RAM pada perangkat acuan:
 
-## Batas keras
-- Panjang konteks
-- Waktu inferensi di perangkat acuan
+## Calibration
+- Method:
+- Calibration split:
+- Before/after metrics:
+- Calibration limitations:
+
+## Bisa dan tidak bisa
+- Kemampuan yang terbukti:
+- Domain/bahasa yang diuji:
+- Kondisi gagal:
+- Out-of-distribution cases:
 
 ## Jangan dipakai untuk
-- Uang nyata tanpa pengawasan
-- Keputusan medis atau hukum
-- Data pribadi tanpa izin
+- Live-money execution atau transaksi otomatis.
+- Keputusan medis/hukum tanpa profesional.
+- Keputusan high-stakes di luar domain evaluasi.
+- Data pribadi tanpa izin dan dasar pemrosesan.

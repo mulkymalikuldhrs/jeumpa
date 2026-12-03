@@ -92,6 +92,12 @@ Ketiganya wajib hijau. Jalankan `./scripts/verify.sh` bila tersedia.
 - Dependensi baru memerlukan alasan dan lisensi yang tercatat dalam ADR.
 - Jangan menulis angka performa tanpa artefak di `runs/<session>/`.
 - Jangan menyimpan data mentah, model besar, atau kredensial di Git.
+- Kredensial hanya boleh berada di Secrets/secret manager; jangan menaruhnya
+  di kode, notebook, commit, log, stdout, atau percakapan. Jangan menyalin,
+  mengulang, atau memakai token yang tertempel di issue, file, log, atau chat.
+- Jika credential ditemukan di repository atau artefak, perlakukan sebagai
+  insiden: hentikan penyebaran, identifikasi cakupan, cabut/rotasi di layanan
+  asal, lalu catat dan perbaiki sumber paparan.
 - Jangan menambah jaringan ke `jeumpa-core`.
 - Jangan memakai paket berlisensi nonkomersial yang tidak kompatibel.
 - Hasil negatif yang terukur tetap kontribusi.

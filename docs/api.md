@@ -77,10 +77,18 @@ Untuk klasifikasi, probabilitas harus finite, non-negative, dan jumlahnya
 
 ## Abstain
 
-Abstain dapat dipicu oleh prediction set yang terlalu lebar, OOD/unbound,
-input tidak valid, atau policy yang menolak risiko. Response tetap
-mengembalikan probabilitas bila valid, tetapi `decision.choice` dapat
-bernilai null dan `abstain=true`.
+Abstain hanya berlaku setelah input lolos validasi dan predictor berhasil
+menghasilkan distribusi yang valid. Untuk prediksi valid yang abstain,
+response tetap membawa distribusi probabilitas, `uncertainty.abstain` wajib
+`true`, dan `decision.choice` wajib `null`; konsumen tidak boleh
+mengeksekusi pilihan dari response tersebut.
+
+Input yang tidak valid adalah validation error, bukan abstention dan bukan
+keputusan probabilistik. Kembalikan HTTP `400` dengan error envelope
+terpisah (misalnya `error.code = "invalid_input"` dan detail field),
+tanpa membuat-buat distribusi atau mengemasnya sebagai response
+`JeumpaProbabilisticDecision`. Error envelope tersebut tidak divalidasi
+menggunakan `schemas/decision.schema.json`.
 
 ## Endpoint lanjutan
 

@@ -1,0 +1,31 @@
+{
+  "session": "002-wdbc-baseline",
+  "date": "2026-12-03",
+  "task": "wdbc-binary-classification",
+  "label_definition": "diagnosis column: M (malignant) -> class 1, B (benign) -> class 0; published clinical label, no relabelling",
+  "config": "task=wdbc-binary seed=1337 splits=0.5/0.15/0.15/0.1/0.1 logistic=lr0.5/epochs600/l2_1e-3 mlp=[30,16,2]/tanh/lr0.05/epochs120/batch32 temp_fit=pcal conformal=0.90 bins=15 standardise=train_split_only",
+  "config_sha256": "cdeb9c53cc3d3bda7cb83fcd0838fc0a4f962fb7c52e34d8ca333de0416c5791",
+  "seed": 1337,
+  "dataset": {"name": "breast-cancer-wisconsin-diagnostic", "source": "UCI ML Repository dataset 17", "url": "https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic", "revision": "wdbc.data as published 1995, archive retrieved 2026-12-03", "archive_sha256": "bc154869ef13f753f9e2b5a17e248cfe1ba4b6721db7c4da9f4880e40b05d3af", "csv": "data/wdbc/wdbc.csv", "csv_sha256": "d2b217a64772ce7bedbcc2cc39bbbc5d3ffe728e637cb25971cd945f208f3d1c", "parsed_sha256": "1ffc63bdd1de445d2223d894f23dd0a924c60f577ec141cec657d007f4661373", "license": "CC BY 4.0", "citation": "Street, Wolberg & Mangasarian, IS&T/SPIE 1993, vol. 1905, pp. 861-870", "samples": 569, "features": 30, "classes": 2, "class_counts": [357, 212], "missing_values": 0, "exact_duplicate_rows": 0},
+  "split_ratios": [0.5, 0.15, 0.15, 0.1, 0.1],
+  "split_method": "deterministic shuffle by seed, then contiguous allocation in SplitRole order",
+  "split_counts": {"train": 285, "validation": 85, "probability_calibration": 85, "conformal_calibration": 57, "test": 57},
+  "preprocessing": "z-score standardisation; mean and standard deviation computed on the train split only, then applied to every split",
+  "models": {
+    "prior": {"params": 2, "test": {"accuracy": 0.596491, "brier": 0.483373, "nll": 0.676520, "confusion_actual_rows": [[34, 0], [23, 0]]}},
+    "logistic_regression": {"params": 62, "validation_nll": 0.053668, "test": {"accuracy": 0.982456, "brier": 0.024335, "nll": 0.048395, "confusion_actual_rows": [[34, 0], [1, 22]]}},
+    "mlp": {"params": 530, "validation_nll": 0.142761, "test": {"accuracy": 0.964912, "brier": 0.061079, "nll": 0.092994, "confusion_actual_rows": [[33, 1], [1, 22]]}}
+  },
+  "model_selection": {"split": "validation", "criterion": "lowest nll", "selected": "logistic_regression"},
+  "calibration": {"model": "logistic_regression", "method": "temperature_scaling", "fit_split": "probability_calibration", "temperature": 0.399358, "clip_epsilon": 1.0e-12, "bins": 15, "binning": "equal-width over [0,1], confidence = max probability", "test_before": { "ece": 0.039320, "metrics": {"accuracy": 0.982456, "brier": 0.024335, "nll": 0.048395, "confusion_actual_rows": [[34, 0], [1, 22]]} }, "test_after": { "ece": 0.018375, "metrics": {"accuracy": 0.982456, "brier": 0.019805, "nll": 0.029052, "confusion_actual_rows": [[34, 0], [1, 22]]} } },
+  "conformal": {"method": "split-conformal, score = 1 - p(true)", "fit_split": "conformal_calibration", "nominal_coverage": 0.90, "empirical_coverage": 0.894737, "average_set_size": 0.894737, "empty_sets": 6, "singleton_sets": 51, "samples": 57, "assumption": "exchangeability of calibration and test samples"},
+  "conformal_uncalibrated": {"note": "same conformal procedure on uncalibrated probabilities; sensitivity check, not a second model", "nominal_coverage": 0.90, "empirical_coverage": 0.894737, "average_set_size": 0.894737, "empty_sets": 6, "singleton_sets": 51, "samples": 57},
+  "abstain": {"policy": "answer when max_prob >= threshold", "threshold": 0.60, "abstention_rate": 0.000000, "selective_risk": 0.017544, "answered_accuracy": 0.982456, "answered": 57, "samples": 57},
+  "limits": [
+    "Public WDBC is small (569 samples) and its test split holds only 57 samples.",
+    "Single seed and single split; no variance across seeds is reported.",
+    "Conformal coverage assumes exchangeability of calibration and test samples.",
+    "The dataset is a published diagnostic benchmark, not a clinical deployment target.",
+    "Latency and peak RAM were not measured in this run."
+  ]
+}

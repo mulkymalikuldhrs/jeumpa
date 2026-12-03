@@ -46,7 +46,7 @@ Attention dan model hierarkis tetap menjadi opsi riset; keduanya bukan prasyarat
 |---|---:|---|
 | Total parameter neural yang aktif bersama | ≤40M | batas desain |
 | Jalur inference cepat | <500 ms pada CPU 8 GB | target, belum diukur |
-| Calibration ECE | <0,15 | terukur 0,101 pada baseline sintetis (test, 15 bin); target data nyata belum |
+| Calibration ECE | <0,15 | terukur 0,101 (sintetis) dan 0,018 (WDBC) pada test, 15 bin |
 | Peak RAM | <1,5 GB | target, belum diukur |
 | Network di `jeumpa-core` | nol | aturan arsitektur |
 | `unsafe` pada v1 | tidak digunakan | aturan proyek |
@@ -66,6 +66,14 @@ regression, bukan MLP.
 Temperature scaling (T = 1,183) menurunkan NLL test 0,7272 → 0,7173 dan
 Brier 0,4362 → 0,4315, tetapi ECE naik 0,0979 → 0,1009. Split-conformal
 pada nominal 0,90 menghasilkan coverage 0,9083 dengan rata-rata set 1,80.
+
+**Fase 1 juga diulang pada data nyata.** WDBC (UCI ID 17, CC BY 4.0, 569
+sampel, 30 fitur) memberi accuracy test 0,982 untuk logistic regression
+dan 0,965 untuk MLP; NLL 0,0484 lawan 0,0930. Model terpilih tetap
+logistic. Temperature T = 0,399 justru mempertajam probabilitas dan
+menurunkan NLL ke 0,0291 serta ECE dari 0,0393 ke 0,0184, tetapi
+conformal menghasilkan 6 set kosong dari 57 sampel test. Rincian:
+`runs/002-wdbc-baseline/REPORT.md`.
 
 OOD/unbound, decision head, parity ONNX/Rust, latency, dan peak RAM
 belum memiliki hasil yang boleh diklaim. Snapshot ini juga tidak memuat
@@ -100,7 +108,7 @@ tindakan lanjutan.
 | Fase | Isi | Status |
 |---|---|---|
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
-| 1 · Probability baseline | distribusi binary/multiclass, logistic regression, MLP kecil, Brier/NLL | **lulus (tugas sintetis)** |
+| 1 · Probability baseline | distribusi binary/multiclass, logistic regression, MLP kecil, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | sebagian: kalibrasi, conformal, abstain terukur; OOD belum |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | rencana |
 | 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional |

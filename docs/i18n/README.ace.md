@@ -38,7 +38,7 @@ kon syarat keu mesin probabilitas.
 |---|---:|---|
 | Parameter neural gabungan saboh konfigurasi | ≤40M | batas keras, geuuji lé tes |
 | Inference CPU 8 GB | <500 ms | target, goh geuukô |
-| Calibration ECE | <0,15 | geuukô 0,101 bak baseline sintetis (test, 15 bin saban lhôk); target data nyata goh |
+| Calibration ECE | <0,15 | geuukô 0,101 (sintetis) ngon 0,018 (WDBC) bak test, 15 bin |
 | RAM puncak | <1,5 GB | target, goh geuukô |
 | Jaringan bak `jeumpa-core` | hana | aturan arsitektur |
 | `unsafe` | hana bak v1 | aturan proyek |
@@ -64,6 +64,12 @@ kon syarat keu mesin probabilitas.
   kon selalu peubagot tiep metrik, ngon 120 sampel test nyan ubeut that.
 - Split-conformal nominal 0,90: coverage 0,908, rata-rata ukuran
   prediction set 1,80 (120 sampel test).
+- **Fase 1 geuulang bak data nyata.** WDBC (UCI ID 17, CC BY 4.0, 569
+  sampel, 30 fitur): accuracy test 0,982 keu logistic dan 0,965 keu MLP,
+  NLL 0,0484 lawan 0,0930; model nyang geupiléh tetap logistic. Temperature
+  T = 0,399 geupeutajam probabilitas: NLL turun u 0,0291, ECE 0,0393 →
+  0,0184, tapi conformal geupeuwoe 6 set kosong dari 57 sampel test.
+  Rincian: `runs/002-wdbc-baseline/REPORT.md`.
 - Goh ka na: deteksi OOD/unbound, decision head ngon output JSON Schema,
   parity ONNX/Rust, latency, ngon peak RAM. Hana klaim keu nyan.
 - Snapshot nyoe hana memuat implementasi attention dan hana crate
@@ -103,7 +109,7 @@ geutuléh, hasil geupeugah keu po proyek, ngon bukti lam commit.
 | Fase | Isi | Keadaan |
 |---|---|---|
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
-| 1 · Probability baseline | distribusi binary/multiclass, logistic, MLP ubeut, Brier/NLL | **lulus (tugas sintetis)** |
+| 1 · Probability baseline | distribusi binary/multiclass, logistic, MLP ubeut, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | sebagian: calibration, conformal, abstain ka geuukô; OOD goh |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | rencana |
 | 4 · Hierarchical/NCM | hanya meunyoe benchmark geubuktikan manfaat | riset opsional |

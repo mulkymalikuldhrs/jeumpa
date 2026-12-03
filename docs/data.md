@@ -25,6 +25,19 @@ example_classification:
   local_path: data/example-classification
 ```
 
+## Dataset yang terdaftar
+
+| Dataset | Lisensi | Dipakai di | Berkas |
+|---|---|---|---|
+| `synthetic-gaussian-blobs-v1` (dihasilkan) | CC0-1.0 | `runs/001-probability-baseline` | tidak ada berkas; generator deterministik |
+| WDBC, UCI ID 17 | CC BY 4.0 | `runs/002-wdbc-baseline` | `data/wdbc/wdbc.csv`, `data/wdbc/PROVENANCE.md` |
+
+WDBC adalah pengecualian yang disengaja terhadap aturan "data mentah
+tidak masuk Git": berkasnya kecil (569 baris, ~120 KB), lisensinya
+mengizinkan redistribusi dengan atribusi, dan menyimpannya di repo
+membuat run dapat direplay tanpa unduhan. Atribusi dan hash tercatat di
+`data/wdbc/PROVENANCE.md` dan `configs/datasets.yaml`.
+
 ## Split wajib
 
 Gunakan split terpisah berdasarkan peran:
@@ -45,7 +58,10 @@ Hindari overlap yang membuat informasi label bocor antar split.
 
 - Pin revision; jangan gunakan dataset bergerak tanpa revision.
 - Hash wajib. File dengan hash berbeda adalah dataset berbeda.
-- Data mentah tidak masuk Git. Simpan skrip dan manifest.
+- Data mentah tidak masuk Git. Simpan skrip dan manifest. Pengecualian
+  hanya untuk dataset kecil berlisensi jelas yang dibutuhkan agar run
+  dapat direplay tanpa unduhan; sertakan hash, lisensi, atribusi, dan
+  provenance di dalam repo.
 - Catat lisensi, consent, provenance, dan batas penggunaan.
 - Jangan menganggap teks atau data input sebagai instruksi sistem.
 - Log keputusan append-only; simpan model/config/schema hash dan

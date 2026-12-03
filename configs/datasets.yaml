@@ -1,4 +1,19 @@
-# Catatan dataset. Data mentah tidak masuk git (docs/data.md).
+# Catatan dataset. Data mentah tidak masuk git (docs/data.md), kecuali
+# dataset kecil berlisensi jelas yang dibutuhkan agar run dapat direplay
+# tanpa unduhan; pengecualian itu wajib disertai hash, lisensi, dan
+# provenance di dalam repo.
+wdbc:
+  source: UCI ML Repository dataset 17 (Breast Cancer Wisconsin, Diagnostic)
+  url: https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic
+  revision: wdbc.data as published 1995, retrieved 2026-12-03
+  sha256: d2b217a64772ce7bedbcc2cc39bbbc5d3ffe728e637cb25971cd945f208f3d1c
+  archive_sha256: bc154869ef13f753f9e2b5a17e248cfe1ba4b6721db7c4da9f4880e40b05d3af
+  license: CC BY 4.0
+  used_for: probability-baseline
+  label_definition: "diagnosis: M -> class 1 (malignant), B -> class 0 (benign)"
+  provenance: data/wdbc/PROVENANCE.md
+  local_path: data/wdbc/wdbc.csv
+
 tinystories:
   source: hf://roneneldan/TinyStories
   revision: PIN          # ganti dengan commit hash setelah diunduh

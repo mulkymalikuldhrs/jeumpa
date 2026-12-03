@@ -31,7 +31,7 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
 |---|---:|---|
 | 同时加载的神经参数总量 | ≤40M | 硬性设计上限，由测试约束 |
 | CPU 8GB inference | <500 ms | 目标，尚未测量 |
-| Calibration ECE | <0.15 | 合成 baseline 实测 0.101（test，15 个等宽 bin）；真实数据目标仍未达成 |
+| Calibration ECE | <0.15 | test 上实测 0.101（合成）和 0.018（WDBC），15 个等宽 bin |
 | Peak RAM | <1.5 GB | 目标，尚未测量 |
 | `jeumpa-core` 网络依赖 | 0 | 架构规则 |
 | `unsafe` | v1 中不使用 | 项目规则 |
@@ -56,6 +56,11 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
   在每个指标上都单调改善，而且 120 个 test 样本很小。
 - Split-conformal 在 nominal 0.90 下实测 coverage 0.908，平均
   prediction set 大小 1.80（120 个 test 样本）。
+- **Fase 1 也在真实数据上重跑。** WDBC（UCI ID 17，CC BY 4.0，569 个
+  样本，30 个特征）test accuracy 为 logistic 0.982、MLP 0.965，NLL
+  0.0484 对 0.0930，仍选中 logistic。Temperature T = 0.399 使 NLL 降到
+  0.0291、ECE 从 0.0393 降到 0.0184，但 conformal 在 57 个 test 样本中
+  产生 6 个空集。详见 `runs/002-wdbc-baseline/REPORT.md`。
 - 尚未建立：OOD/unbound 检测、decision head 与 JSON Schema 输出、
   ONNX/Rust parity、latency 和 peak RAM。这些都不作声明。
 - 本快照不包含 attention 实现，也没有 `jeumpa-aceh` crate。早期
@@ -93,7 +98,7 @@ confidence 分数。
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | 0 · Foundation | tensor、ops、Linear/MLP、XOR | **通过** |
-| 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **通过（合成任务）** |
+| 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **通过（合成任务 + WDBC 真实数据）** |
 | 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | 部分：calibration、conformal、abstain 已实测；OOD 待做 |
 | 3 · Rust inference | ONNX 导出/加载、parity、replay、latency/RAM | 计划 |
 | 4 · Hierarchical models | NCM/residual VQ、early exit，仅在 benchmark 证明后 | 可选研究 |

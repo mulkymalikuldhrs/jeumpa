@@ -32,7 +32,7 @@ attention と hierarchical モデルは研究オプションのままで、確�
 |---|---:|---|
 | 1 構成で同時にロードする neural parameters | ≤40M | テストで強制するハード上限 |
 | CPU 8GB inference | <500 ms | 未測定の目標 |
-| Calibration ECE | <0.15 | 合成 baseline で 0.101 を実測（test、等幅 15 bin）。実データ目標は未達 |
+| Calibration ECE | <0.15 | test で 0.101（合成）と 0.018（WDBC）を実測、等幅 15 bin |
 | Peak RAM | <1.5 GB | 未測定の目標 |
 | `jeumpa-core` network | 0 | 設計ルール |
 | `unsafe` | v1 では使用しない | プロジェクトルール |
@@ -59,6 +59,12 @@ attention と hierarchical モデルは研究オプションのままで、確�
   なく、120 個の test サンプルは小さい標本です。
 - Split-conformal（nominal 0.90）は coverage 0.908、平均 set サイズ
   1.80 を実測（120 test サンプル）。
+- **Phase 1 は実データでも再実行しました。** WDBC（UCI ID 17、CC BY 4.0、
+  569 サンプル、30 特徴）で test accuracy は logistic 0.982、MLP 0.965、
+  NLL は 0.0484 対 0.0930 で、再び logistic が選ばれました。
+  Temperature T = 0.399 は確率を鋭くし、NLL 0.0291、ECE 0.0393 → 0.0184
+  に改善しましたが、conformal は 57 test サンプル中 6 個が空集合でした。
+  詳細は `runs/002-wdbc-baseline/REPORT.md`。
 - 未確立：OOD/unbound 検出、decision head と JSON Schema 出力、
   ONNX/Rust parity、latency、peak RAM。これらは主張しません。
 - このスナップショットに attention 実装はなく、`jeumpa-aceh` crate も
@@ -96,7 +102,7 @@ conformal が宣言した仮定の下で候補集合を作り、decision head �
 | Phase | 内容 | 状態 |
 |---|---|---|
 | 0 · Foundation | tensor、ops、Linear/MLP、XOR | **合格** |
-| 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **合格（合成タスク）** |
+| 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **合格（合成タスク + 実データ WDBC）** |
 | 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | 一部：calibration・conformal・abstain は実測済み、OOD は未着手 |
 | 3 · Rust inference | ONNX、parity、replay、latency/RAM | 計画 |
 | 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究 |

@@ -14,7 +14,7 @@ tetap sah; klaim tanpa angka tidak.
 - [x] `runs/000-baseline/metrics.json` tersedia.
 - [x] `crates/jeumpa-core/USABLE.md` tersedia.
 
-## Gate 1 · Probabilistic baseline — PASSED pada tugas sintetis
+## Gate 1 · Probabilistic baseline — PASSED pada tugas sintetis dan pada data nyata WDBC
 - [x] Prior/majority baseline dan logistic regression baseline tersedia.
 - [x] Small MLP dibandingkan dengan baseline sederhana.
 - [x] Distribusi klasifikasi finite, non-negative, dan jumlah probabilitas = 1
@@ -25,8 +25,11 @@ tetap sah; klaim tanpa angka tidak.
 - [x] Tidak ada final-test tuning.
 - [x] `USABLE.md` dan metrics lengkap.
 
-Bukti: `runs/001-probability-baseline/metrics.json` dan `REPORT.md`.
-Dataset sintetis, satu seed. Tidak ada klaim domain nyata.
+Bukti: `runs/001-probability-baseline/metrics.json` dan `REPORT.md`
+(tugas sintetis), serta `runs/002-wdbc-baseline/metrics.json` dan
+`REPORT.md` (WDBC, UCI ID 17, CC BY 4.0, label dan split tercatat).
+Satu seed per tugas. Tidak ada klaim di luar kedua dataset itu; test
+WDBC hanya 57 sampel dan datasetnya benchmark diagnostik publik.
 
 ## Gate 2 · Calibration dan uncertainty
 - [ ] ECE < 0.15 pada evaluasi yang ditetapkan; jumlah bin, strategi binning,

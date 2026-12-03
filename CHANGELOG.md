@@ -6,6 +6,14 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- Dataset nyata pertama: WDBC (UCI ID 17, CC BY 4.0) di `data/wdbc/`
+  dengan `PROVENANCE.md` (URL, tanggal, hash arsip dan CSV, lisensi,
+atribusi, definisi label) dan entri `configs/datasets.yaml`.
+- `crates/jeumpa-decide/examples/wdbc_baseline.rs`: pipeline Fase 1 pada
+  data nyata dengan split lima arah tercatat, standardisasi dari train
+  saja, dan uji sensitivitas conformal.
+- Bukti `runs/002-wdbc-baseline/metrics.json` dan `REPORT.md`, termasuk
+  perbandingan langsung dengan baseline sintetis.
 - `jeumpa-core`: matriks dense, RNG deterministik, SHA-256 tanpa
   dependensi, layer dense, dan MLP dengan backprop manual serta tes
   gradien.
@@ -34,6 +42,9 @@ setiap perubahan dokumentasi.
   conformal calibration, dan final test.
 - README dan ringkasan bahasa diselaraskan dengan status repository
   yang sebenarnya.
+- Fase 1 kini punya bukti pada dataset nyata, bukan hanya sintetis;
+  logistic regression kembali mengalahkan MLP, dan 6 prediction set
+  kosong pada WDBC dicatat sebagai celah Gate 2.
 - `scripts/sync-remotes.sh` tidak lagi memakai ulang `origin` untuk
   GitLab, tidak pernah memakai `--force`, dan menolak push bila mirror
   memiliki commit yang tidak ada di HEAD; tersedia mode `--check` dan

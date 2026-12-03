@@ -1,8 +1,10 @@
 # USABLE — jeumpa-decide
 
-Status: Gate 1 lulus pada tugas sintetis (2026-12-03).
-Bukti: `runs/001-probability-baseline/metrics.json`.
-Gate 2 **belum** lulus: OOD/unbound belum ada.
+Status: Gate 1 lulus pada tugas sintetis dan pada data nyata WDBC
+(2026-12-03). Bukti: `runs/001-probability-baseline/metrics.json` dan
+`runs/002-wdbc-baseline/metrics.json`.
+Gate 2 **belum** lulus: OOD/unbound belum ada, reliability bins belum
+disimpan, dan prediction set kosong belum masuk policy abstain.
 
 ## Bisa
 
@@ -27,7 +29,7 @@ Gate 2 **belum** lulus: OOD/unbound belum ada.
   set.
 - Evaluasi abstain: abstention rate, selective risk, answered accuracy.
 
-## Angka yang benar-benar terukur (tugas sintetis, satu seed)
+## Angka yang benar-benar terukur — tugas sintetis, satu seed
 
 | Metrik | Prior | Logistic | MLP |
 |---|---:|---:|---:|
@@ -42,17 +44,40 @@ tetapi ECE 0,0979 → 0,1009 (naik). Conformal nominal 0,90 → coverage
 0,9083, rata-rata set 1,80 pada 120 sampel test. Abstain ambang 0,60 →
 abstention 0,3417, selective risk 0,2278 pada 79 sampel yang dijawab.
 
+## Angka yang benar-benar terukur — WDBC (data nyata), satu seed
+
+Dataset UCI ID 17, CC BY 4.0, 569 sampel, 30 fitur; split 285/85/85/57/57.
+
+| Metrik | Prior | Logistic | MLP |
+|---|---:|---:|---:|
+| Accuracy (test) | 0,596 | 0,982 | 0,965 |
+| Brier (test) | 0,4834 | 0,0243 | 0,0611 |
+| NLL (test) | 0,6765 | 0,0484 | 0,0930 |
+| Parameter | 2 | 62 | 530 |
+
+Model terpilih: logistic regression. Temperature `T = 0,399` (di bawah 1:
+probabilitas dipertajam) menurunkan NLL 0,0484 → 0,0291, Brier 0,0243 →
+0,0198, dan ECE 0,0393 → 0,0184. Conformal nominal 0,90 → coverage
+0,8947 dengan rata-rata set 0,895: 51 set tunggal dan **6 set kosong**
+pada 57 sampel test. Uji sensitivitas pada probabilitas mentah memberi
+angka identik, jadi set kosong bukan akibat temperature scaling. Abstain
+ambang 0,60 menjawab semua 57 sampel (selective risk 0,0175).
+
 ## Belum bisa
 
 - OOD/unbound detector dan false-positive/false-negative-nya.
 - Decision head dan output sesuai `schemas/decision.schema.json`.
 - Serving/CLI, replay lintas runtime, dan pengukuran latency/RAM.
 - Klaim conformal pada data non-exchangeable (time-series).
-- Varians antar-seed: run ini hanya satu seed.
+- Varians antar-seed: setiap run hanya satu seed.
+- Menangani prediction set kosong di decision/abstain policy.
+- Perbandingan antar-dataset yang adil: WDBC jauh lebih mudah dan
+test-nya hanya 57 sampel.
 
 ## Jangan dipakai untuk
 
-- Klaim performa pada domain nyata. Dataset-nya sintetis.
+- Klaim performa pada domain nyata: WDBC adalah benchmark diagnostik
+  publik 569 sampel, bukan target deployment.
 - Menyatakan "model 70% yakin" sebagai probabilitas kejadian tanpa
   kalibrasi pada data yang relevan.
 - Menyatakan conformal menjamin setiap prediksi individual.

@@ -37,7 +37,7 @@ Attention и иерархические модели остаются иссле
 |---|---:|---|
 | Общие neural parameters одной конфигурации | ≤40M | жёсткий предел, проверяется тестами |
 | CPU 8GB inference | <500 ms | цель, не измерено |
-| Calibration ECE | <0.15 | измерено 0.101 на синтетическом baseline (test, 15 равных bin); цель на реальных данных открыта |
+| Calibration ECE | <0.15 | измерено 0.101 (синтетика) и 0.018 (WDBC) на test, 15 равных bin |
 | Peak RAM | <1.5 GB | цель, не измерено |
 | Network в `jeumpa-core` | 0 | правило архитектуры |
 | `unsafe` | не используется в v1 | правило проекта |
@@ -64,6 +64,12 @@ Attention и иерархические модели остаются иссле
   выборка.
 - Split-conformal при nominal 0.90: измеренное coverage 0.908, средний
   размер prediction set 1.80 (120 test-примеров).
+- **Фаза 1 повторена на реальных данных.** WDBC (UCI ID 17, CC BY 4.0,
+  569 примеров, 30 признаков): test accuracy 0.982 у logistic и 0.965 у
+  MLP, NLL 0.0484 против 0.0930; снова выбрана logistic regression.
+  Temperature T = 0.399 обостряет вероятности, NLL падает до 0.0291, ECE
+  с 0.0393 до 0.0184, но conformal даёт 6 пустых множеств из 57 test-
+  примеров. Подробности: `runs/002-wdbc-baseline/REPORT.md`.
 - Не установлено: OOD/unbound детекция, decision head и вывод по JSON
   Schema, ONNX/Rust parity, latency и peak RAM. Такие результаты не
   заявляются.
@@ -104,7 +110,7 @@ Predictor оценивает исход, calibration проверяет надё
 | Фаза | Содержание | Статус |
 |---|---|---|
 | 0 · Foundation | tensor, ops, Linear/MLP, XOR | **пройдена** |
-| 1 · Probability baseline | binary/multiclass, logistic baseline, small MLP, Brier/NLL | **пройдена (синтетическая задача)** |
+| 1 · Probability baseline | binary/multiclass, logistic baseline, small MLP, Brier/NLL | **пройдена (синтетика + реальные данные WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | частично: calibration, conformal, abstain измерены; OOD впереди |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | план |
 | 4 · Hierarchical/NCM | только при доказанной пользе на benchmark | опциональное исследование |

@@ -1,9 +1,12 @@
 # Rust
 /target
 
-# Data dan model: tidak pernah masuk git
+# Data dan model: tidak pernah masuk git.
+# Pengecualian: dataset kecil berlisensi jelas yang tercatat di
+# configs/datasets.yaml dengan hash dan provenance (docs/data.md).
 /data/*
 !/data/.gitkeep
+!/data/wdbc/
 *.safetensors
 *.onnx
 *.pt

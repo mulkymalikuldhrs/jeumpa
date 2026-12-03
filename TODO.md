@@ -17,9 +17,10 @@ berkas dan bukti yang benar-benar ada.
 - [x] `crates/jeumpa-core/USABLE.md`.
 - [x] Gate 0 lulus.
 
-Bukti XOR: 17 parameter, 2.000 epoch, loss akhir 4.83e-13, max absolute
-error 8.34e-7. Ini hanya membuktikan baseline XOR, bukan kualitas
-probabilitas atau performa umum.
+Bukti XOR: 17 parameter, 2.000 epoch, loss akhir 0 pada `f32`, max
+absolute error 0, 4/4 benar. Nol itu artefak tugas empat titik karena
+tanh menjenuh, bukan klaim akurasi. Ini hanya membuktikan baseline XOR,
+bukan kualitas probabilitas atau performa umum.
 
 ## Komponen yang disebut dokumentasi lama
 - [ ] Implementasi attention di `jeumpa-core`: **tidak ada** di snapshot
@@ -30,7 +31,7 @@ probabilitas atau performa umum.
   dibuat, jadi isinya tidak diklaim. Rekonsiliasi sebelum sinkronisasi
   (lihat `docs/mirrors.md`).
 
-## Fase 1 · Probabilistic baseline — PASSED (tugas sintetis)
+## Fase 1 · Probabilistic baseline — PASSED (sintetis + data nyata WDBC)
 - [x] Tetapkan satu tugas klasifikasi kecil dengan label dan definisi target yang eksplisit.
 - [x] Buat baseline prior/majority dan logistic regression.
 - [x] Buat small MLP sebagai pembanding, bukan asumsi bahwa MLP pasti lebih baik.
@@ -40,11 +41,15 @@ probabilitas atau performa umum.
 - [x] Simpan seed, config hash, dataset revision, dan SHA256.
 - [x] Catat hasil di `runs/001-probability-baseline/metrics.json`.
 - [x] Tulis `USABLE.md` dan lulus Gate 1.
+- [x] Ulangi pipeline yang sama pada dataset nyata berlisensi jelas
+  (WDBC, UCI ID 17, CC BY 4.0) dengan definisi label dan split tercatat:
+  `runs/002-wdbc-baseline/metrics.json` dan `runs/002-wdbc-baseline/REPORT.md`.
 
-Catatan: tugasnya sintetis (`synthetic-gaussian-blobs-v1`), satu seed.
-Gate 1 lulus untuk tugas itu; tidak ada klaim domain nyata. MLP kalah dari
-logistic regression pada data ini, dan hasilnya dilaporkan sebagai apa
-adanya.
+Catatan: dua tugas, satu seed masing-masing. Tugas sintetis
+(`synthetic-gaussian-blobs-v1`) memverifikasi pipeline; WDBC adalah
+bukti pertama pada data pihak ketiga. Logistic regression mengalahkan
+MLP di keduanya. Tidak ada klaim di luar kedua dataset itu, dan test
+WDBC hanya 57 sampel.
 
 ## Fase 2 · Calibration, uncertainty, conformal — SEBAGIAN
 - [x] Implementasikan temperature scaling pada calibration split yang terpisah.
@@ -52,7 +57,11 @@ adanya.
 - [ ] Simpan reliability diagram dan per-bin counts. (Bin dihitung di API, belum disimpan ke `metrics.json`.)
 - [x] Implementasikan split-conformal pada conformal-calibration split.
 - [x] Tetapkan nominal coverage sebelum final test (0,90).
-- [x] Ukur empirical coverage dan average prediction-set size pada test (0,9083 dan 1,80).
+- [x] Ukur empirical coverage dan average prediction-set size pada test
+  (sintetis: 0,9083 dan 1,80; WDBC: 0,8947 dan 0,895).
+- [ ] Tangani prediction set kosong di policy abstain; pada WDBC 6 dari
+  57 set kosong sementara policy hanya melihat `max_prob`, sehingga
+  semua sampel tetap dijawab.
 - [x] Implementasikan abstain berdasarkan policy yang tervalidasi (ambang 0,60).
 - [ ] Implementasikan OOD/unbound detector dan ukur false-positive/false-negative.
 - [x] Catat Brier/NLL/ECE sebelum dan sesudah calibration.

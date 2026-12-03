@@ -1,0 +1,53 @@
+# Konfigurasi probability baseline Fase 1 pada data nyata (WDBC).
+# Dijalankan oleh crates/jeumpa-decide/examples/wdbc_baseline.rs.
+name: wdbc_binary_baseline
+seed: 1337
+
+data:
+  source: UCI ML Repository dataset 17
+  url: https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic
+  revision: wdbc.data as published 1995, retrieved 2026-12-03
+  sha256: d2b217a64772ce7bedbcc2cc39bbbc5d3ffe728e637cb25971cd945f208f3d1c
+  archive_sha256: bc154869ef13f753f9e2b5a17e248cfe1ba4b6721db7c4da9f4880e40b05d3af
+  license: CC BY 4.0
+  local_path: data/wdbc/wdbc.csv
+  samples: 569
+  features: 30
+  classes: [benign, malignant]
+  class_counts: [357, 212]
+  label_definition: "diagnosis: M -> class 1 (malignant), B -> class 0 (benign)"
+  missing_values: 0
+  exact_duplicate_rows: 0
+
+preprocessing:
+  standardisation: z-score
+  fit_on: train_split_only
+
+split:
+  ratios: [0.50, 0.15, 0.15, 0.10, 0.10]
+  roles: [train, validation, probability_calibration, conformal_calibration, test]
+  counts: [285, 85, 85, 57, 57]
+
+models:
+  prior:
+    params: 2
+  logistic_regression:
+    params: 62
+    learning_rate: 0.5
+    epochs: 600
+    l2: 0.001
+  mlp:
+    widths: [30, 16, 2]
+    activation: tanh
+    epochs: 120
+    batch_size: 32
+    learning_rate: 0.05
+    params: 530
+
+evaluation:
+  metric_binning: equal-width
+  bins: 15
+  clip_epsilon: 1.0e-12
+  nominal_coverage: 0.90
+  abstain_threshold: 0.60
+  reported_in: runs/002-wdbc-baseline/metrics.json

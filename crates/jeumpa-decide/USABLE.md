@@ -4,10 +4,10 @@ Status: Gate 1 lulus pada tugas sintetis dan pada data nyata WDBC, dan
 Gate 2 lulus dengan batas yang dinyatakan (2026-12-03). Bukti:
 `runs/001-probability-baseline/metrics.json` dan
 `runs/002-wdbc-baseline/metrics.json`.
-Yang belum: detektor OOD yang cukup kuat pada pergeseran nyata. Sejak 2026-12-03 model terpilih juga diekspor ke
-ONNX dan parity Python↔Rust diukur (lihat `crates/jeumpa-onnx/USABLE.md`
-dan `runs/003-onnx-parity/parity.json`); angka Gate 1/2 di bawah tidak
-berubah.
+Yang belum: detektor OOD yang cukup kuat pada pergeseran nyata. Sejak 2026-12-04 model terpilih dan MLP
+diekspor ke ONNX dan parity Python↔Rust diukur untuk keduanya (lihat
+`crates/jeumpa-onnx/USABLE.md`, `runs/003-onnx-parity/parity.json`, dan
+`runs/005-wdbc-mlp/parity.json`); angka Gate 1/2 di bawah tidak berubah.
 
 ## Bisa
 

@@ -97,6 +97,16 @@ impl Dense {
         self.in_features * self.out_features + self.out_features
     }
 
+    /// Learned weights, `out_features` rows of `in_features` values.
+    pub fn weights(&self) -> &[f32] {
+        self.weights.data()
+    }
+
+    /// Bias, one value per output feature.
+    pub fn bias(&self) -> &[f32] {
+        &self.bias
+    }
+
     /// Linear forward pass without activation.
     pub fn forward(&mut self, input: &[f32]) -> &[f32] {
         assert_eq!(
@@ -198,6 +208,16 @@ impl Mlp {
     /// Number of learnable parameters in the whole network.
     pub fn params(&self) -> usize {
         self.layers.iter().map(Dense::params).sum()
+    }
+
+    /// Layers in execution order: hidden layers first, logits last.
+    pub fn layers(&self) -> &[Dense] {
+        &self.layers
+    }
+
+    /// Activation applied after every hidden layer.
+    pub fn activation(&self) -> Activation {
+        self.activation
     }
 
     /// Forward pass returning logits.

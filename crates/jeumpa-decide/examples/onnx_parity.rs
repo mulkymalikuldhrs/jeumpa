@@ -4,12 +4,13 @@
 //!
 //! 1. `write-fixture` rebuilds the recorded WDBC split, writes
 //!    `runs/003-onnx-parity/fixture.json` with the held-out rows and labels.
-//! 2. `check` loads the exported `model.onnx`, executes it with
+//! 2. `check linear|mlp` loads the exported `model.onnx`, executes it with
 //!    `jeumpa-onnx`, and compares every probability against the reference
-//!    ONNX Runtime wrote in `python_reference.json`.
+//!    ONNX Runtime wrote for the same fixture.
 //!
-//! Writes `runs/003-onnx-parity/parity.json` and `metrics.json`. The
-//! tolerance is the one ADR-0002 sets for Gate 3: 1e-5.
+//! Both cases share one fixture, so the linear softmax bundle and the MLP
+//! bundle are judged on identical rows. The tolerance is the one ADR-0002
+//! sets for Gate 3: 1e-5.
 
 use jeumpa_core::hash::sha256_hex;
 use jeumpa_decide::{SplitManifest, SplitRole};
@@ -20,14 +21,51 @@ use std::process::ExitCode;
 
 const SEED: u64 = 1337;
 const FEATURES: usize = 30;
+const CLASSES: usize = 2;
 const DATA_PATH: &str = "data/wdbc/wdbc.csv";
 const CSV_SHA256: &str = "d2b217a64772ce7bedbcc2cc39bbbc5d3ffe728e637cb25971cd945f208f3d1c";
-const BUNDLE_JSON: &str = "runs/002-wdbc-baseline/model.json";
-const BUNDLE_ONNX: &str = "runs/002-wdbc-baseline/model.onnx";
 const FIXTURE: &str = "runs/003-onnx-parity/fixture.json";
-const REFERENCE: &str = "runs/003-onnx-parity/python_reference.json";
 const TOLERANCE: f64 = 1e-5;
 const OPSET: i64 = 17;
+const DATE: &str = "2026-12-04";
+
+struct Case {
+    label: &'static str,
+    kind: &'static str,
+    bundle_json: &'static str,
+    bundle_onnx: &'static str,
+    reference: &'static str,
+    parity_path: &'static str,
+    metrics_path: &'static str,
+    session: &'static str,
+}
+
+const LINEAR: Case = Case {
+    label: "softmax_regression",
+    kind: "softmax_regression",
+    bundle_json: "runs/002-wdbc-baseline/model.json",
+    bundle_onnx: "runs/002-wdbc-baseline/model.onnx",
+    reference: "runs/002-wdbc-baseline/python_reference.json",
+    parity_path: "runs/003-onnx-parity/parity.json",
+    metrics_path: "runs/003-onnx-parity/metrics.json",
+    session: "003-onnx-parity",
+};
+
+const MLP: Case = Case {
+    label: "mlp",
+    kind: "mlp",
+    bundle_json: "runs/005-wdbc-mlp/model.json",
+    bundle_onnx: "runs/005-wdbc-mlp/model.onnx",
+    reference: "runs/005-wdbc-mlp/python_reference.json",
+    parity_path: "runs/005-wdbc-mlp/parity.json",
+    metrics_path: "runs/005-wdbc-mlp/metrics.json",
+    session: "005-wdbc-mlp",
+};
+
+struct Layer {
+    inputs: usize,
+    outputs: usize,
+}
 
 struct Sample {
     features: Vec<f32>,
@@ -35,12 +73,19 @@ struct Sample {
 }
 
 fn main() -> ExitCode {
-    let mode = std::env::args().nth(1).unwrap_or_default();
+    let mut args = std::env::args().skip(1);
+    let mode = args.next().unwrap_or_default();
     let result = match mode.as_str() {
         "write-fixture" => write_fixture(),
-        "check" => check(),
+        "check" => {
+            let name = args.next().unwrap_or_else(|| "linear".to_string());
+            match select_case(&name) {
+                Ok(case) => check(case),
+                Err(error) => Err(error),
+            }
+        }
         other => {
-            eprintln!("usage: onnx_parity <write-fixture|check> (got {other:?})");
+            eprintln!("usage: onnx_parity <write-fixture|check <linear|mlp>> (got {other:?})");
             return ExitCode::from(2);
         }
     };
@@ -50,6 +95,16 @@ fn main() -> ExitCode {
             eprintln!("parity: {error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+fn select_case(name: &str) -> Result<&'static Case, String> {
+    match name {
+        "linear" => Ok(&LINEAR),
+        "mlp" => Ok(&MLP),
+        other => Err(format!(
+            "unknown parity case {other:?}; expected \"linear\" or \"mlp\""
+        )),
     }
 }
 
@@ -224,7 +279,137 @@ fn required_array<'a>(json: &'a Json, key: &str) -> Result<&'a [Json], String> {
         .ok_or_else(|| format!("{key:?} must be an array"))
 }
 
-fn check() -> Result<(), String> {
+fn number(json: &Json, key: &str) -> Result<f64, String> {
+    required(json, key)?
+        .as_f64()
+        .ok_or_else(|| format!("{key:?} must be a number"))
+}
+
+/// Reads each layer's weight matrix shape from the bundle and checks that
+/// the chain is consistent with the declared feature and class counts.
+fn layer_shapes(bundle: &Json, kind: &str, classes: usize) -> Result<Vec<Layer>, String> {
+    let weights = required(bundle, "weights")?;
+    let mut layers = Vec::new();
+    if kind == "softmax_regression" {
+        let rows = required_array(weights, "values")?;
+        let inputs = rows
+            .first()
+            .ok_or("weights.values is empty")?
+            .as_array()
+            .ok_or("weights.values row is not an array")?
+            .len();
+        if rows.len() != classes {
+            return Err(format!(
+                "weights has {} rows, expected {classes} classes",
+                rows.len()
+            ));
+        }
+        for (index, row) in rows.iter().enumerate() {
+            let width = row.as_array().ok_or("weights row is not an array")?.len();
+            if width != inputs {
+                return Err(format!("weights row {index} has width {width}"));
+            }
+        }
+        let bias = required_array(weights, "bias")?;
+        if bias.len() != classes {
+            return Err(format!(
+                "bias has {} values, expected {classes}",
+                bias.len()
+            ));
+        }
+        layers.push(Layer {
+            inputs,
+            outputs: classes,
+        });
+        return Ok(layers);
+    }
+
+    let raw_layers = required_array(weights, "layers")?;
+    if raw_layers.is_empty() {
+        return Err("weights.layers is empty".to_string());
+    }
+    for (index, layer) in raw_layers.iter().enumerate() {
+        let rows = required_array(layer, "values")?;
+        let inputs = rows
+            .first()
+            .ok_or_else(|| format!("layer {index} has no weight rows"))?
+            .as_array()
+            .ok_or_else(|| format!("layer {index} weight row is not an array"))?
+            .len();
+        for row in rows {
+            let width = row
+                .as_array()
+                .ok_or_else(|| format!("layer {index} weight row is not an array"))?
+                .len();
+            if width != inputs {
+                return Err(format!(
+                    "layer {index} has rows of differing width ({inputs} vs {width})"
+                ));
+            }
+        }
+        let bias = required_array(layer, "bias")?;
+        if bias.len() != rows.len() {
+            return Err(format!(
+                "layer {index} bias has {} values for {} rows",
+                bias.len(),
+                rows.len()
+            ));
+        }
+        layers.push(Layer {
+            inputs,
+            outputs: rows.len(),
+        });
+    }
+    if layers[0].inputs != FEATURES {
+        return Err(format!(
+            "first layer takes {} features, expected {FEATURES}",
+            layers[0].inputs
+        ));
+    }
+    for index in 0..layers.len() - 1 {
+        if layers[index].outputs != layers[index + 1].inputs {
+            return Err(format!(
+                "layer {index} outputs {} but layer {} takes {}",
+                layers[index].outputs,
+                index + 1,
+                layers[index + 1].inputs
+            ));
+        }
+    }
+    if layers[layers.len() - 1].outputs != classes {
+        return Err(format!(
+            "last layer outputs {} classes, expected {classes}",
+            layers[layers.len() - 1].outputs
+        ));
+    }
+    Ok(layers)
+}
+
+fn expected_ops(bundle: &Json, kind: &str, layers: &[Layer]) -> Result<Vec<String>, String> {
+    let mut ops = Vec::new();
+    for _ in 0..layers.len() - 1 {
+        ops.push("MatMul".to_string());
+        ops.push("Add".to_string());
+        let activation = required_str(required(bundle, "model")?, "hidden_activation")?;
+        ops.push(
+            match activation {
+                "relu" => "Relu",
+                "tanh" => "Tanh",
+                other => return Err(format!("unsupported hidden activation {other:?}")),
+            }
+            .to_string(),
+        );
+    }
+    for op in ["MatMul", "Add", "Div", "Softmax"] {
+        ops.push(op.to_string());
+    }
+    if kind == "softmax_regression" && layers.len() != 1 {
+        return Err("linear bundle must have exactly one layer".to_string());
+    }
+    Ok(ops)
+}
+
+fn check(case: &Case) -> Result<(), String> {
     let fixture_bytes = fs::read(FIXTURE)
         .map_err(|error| format!("read {FIXTURE}: {error} (run write-fixture)"))?;
     let fixture_hash = sha256_hex(&fixture_bytes);
@@ -236,8 +421,12 @@ fn check() -> Result<(), String> {
         return Err("fixture format is not jeumpa-parity-fixture".to_string());
     }
 
-    let reference_bytes = fs::read(REFERENCE)
-        .map_err(|error| format!("read {REFERENCE}: {error} (run train/export_onnx.py)"))?;
+    let reference_bytes = fs::read(case.reference).map_err(|error| {
+        format!(
+            "read {}: {error} (run train/export_onnx.py)",
+            case.reference
+        )
+    })?;
     let reference = parse_json(
         std::str::from_utf8(&reference_bytes).map_err(|_| "reference is not UTF-8".to_string())?,
     )
@@ -245,9 +434,16 @@ fn check() -> Result<(), String> {
     if required_str(&reference, "fixture_sha256")? != fixture_hash {
         return Err("python reference was produced from a different fixture".to_string());
     }
+    if required_str(&reference, "model_kind")? != case.kind {
+        return Err(format!(
+            "python reference describes kind {:?}, expected {:?}",
+            required_str(&reference, "model_kind")?,
+            case.kind
+        ));
+    }
 
-    let onnx_bytes =
-        fs::read(BUNDLE_ONNX).map_err(|error| format!("read {BUNDLE_ONNX}: {error}"))?;
+    let onnx_bytes = fs::read(case.bundle_onnx)
+        .map_err(|error| format!("read {}: {error}", case.bundle_onnx))?;
     let onnx_hash = sha256_hex(&onnx_bytes);
     if required_str(&reference, "model_onnx_sha256")? != onnx_hash {
         return Err(format!(
@@ -255,8 +451,8 @@ fn check() -> Result<(), String> {
         ));
     }
 
-    let bundle_bytes =
-        fs::read(BUNDLE_JSON).map_err(|error| format!("read {BUNDLE_JSON}: {error}"))?;
+    let bundle_bytes = fs::read(case.bundle_json)
+        .map_err(|error| format!("read {}: {error}", case.bundle_json))?;
     let bundle = parse_json(
         std::str::from_utf8(&bundle_bytes).map_err(|_| "bundle is not UTF-8".to_string())?,
     )
@@ -267,10 +463,37 @@ fn check() -> Result<(), String> {
             "model bundle changed after export (expected {bundle_hash})"
         ));
     }
-    let learned_params = required(&bundle, "model")?
-        .get("params")
-        .and_then(Json::as_f64)
-        .ok_or("bundle model.params is missing")? as usize;
+    let model = required(&bundle, "model")?;
+    if required_str(model, "kind")? != case.kind {
+        return Err(format!(
+            "bundle kind {:?} is not {:?}",
+            required_str(model, "kind")?,
+            case.kind
+        ));
+    }
+    let features = number(model, "features")? as usize;
+    if features != FEATURES {
+        return Err(format!(
+            "bundle declares {features} features, expected {FEATURES}"
+        ));
+    }
+    let classes = required_array(model, "classes")?.len();
+    if classes != CLASSES {
+        return Err(format!(
+            "bundle declares {classes} classes, expected {CLASSES}"
+        ));
+    }
+    let learned_params = number(model, "params")? as usize;
+    let layers = layer_shapes(&bundle, case.kind, classes)?;
+    let layer_elements: usize = layers
+        .iter()
+        .map(|layer| layer.inputs * layer.outputs + layer.outputs)
+        .sum();
+    if layer_elements != learned_params {
+        return Err(format!(
+            "bundle layers hold {layer_elements} learned elements, model.params says {learned_params}"
+        ));
+    }
 
     let model = OnnxModel::from_bytes(&onnx_bytes).map_err(|error| error.to_string())?;
     if model.opset() != OPSET {
@@ -284,32 +507,43 @@ fn check() -> Result<(), String> {
         .map(|node| node.as_str().unwrap_or_default().to_string())
         .collect();
     let actual_ops: Vec<String> = model.ops().iter().map(|op| op.to_string()).collect();
-    if declared_ops != actual_ops {
+    let expected = expected_ops(&bundle, case.kind, &layers)?;
+    if declared_ops != expected {
         return Err(format!(
-            "declared ops {declared_ops:?} do not match graph ops {actual_ops:?}"
+            "declared ops {declared_ops:?} do not match the contract {expected:?}"
         ));
     }
-
-    let weights = model
-        .initializer("weights")
-        .ok_or("graph has no 'weights' initializer")?;
-    let bias = model
-        .initializer("bias")
-        .ok_or("graph has no 'bias' initializer")?;
-    if weights.dims != vec![FEATURES, 2] {
+    if actual_ops != expected {
         return Err(format!(
-            "weights dims {:?} are not [{FEATURES}, 2]",
-            weights.dims
+            "graph ops {actual_ops:?} do not match the contract {expected:?}"
         ));
     }
-    if bias.dims != vec![2] {
-        return Err(format!("bias dims {:?} are not [2]", bias.dims));
-    }
-    if weights.element_count() + bias.element_count() != learned_params {
+    if model.parameter_count() != learned_params + 1 {
         return Err(format!(
-            "graph holds {} learned elements, bundle declares {learned_params}",
-            weights.element_count() + bias.element_count()
+            "graph holds {} initializer elements, expected {} (params plus temperature)",
+            model.parameter_count(),
+            learned_params + 1
         ));
+    }
+    for (index, layer) in layers.iter().enumerate() {
+        let weights = model
+            .initializer(&format!("layer{index}.weights"))
+            .ok_or_else(|| format!("graph has no layer{index}.weights initializer"))?;
+        if weights.dims != vec![layer.inputs, layer.outputs] {
+            return Err(format!(
+                "layer{index}.weights dims {:?} are not [{}, {}]",
+                weights.dims, layer.inputs, layer.outputs
+            ));
+        }
+        let bias = model
+            .initializer(&format!("layer{index}.bias"))
+            .ok_or_else(|| format!("graph has no layer{index}.bias initializer"))?;
+        if bias.dims != vec![layer.outputs] {
+            return Err(format!(
+                "layer{index}.bias dims {:?} are not [{}]",
+                bias.dims, layer.outputs
+            ));
+        }
     }
 
     let rows = required_array(&fixture, "rows")?;
@@ -399,18 +633,31 @@ fn check() -> Result<(), String> {
         .get("runtime")
         .and_then(Json::as_str)
         .unwrap_or("onnxruntime (version not recorded)");
+    let activation = required(&bundle, "model")?
+        .get("hidden_activation")
+        .and_then(Json::as_str)
+        .unwrap_or("none");
 
+    let ops_json = actual_ops
+        .iter()
+        .map(|op| format!("\"{op}\""))
+        .collect::<Vec<_>>()
+        .join(", ");
     let parity = format!(
         concat!(
             "{{\n",
             "  \"check\": \"onnxruntime-python-vs-jeumpa-onnx-rust\",\n",
-            "  \"date\": \"2026-12-03\",\n",
+            "  \"case\": \"{}\",\n",
+            "  \"model_kind\": \"{}\",\n",
+            "  \"layers\": {},\n",
+            "  \"hidden_activation\": \"{}\",\n",
+            "  \"date\": \"{}\",\n",
             "  \"passed\": {},\n",
             "  \"tolerance\": {},\n",
             "  \"samples\": {},\n",
             "  \"probability_values\": {},\n",
-            "  \"max_abs_diff\": {:.9},\n",
-            "  \"mean_abs_diff\": {:.9},\n",
+            "  \"max_abs_diff\": {:.9e},\n",
+            "  \"mean_abs_diff\": {:.9e},\n",
             "  \"argmax_agreement\": {},\n",
             "  \"argmax_agreement_rate\": {:.6},\n",
             "  \"test_accuracy_from_onnx\": {:.6},\n",
@@ -421,6 +668,11 @@ fn check() -> Result<(), String> {
             "  \"not_measured\": [\"latency\", \"peak ram\", \"replay across a process restart\", \"offline network isolation\"]\n",
             "}}\n"
         ),
+        case.label,
+        case.kind,
+        layers.len(),
+        activation,
+        DATE,
         passed,
         TOLERANCE,
         inputs.len(),
@@ -431,16 +683,12 @@ fn check() -> Result<(), String> {
         argmax_rate,
         accuracy,
         deterministic,
-        BUNDLE_JSON,
+        case.bundle_json,
         bundle_hash,
-        BUNDLE_ONNX,
+        case.bundle_onnx,
         onnx_hash,
         model.opset(),
-        actual_ops
-            .iter()
-            .map(|op| format!("\"{op}\""))
-            .collect::<Vec<_>>()
-            .join(", "),
+        ops_json,
         learned_params,
         model.parameter_count(),
         model.parameter_count() <= jeumpa_core::MAX_NEURAL_PARAMS,
@@ -450,27 +698,35 @@ fn check() -> Result<(), String> {
         FEATURES,
         runtime
     );
-    write("runs/003-onnx-parity/parity.json", &parity)?;
+    write(case.parity_path, &parity)?;
 
     let metrics = format!(
         concat!(
             "{{\n",
-            "  \"session\": \"003-onnx-parity\",\n",
-            "  \"date\": \"2026-12-03\",\n",
+            "  \"session\": \"{}\",\n",
+            "  \"date\": \"{}\",\n",
             "  \"phase\": 3,\n",
             "  \"task\": \"model-artifact-contract-onnx-export-python-rust-parity\",\n",
             "  \"status\": \"partial\",\n",
+            "  \"model_kind\": \"{}\",\n",
+            "  \"layers\": {},\n",
+            "  \"hidden_activation\": \"{}\",\n",
             "  \"gate3\": {{\"artifact_contract\": \"passed\", \"onnx_export\": \"passed\", \"onnx_load_in_rust\": \"passed\", \"python_rust_parity\": \"{}\", \"replay_same_runtime\": \"{}\", \"replay_across_process\": \"not_measured\", \"latency\": \"not_measured\", \"peak_ram\": \"not_measured\", \"offline_isolation\": \"not_measured\"}},\n",
-            "  \"parity\": {{\"passed\": {}, \"tolerance\": {}, \"samples\": {}, \"probability_values\": {}, \"max_abs_diff\": {:.9}, \"mean_abs_diff\": {:.9}, \"argmax_agreement\": {}, \"test_accuracy_from_onnx\": {:.6}}},\n",
+            "  \"parity\": {{\"passed\": {}, \"tolerance\": {}, \"samples\": {}, \"probability_values\": {}, \"max_abs_diff\": {:.9e}, \"mean_abs_diff\": {:.9e}, \"argmax_agreement\": {}, \"test_accuracy_from_onnx\": {:.6}}},\n",
             "  \"model\": {{\"bundle\": \"{}\", \"bundle_sha256\": \"{}\", \"onnx\": \"{}\", \"onnx_sha256\": \"{}\", \"opset\": {}, \"nodes\": [{}], \"learned_params\": {}, \"below_parameter_ceiling\": {}}},\n",
             "  \"fixture\": {{\"path\": \"{}\", \"sha256\": \"{}\"}},\n",
             "  \"limits\": [\n",
-            "    \"One model family (softmax regression) on one public dataset; the MLP is not exported.\",\n",
-            "    \"The Rust side is a restricted interpreter for MatMul/Add/Div/Softmax, not a general ONNX runtime.\",\n",
+            "    \"One dataset (public WDBC) and one seed; the two model kinds share the same fixture rows.\",\n",
+            "    \"The Rust side is a restricted interpreter for MatMul/Add/Div/Relu/Tanh/Softmax, not a general ONNX runtime.\",\n",
             "    \"Latency, peak RAM, cross-process replay, and network isolation are not measured yet.\"\n",
             "  ]\n",
             "}}\n"
         ),
+        case.session,
+        DATE,
+        case.kind,
+        layers.len(),
+        activation,
         if passed { "passed" } else { "failed" },
         if deterministic { "passed" } else { "failed" },
         passed,
@@ -481,39 +737,37 @@ fn check() -> Result<(), String> {
         mean_diff,
         argmax_matches,
         accuracy,
-        BUNDLE_JSON,
+        case.bundle_json,
         bundle_hash,
-        BUNDLE_ONNX,
+        case.bundle_onnx,
         onnx_hash,
         model.opset(),
-        actual_ops
-            .iter()
-            .map(|op| format!("\"{op}\""))
-            .collect::<Vec<_>>()
-            .join(", "),
+        ops_json,
         learned_params,
         model.parameter_count() <= jeumpa_core::MAX_NEURAL_PARAMS,
         FIXTURE,
         fixture_hash
     );
-    write("runs/003-onnx-parity/metrics.json", &metrics)?;
+    write(case.metrics_path, &metrics)?;
 
     println!(
-        "parity    {} rows, {} values, max_abs_diff {max_diff:.3e}, argmax {}/{}",
+        "parity    [{}] {} rows, {} values, max_abs_diff {max_diff:.3e}, argmax {}/{}",
+        case.label,
         inputs.len(),
         values_compared,
         argmax_matches,
         inputs.len()
     );
     println!(
-        "onnx      opset {} ops {:?}, {} learned params",
+        "onnx      opset {} ops {:?}, {} learned params in {} layer(s)",
         model.opset(),
         actual_ops,
-        learned_params
+        learned_params,
+        layers.len()
     );
     println!("python    {runtime}; rust jeumpa-onnx");
     println!("result    {}", if passed { "PASSED" } else { "FAILED" });
-    println!("wrote runs/003-onnx-parity/parity.json and metrics.json");
+    println!("wrote {} and {}", case.parity_path, case.metrics_path);
     if passed {
         Ok(())
     } else {

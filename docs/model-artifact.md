@@ -27,8 +27,10 @@ Field yang tidak dikenal ditolak.
 | `created` | tanggal bundle dibuat (ISO 8601) |
 | `session` | direktori `runs/<session>/` asal model |
 | `task`, `label_definition` | tugas dan definisi label |
-| `model.name`, `model.kind` | nama model dan keluarga; v1 hanya `softmax_regression` |
-| `model.params` | jumlah parameter yang dipelajari (`features × classes + classes`) |
+| `model.name`, `model.kind` | nama model dan keluarga: `softmax_regression` atau `mlp` |
+| `model.hidden_activation` | wajib untuk `mlp`: `relu` atau `tanh`; tidak dipakai untuk model linear |
+| `model.selected_for_gate2` | wajib untuk `mlp`: apakah model ini yang menang seleksi validasi di Gate 2 |
+| `model.params` | jumlah parameter yang dipelajari (jumlah semua bobot dan bias layer) |
 | `model.features`, `model.classes` | lebar input dan urutan kelas; urutan ini mengikat indeks probabilitas |
 | `model.selected_on`, `model.selection_criterion` | split dan kriteria pemilihan model |
 | `training.seed`, `training.config_sha256` | seed dan hash konfigurasi run |
@@ -39,9 +41,10 @@ Field yang tidak dikenal ditolak.
 | `calibration.method` | `temperature_scaling` |
 | `calibration.temperature` | skalar positif yang dipakai di dalam graph |
 | `calibration.fit_split` | harus `probability_calibration` |
-| `weights.layout` | `classes x features` |
-| `weights.values` | `classes` baris, `features` kolom |
-| `weights.bias` | `classes` nilai |
+| `weights.layout` | `classes x features` untuk linear, `layers` untuk MLP |
+| `weights.values` | khusus linear: `classes` baris, `features` kolom |
+| `weights.bias` | khusus linear: `classes` nilai |
+| `weights.layers` | khusus MLP: daftar layer berurutan, tiap layer `{values, bias}` dengan `values` berbentuk `outputs × inputs`; layer terakhir mengeluarkan logits `classes` |
 | `onnx` | deklarasi graph: path, opset, IR, nama dan bentuk input/output, daftar node |
 | `limits` | batasan yang diketahui; tidak boleh kosong |
 
@@ -50,9 +53,13 @@ Field yang tidak dikenal ditolak.
 Untuk satu baris fitur mentah `x`:
 
 ```
-z   = (x - mean) / std
-p   = softmax((z @ W^T + b) / T)
+z    = (x - mean) / std
+lin  = softmax_regression: softmax((z @ W^T + b) / T)
+mlp  = softmax((act(... act(z @ W0^T + b0) ...) @ Wn^T + bn) / T)
 ```
+
+`act` adalah `model.hidden_activation` dan hanya dipakai setelah layer
+hidden; layer terakhir linear.
 
 `preprocessing` dan `calibration` adalah bagian dari artefak: memakai
 bobot tanpa keduanya menghasilkan probabilitas yang berbeda dan tidak
@@ -60,7 +67,9 @@ sah disebut keluaran model ini.
 
 ## `model.onnx`
 
-Graph v1, dalam urutan ini:
+Graph v1, dalam urutan ini.
+
+Linear (`softmax_regression`):
 
 ```
 features --MatMul(weights)--> logits
@@ -69,29 +78,44 @@ biased   --Div(temperature)--> scaled
 scaled   --Softmax(axis=1)--> probabilities
 ```
 
-- Inisialisasi: `weights` `[features, classes]` (transpos dari layout
-  JSON), `bias` `[classes]`, `temperature` skalar f32.
+MLP (`mlp`), satu blok per layer hidden lalu blok keluaran:
+
+```
+features --MatMul(layer0.weights)--> logits0
+logits0  --Add(layer0.bias)-------> biased0
+biased0  --Relu|Tanh-------------> activated0
+activated0 ... layer berikutnya ...
+layer_n  --Div(temperature)------> scaled
+scaled   --Softmax(axis=1)-------> probabilities
+```
+
+- Inisialisasi linear: `weights` `[features, classes]` (transpos dari
+  layout JSON), `bias` `[classes]`, `temperature` skalar f32.
+- Inisialisasi MLP: `layer{i}.weights` `[inputs_i, outputs_i]` dan
+  `layer{i}.bias` `[outputs_i]`, ditambah `temperature`.
 - Input: `features`, `float32`, `["batch", features]`.
 - Output: `probabilities`, `float32`, `["batch", classes]`, tiap baris
   non-negatif dan berjumlah 1 dalam toleransi `1e-5`.
-- Hanya operator `MatMul`, `Add`, `Div`, `Softmax` (dan `Identity` di
-  eksekutor) yang diterima. Operator lain adalah kesalahan, bukan
-  peringatan.
+- Hanya operator `MatMul`, `Add`, `Div`, `Relu`, `Tanh`, `Softmax` (dan
+  `Identity` di eksekutor) yang diterima. Operator lain adalah kesalahan,
+  bukan peringatan.
 - Tipe data tensor selain `float32` ditolak.
 
 ## Invarian yang diperiksa saat ekspor
 
 `train/export_onnx.py` berhenti dengan kode bukan nol bila:
 
-- `format`/`format_version` tidak sesuai, atau `model.kind` bukan
-  `softmax_regression`;
-- bentuk bobot tidak sama dengan `classes × features`, atau
-  `model.params` tidak cocok dengan bentuk itu;
+- `format`/`format_version` tidak sesuai, atau `model.kind` di luar
+  `softmax_regression`/`mlp`;
+- bentuk bobot linear tidak sama dengan `classes × features`, bentuk
+  layer MLP tidak bersambung (`outputs_i == inputs_{i+1}`), layer
+  pertama tidak menerima `features`, layer terakhir tidak mengeluarkan
+  `classes`, atau `model.params` tidak cocok dengan jumlah elemen layer;
 - ada bobot, bias, atau temperature yang tidak finite, atau `T ≤ 0`;
 - panjang `mean`/`std` tidak sama dengan `features`;
 - graph hasil ekspor tidak lolos `onnx.checker`;
 - daftar node/nama input/output graph tidak sama dengan yang dideklarasikan
-  di `onnx`;
+  di `onnx` (termasuk jumlah blok untuk MLP);
 - ONNX Runtime dan perhitungan NumPy dari bobot bundle berbeda lebih dari
   `1e-6`;
 - ada probabilitas non-finite atau baris yang tidak berjumlah 1.
@@ -117,13 +141,17 @@ tidak cocok, dan model di atas plafon 40 juta parameter.
 ./scripts/parity.sh
 ```
 
-Urutannya: latih ulang model tercatat dan tulis bundle → tulis fixture
-dari split test yang sama → ekspor ONNX dan referensi Python → jalankan
-graph di Rust dan bandingkan. Hasil: `runs/003-onnx-parity/`.
+Urutannya: latih ulang model tercatat dan tulis kedua bundle → tulis
+fixture dari split test yang sama → ekspor ONNX dan referensi Python
+untuk linear dan MLP → jalankan kedua graph di Rust dan bandingkan.
+Hasil linear: `runs/003-onnx-parity/`; hasil MLP: `runs/005-wdbc-mlp/`.
 
 ## Batas v1
 
-- Hanya softmax regression. MLP belum diekspor.
-- Satu dataset publik (WDBC), satu seed, 57 baris test.
+- Dua keluarga model: softmax regression dan MLP satu layer hidden dengan
+  `tanh`/`relu`. Belum ada arsitektur lain, dropout, atau normalisasi
+  batch di dalam graph.
+- Satu dataset publik (WDBC), satu seed, 57 baris test; kedua bundle
+  dievaluasi pada baris fixture yang sama.
 - Belum ada replay lintas proses, latency, peak RAM, atau uji isolasi
   jaringan. Artefak ini belum boleh dipakai untuk klaim performa runtime.

@@ -6,6 +6,24 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `crates/jeumpa-onnx/examples/gate3.rs` dan `scripts/gate3.sh`: replay
+  lintas proses (dua PID, hash `model.json`/`model.onnx`/config/fixture,
+  digest output bit-exact), benchmark latency p50/p95, peak RSS dari
+  `VmHWM`, dan replay offline di dalam `unshare -rn`. Bukti:
+  `runs/006-replay-latency-offline/`; linear dan MLP masing-masing
+  0,010 ms dan 0,055 ms p95 (batch 57 baris), 5.188/4.796 KB peak RSS,
+  dan output offline identik dengan online. Gate 3 lulus dengan batas
+  host (2 vCPU/4 GiB, bukan perangkat acuan 8 GB).
+- Kontrak artefak v1 menerima keluarga `mlp`: `model.hidden_activation`
+  (`relu`/`tanh`), `model.selected_for_gate2`, dan `weights.layers`
+  berisi `{values, bias}` per layer (ADR-0004, revisi 2026-12-04). Bundle
+  `runs/005-wdbc-mlp/` menyimpan MLP WDBC 30→16→2 (530 parameter) dengan
+  temperature yang difit pada logits MLP sendiri.
+- `jeumpa-onnx` mengeksekusi `Relu` dan `Tanh` element-wise, sehingga
+  graph dengan satu layer hidden tidak lagi ditolak; `parity.sh` kini
+  mengekspor dan memeriksa dua kasus (linear dan MLP) pada fixture yang
+  sama. Hasil MLP: selisih maksimum 2,05e-12, argmax identik 57/57,
+  `runs/005-wdbc-mlp/parity.json`.
 - `jeumpa-decide::decision`: kepala keputusan tanpa dependensi yang
   mengeluarkan JSON sesuai `schemas/decision.schema.json` — prediction,
   uncertainty (`calibrated`, `calibration_method`, `prediction_set`,

@@ -76,7 +76,7 @@ impl fmt::Display for OnnxError {
             Self::MissingTensor(name) => write!(f, "ONNX tensor {name:?} is missing"),
             Self::UnsupportedOp(op) => write!(
                 f,
-                "ONNX operator {op:?} is outside the Jeumpa subset (MatMul, Add, Div, Softmax, Identity)"
+                "ONNX operator {op:?} is outside the Jeumpa subset (MatMul, Add, Div, Relu, Tanh, Softmax, Identity)"
             ),
             Self::UnknownTensor(name) => write!(f, "ONNX tensor {name:?} is never produced"),
             Self::UnsupportedDataType(code) => {
@@ -529,6 +529,14 @@ fn execute(node: &Node, inputs: &[Value]) -> Result<Value, OnnxError> {
             arity(node, 2, inputs.len())?;
             broadcast(node, &inputs[0], &inputs[1], |a, b| a / b)
         }
+        "Relu" => {
+            arity(node, 1, inputs.len())?;
+            map_elements(&inputs[0], |value| value.max(0.0))
+        }
+        "Tanh" => {
+            arity(node, 1, inputs.len())?;
+            map_elements(&inputs[0], f32::tanh)
+        }
         "Softmax" => {
             arity(node, 1, inputs.len())?;
             softmax(node, &inputs[0])
@@ -630,6 +638,14 @@ where
         op: node.op.clone(),
         expected: "equal shapes, scalar, or last-dimension vector".to_string(),
         found: format!("{:?} vs {:?}", left.dims, right.dims),
+    })
+}
+
+/// Element-wise unary op that keeps the input shape.
+fn map_elements(input: &Value, op: impl Fn(f32) -> f32) -> Result<Value, OnnxError> {
+    Ok(Value {
+        dims: input.dims.clone(),
+        data: input.data.iter().map(|value| op(*value)).collect(),
     })
 }
 
@@ -740,10 +756,31 @@ mod tests {
 
     #[test]
     fn unknown_operator_is_rejected_by_name() {
-        let bytes = build("Relu", &["x"]);
+        let bytes = build("Sigmoid", &["x"]);
         let model = OnnxModel::from_bytes(&bytes).unwrap();
         let error = model.run(&[vec![1.0; 30]]).unwrap_err();
-        assert!(matches!(error, OnnxError::UnsupportedOp(ref op) if op == "Relu"));
+        assert!(matches!(error, OnnxError::UnsupportedOp(ref op) if op == "Sigmoid"));
+    }
+
+    #[test]
+    fn relu_and_tanh_preserve_shape_and_value() {
+        let input = vec![-2.0f32, -0.5, 0.0, 0.25, 3.0];
+        let mut row = input.clone();
+        row.resize(30, 0.0);
+
+        let relu = build("Relu", &["x"]);
+        let relu = OnnxModel::from_bytes(&relu).unwrap();
+        let out = relu.run(&[row.clone()]).unwrap();
+        assert_eq!(out[0].len(), 30);
+        assert_eq!(out[0][0], 0.0);
+        assert_eq!(out[0][4], 3.0);
+
+        let tanh = build("Tanh", &["x"]);
+        let tanh = OnnxModel::from_bytes(&tanh).unwrap();
+        let out = tanh.run(&[row]).unwrap();
+        for (value, input) in out[0].iter().zip(input.iter()) {
+            assert!((value - input.tanh()).abs() < 1e-7, "{value} vs {input}");
+        }
     }
 
     #[test]

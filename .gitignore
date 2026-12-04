@@ -10,10 +10,11 @@
 !/data/wdbc-prognostic/
 *.safetensors
 *.onnx
-# Pengecualian: artefak kontrak Gate 3 (62 parameter, 625 byte) ikut git
-# supaya parity bisa direproduksi tanpa menjalankan training ulang. Hash
-# kedua berkas tercatat di runs/003-onnx-parity/parity.json.
+# Pengecualian: artefak kontrak Gate 3 ikut git supaya parity bisa
+# direproduksi tanpa menjalankan training ulang. Hash kedua berkas
+# tercatat di parity.json masing-masing direktori.
 !/runs/002-wdbc-baseline/model.onnx
+!/runs/005-wdbc-mlp/model.onnx
 *.pt
 *.bin
 *.gguf

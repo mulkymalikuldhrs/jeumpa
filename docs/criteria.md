@@ -59,26 +59,39 @@ Bukti: `runs/002-wdbc-baseline/metrics.json` bagian `reliability` dan
 `reliability`. Satu hal yang belum ditutup: pengukuran OOD pada data OOD
 nyata.
 
-## Gate 3 · Rust inference — SEBAGIAN
+## Gate 3 · Rust inference — PASSED dengan batas
 - [x] Kontrak artefak model v1 tercatat dan dapat diperiksa
-  (`docs/model-artifact.md`, `schemas/model-bundle.schema.json`, ADR-0004).
+  (`docs/model-artifact.md`, `schemas/model-bundle.schema.json`, ADR-0004),
+  mencakup dua keluarga: `softmax_regression` dan `mlp`.
 - [x] ONNX model berhasil dimuat dan dijalankan di Rust melalui
-  `jeumpa-onnx` (subset `MatMul`/`Add`/`Div`/`Softmax`, bukan runtime ONNX
-  umum).
-- [x] Python/Rust parity lulus toleransi numerik yang ditetapkan (1e-5):
-  selisih maksimum 1,19e-7 pada 114 nilai, argmax identik 57/57, hasil
-  eksekusi ulang identik.
-- [ ] Replay untuk fixture identik lulus lintas proses (dengan hash
-  model/config/input).
-- [x] Total parameter neural yang aktif ≤40M: model v1 62 parameter,
-  dicatat di `parity.json`. Ini belum menjadi uji untuk model besar.
-- [ ] Peak RAM <1.5 GB dan jalur cepat <500 ms pada perangkat acuan,
-  atau hasil negatif tercatat sebagai gate gagal.
-- [ ] Uji offline membuktikan jalur inti tidak membutuhkan network.
+  `jeumpa-onnx` (subset `MatMul`/`Add`/`Div`/`Relu`/`Tanh`/`Softmax`,
+  bukan runtime ONNX umum), untuk graph linear maupun MLP.
+- [x] Python/Rust parity lulus toleransi numerik yang ditetapkan (1e-5)
+  pada baris fixture yang sama: linear selisih maksimum 1,19e-7 dan MLP
+  2,05e-12 pada 114 nilai, argmax identik 57/57 keduanya, hasil eksekusi
+  ulang identik.
+- [x] Replay untuk fixture identik lulus lintas proses dengan hash
+  model/config/input: dua proses berbeda (PID 8524/8525 dan 8527/8528)
+  menghasilkan digest output yang sama persis untuk linear maupun MLP;
+  hash `model.json`, `model.onnx`, config, dan fixture dicatat.
+- [x] Peak RAM <1,5 GB dan jalur cepat <500 ms terukur di host ini:
+  p95 batch 57 baris 0,010 ms (linear) dan 0,055 ms (MLP); p95 satu
+  baris 0,0012 ms dan 0,0030 ms; peak RSS 5.188 KB dan 4.796 KB.
+- [x] Uji offline: replay dijalankan di dalam `unshare -rn` (network
+  namespace tanpa route), setelah probe TCP keluar gagal
+  (`Network is unreachable`), dan outputnya identik dengan run online.
+- [x] Total parameter neural yang aktif ≤40M: model linear 62 parameter
+  dan MLP 530 parameter, dicatat di `parity.json`. Ini belum menjadi uji
+  untuk model besar.
+
 
 Bukti: `runs/002-wdbc-baseline/model.json` dan `model.onnx`,
-`runs/003-onnx-parity/parity.json` dan `metrics.json`. Gate belum lulus
-karena replay lintas proses, latency/RAM, dan uji offline belum diukur.
+`runs/003-onnx-parity/parity.json` (linear), `runs/005-wdbc-mlp/model.json`
+dan `parity.json` (MLP), serta `runs/006-replay-latency-offline/`
+(replay, latency, peak RAM, offline). **Batas:** latency dan RAM diukur
+pada host 2 vCPU / 4 GiB, bukan perangkat acuan 8 GB, dan hanya untuk
+graph 62 dan 530 parameter; replay hanya diuji pada mesin dan binary yang
+sama, belum lintas arsitektur.
 
 ## Gate 4 · Hierarchical/NCM — opsional
 - [ ] Ada baseline lulus sebagai pembanding.

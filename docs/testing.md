@@ -60,6 +60,8 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --all
 ./scripts/verify.sh
+./scripts/parity.sh   # ONNX parity, linear dan MLP
+./scripts/gate3.sh    # replay lintas proses, latency/RAM, offline
 ```
 
 ## Klaim yang dilarang

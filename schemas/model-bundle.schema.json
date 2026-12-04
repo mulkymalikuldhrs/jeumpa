@@ -40,7 +40,9 @@
       "additionalProperties": false,
       "properties": {
         "name": { "type": "string", "minLength": 1 },
-        "kind": { "enum": ["softmax_regression"] },
+        "kind": { "enum": ["softmax_regression", "mlp"] },
+        "hidden_activation": { "enum": ["relu", "tanh"] },
+        "selected_for_gate2": { "type": "boolean" },
         "params": { "type": "integer", "minimum": 1, "maximum": 40000000 },
         "features": { "type": "integer", "minimum": 1 },
         "classes": {
@@ -104,10 +106,9 @@
     },
     "weights": {
       "type": "object",
-      "required": ["layout", "values", "bias"],
       "additionalProperties": false,
       "properties": {
-        "layout": { "const": "classes x features" },
+        "layout": { "enum": ["classes x features", "layers"] },
         "values": {
           "type": "array",
           "minItems": 2,
@@ -121,6 +122,31 @@
           "type": "array",
           "minItems": 2,
           "items": { "type": "number" }
+        },
+        "layers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["values", "bias"],
+            "additionalProperties": false,
+            "properties": {
+              "values": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "type": "number" }
+                }
+              },
+              "bias": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "number" }
+              }
+            }
+          }
         }
       }
     },
@@ -163,7 +189,9 @@
         "nodes": {
           "type": "array",
           "minItems": 1,
-          "items": { "enum": ["MatMul", "Add", "Div", "Softmax", "Identity"] }
+          "items": {
+            "enum": ["MatMul", "Add", "Div", "Relu", "Tanh", "Softmax", "Identity"]
+          }
         }
       }
     },
@@ -172,5 +200,30 @@
       "minItems": 1,
       "items": { "type": "string", "minLength": 1 }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "model": { "properties": { "kind": { "const": "softmax_regression" } } } },
+        "required": ["model"]
+      },
+      "then": {
+        "properties": {
+          "weights": { "required": ["layout", "values", "bias"] }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "model": { "properties": { "kind": { "const": "mlp" } } } },
+        "required": ["model"]
+      },
+      "then": {
+        "properties": {
+          "model": { "required": ["hidden_activation", "selected_for_gate2"] },
+          "weights": { "required": ["layout", "layers"] }
+        }
+      }
+    }
+  ]
 }

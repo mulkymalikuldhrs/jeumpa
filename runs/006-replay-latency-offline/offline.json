@@ -1,0 +1,10 @@
+{
+  "format": "jeumpa-gate3-offline",
+  "format_version": 1,
+  "method": "run the same replay inside `unshare -rn` (private network namespace, no route), after confirming an outbound TCP connection fails there",
+  "namespace": "unshare -rn (user + network namespace)",
+  "unshare_available": true,
+  "probe": "net-probe isolated: outbound TCP to 1.1.1.1:80 failed (Network is unreachable (os error 101))",
+  "outputs_identical": true,
+  "note": "the inference path never opens a socket; this records that it still produces byte-identical probabilities with no network route"
+}

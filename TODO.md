@@ -91,23 +91,34 @@ Tidak ada klaim di luar kedua dataset itu, dan test WDBC hanya 57 sampel.
   OOD diukur pada kohort eksternal nyata (FNR masih tinggi); set conformal kosong sudah
   terhubung ke policy abstain.
 
-## Fase 3 · Rust inference dan ONNX — SEBAGIAN
+## Fase 3 · Rust inference dan ONNX — LULUS (dengan batas)
 - [x] Tetapkan kontrak artefak model dan metadata: `docs/model-artifact.md`,
   `schemas/model-bundle.schema.json`, dan ADR-0004. Bundle berisi
   `model.json` (bobot, preprocessing, kalibrasi) dan `model.onnx`.
 - [x] Ekspor model terpilih ke ONNX: `runs/002-wdbc-baseline/model.onnx`,
-  opset 17, graph `MatMul → Add → Div → Softmax`, 625 byte, 62 parameter.
+  opset 17, graph `MatMul → Add → Div → Softmax`, 685 byte, 62 parameter.
 - [x] Jalankan inference ONNX di Rust: crate `jeumpa-onnx` dengan eksekutor
   terbatas tanpa dependensi (ADR-0004), bukan runtime ONNX umum.
 - [x] Uji parity Python/Rust pada fixture yang sama: 57 baris test WDBC,
   114 nilai probabilitas, selisih maksimum 1,19e-7 (toleransi 1e-5),
   argmax identik 57/57, eksekusi ulang identik. Bukti:
   `runs/003-onnx-parity/parity.json` dan `metrics.json`.
-- [ ] Implementasikan replay dengan model/config/input hash lintas proses.
-- [ ] Ukur latency CPU dan peak RAM.
-- [ ] Uji offline tanpa network access.
-- [ ] Lulus Gate 3. `USABLE.md` per crate ada, tetapi gate belum lulus:
-  replay, latency/RAM, dan uji offline belum diukur.
+- [x] Perluas kontrak ke MLP dan buktikan eksekutor Rust bukan hanya pada
+  model linear: bundle `runs/005-wdbc-mlp/` (30→16 tanh→2, 530
+  parameter), fixture yang sama, selisih maksimum 2,05e-12, argmax
+  identik 57/57. Operator `Relu`/`Tanh` ditambahkan ke subset.
+- [x] Implementasikan replay dengan model/config/input hash lintas proses:
+  `./scripts/gate3.sh` menjalankan dua proses terpisah per kasus; digest
+  output identik untuk linear (`6e1f0928…cb4a9`) dan MLP
+  (`e729b850…1a28e3f`), dengan hash model, config, dan fixture dicatat.
+- [x] Ukur latency CPU dan peak RAM: p95 batch 57 baris 0,010 ms
+  (linear) dan 0,055 ms (MLP), p95 satu baris 0,0012/0,0030 ms, peak RSS
+  5.188/4.796 KB. Jauh di bawah target 500 ms dan 1,5 GB.
+- [x] Uji offline tanpa network access: replay di `unshare -rn` dengan
+  probe TCP keluar gagal, output identik dengan run online.
+- [x] Lulus Gate 3 dengan batas: semua syarat terukur di
+  `runs/006-replay-latency-offline/`; latency/RAM diukur pada host
+  2 vCPU/4 GiB, bukan perangkat acuan 8 GB, dan hanya untuk graph kecil.
 
 ## Fase 4 · Hierarchical/NCM — OPTIONAL, EVIDENCE-GATED
 

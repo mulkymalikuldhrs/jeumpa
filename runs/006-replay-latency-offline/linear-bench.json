@@ -1,0 +1,14 @@
+{
+  "format": "jeumpa-gate3-bench",
+  "format_version": 1,
+  "case": "linear",
+  "pid": 9763,
+  "environment": {"cpu": "unknown", "cores": 2, "mem_total_kb": 4194304, "kernel": "linux"},
+  "iterations": 300,
+  "warmup": 20,
+  "rows_per_batch": 57,
+  "batch": {"min_ms": 0.008531, "p50_ms": 0.010698, "p95_ms": 0.013446, "max_ms": 0.029389},
+  "single_row": {"min_ms": 0.001028, "p50_ms": 0.001209, "p95_ms": 0.001883, "max_ms": 0.009917},
+  "peak_rss_kb": 5492,
+  "targets": {"fast_path_ms": 500, "peak_ram_kb": 1572864}
+}

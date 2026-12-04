@@ -1,0 +1,23 @@
+{
+  "session": "006-replay-latency-offline",
+  "date": "2026-12-04",
+  "phase": 3,
+  "task": "gate3-replay-latency-ram-offline",
+  "status": "passed",
+  "environment": {"cpu": "unknown", "cores": 2, "mem_total_kb": 4194304, "kernel": "linux"},
+  "gate3": {"artifact_contract": "passed", "onnx_export": "passed", "onnx_load_in_rust": "passed", "python_rust_parity": "passed", "replay_across_process": "passed", "latency": "passed", "peak_ram": "passed", "offline_isolation": "passed"},
+  "targets": {"fast_path_ms": 500, "peak_ram_kb": 1572864},
+  "replay": {"linear": {"model_json_sha256": "72b26fc9e1b7a0c6a5acc31ea804d5af35095db78b014a4ee8351c4ae630d308", "model_onnx_sha256": "eb9ef43249deadfb1845fe3330f669e5e3de28588f2d5699569ab9344a266d8d", "config_sha256": "cdeb9c53cc3d3bda7cb83fcd0838fc0a4f962fb7c52e34d8ca333de0416c5791", "fixture_sha256": "67a3d2b70c1fc49a4cc6785c3c0386c3fda48fb61afe3be407e8b1a7a6924ba0", "output_sha256": "6e1f0928328356dc4896b807ca4b0f292c9dbf9792164021f8e4d404726cb4a9", "processes": 2, "identical": true}, "mlp": {"model_json_sha256": "d537dc4c5a6e5ba955ae4a7eed26af332405d90802745e4a794a7d7a6ee51519", "model_onnx_sha256": "ed76b2f2b13033a8a86fc2ce42f8b2f87b0d02ad6e3c133726e84dd292e03245", "config_sha256": "cdeb9c53cc3d3bda7cb83fcd0838fc0a4f962fb7c52e34d8ca333de0416c5791", "fixture_sha256": "67a3d2b70c1fc49a4cc6785c3c0386c3fda48fb61afe3be407e8b1a7a6924ba0", "output_sha256": "e729b850d7d20e17d654acc715f061715aa5d7ef8a39595135c6573ac1a28e3f", "processes": 2, "identical": true}},
+  "parity": {"linear": {"file": "runs/003-onnx-parity/parity.json", "passed": true}, "mlp": {"file": "runs/005-wdbc-mlp/parity.json", "passed": true}},
+  "latency": {"linear": {"batch_p50_ms": 0.010698, "batch_p95_ms": 0.013446, "single_row_p50_ms": 0.001209, "single_row_p95_ms": 0.001883}, "mlp": {"batch_p50_ms": 0.047280, "batch_p95_ms": 0.061504, "single_row_p50_ms": 0.003015, "single_row_p95_ms": 0.003412}},
+  "peak_rss_kb": {"linear": 5492, "mlp": 4480},
+  "offline": {"unshare_available": true, "outputs_identical": true, "file": "runs/006-replay-latency-offline/offline.json"},
+  "checks": ["verify  pids 9757 vs 9758: model, config, input and output hashes identical", "verify  pids 9760 vs 9761: model, config, input and output hashes identical", "net-probe isolated: outbound TCP to 1.1.1.1:80 failed (Network is unreachable (os error 101))", "offline verify  pids 9757 vs 9767: model, config, input and output hashes identical", "offline verify  pids 9760 vs 9769: model, config, input and output hashes identical"],
+  "failures": [],
+  "limits": [
+    "Latency and RSS are measured on this host only; the target names a CPU/8 GB reference device and this host has 2 cores and 4194304 kB RAM.",
+    "Peak RSS is the whole measurement process (VmHWM), not just the graph's allocations.",
+    "Replay compares two processes on the same binary and machine; it does not cover other architectures.",
+    "Offline isolation is shown for the inference path only, via a private network namespace; no general network policy is claimed."
+  ]
+}

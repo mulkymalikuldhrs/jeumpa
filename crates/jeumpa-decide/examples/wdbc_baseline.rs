@@ -37,6 +37,7 @@ const DATASET_CSV_SHA256: &str = "d2b217a64772ce7bedbcc2cc39bbbc5d3ffe728e637cb2
 const OOD_DATA_PATH: &str = "data/wdbc-prognostic/wdbc-prognostic.csv";
 const OOD_CSV_SHA256: &str = "a9e6c6bf13098de502914bfeb59aa20ef03bf0579a6dcc0d373acdd1baf28e01";
 const OOD_ARCHIVE_SHA256: &str = "730c9fa3030704c25f0acb936154595197c34334b816e7d706f342ff7710f09a";
+const MLP_SESSION: &str = "005-wdbc-mlp";
 
 struct Sample {
     features: Vec<f32>,
@@ -306,6 +307,17 @@ fn main() {
     let temperature =
         fit_temperature(&calibration_logits, &calibration_labels, CLIP).expect("temperature fit");
 
+    // The MLP bundle is exported for the Gate 3 artifact contract, so its
+    // temperature is fitted on its own logits and its own calibration split.
+    // Reusing the selected model's temperature would calibrate the wrong
+    // network and silently change the artifact semantics.
+    let mlp_calibration_logits: Vec<Vec<f32>> = rows_of(&samples, &probability_calibration)
+        .iter()
+        .map(|row| mlp.forward(row))
+        .collect();
+    let mlp_temperature = fit_temperature(&mlp_calibration_logits, &calibration_labels, CLIP)
+        .expect("mlp temperature fit");
+
     let test_rows = rows_of(&samples, &test);
     let test_logits = logits_for(use_mlp, &logistic, &mut mlp, &test_rows);
     let test_before: Vec<Distribution> = test_logits
@@ -524,6 +536,7 @@ fn main() {
             "    \"mlp\": {{\"params\": {}, \"validation_nll\": {:.6}, \"test\": {}}}\n",
             "  }},\n",
             "  \"model_selection\": {{\"split\": \"validation\", \"criterion\": \"lowest nll\", \"selected\": \"{}\"}},\n",
+            "  \"mlp_export\": {{\"bundle\": \"runs/{}/model.json\", \"temperature\": {:.6}, \"selected_for_gate2\": {}, \"note\": \"MLP bundle exported for the Gate 3 ONNX contract; temperature fitted on its own logits\"}},\n",
             "  \"calibration\": {{\"model\": \"{}\", \"method\": \"temperature_scaling\", \"fit_split\": \"probability_calibration\", \"temperature\": {:.6}, \"clip_epsilon\": {:.1e}, \"bins\": {}, \"binning\": \"equal-width over [0,1], confidence = max probability\", \"test_before\": {{ \"ece\": {:.6}, \"metrics\": {} }}, \"test_after\": {{ \"ece\": {:.6}, \"metrics\": {} }} }},\n",
             "  \"reliability\": {{\"split\": \"test\", \"bins\": {}, \"binning\": \"equal-width over [0,1], confidence = max probability\", \"before\": {}, \"after\": {}}},\n",
             "  \"conformal\": {{\"method\": \"split-conformal, score = 1 - p(true)\", \"fit_split\": \"conformal_calibration\", \"nominal_coverage\": {:.2}, \"empirical_coverage\": {:.6}, \"average_set_size\": {:.6}, \"empty_sets\": {}, \"singleton_sets\": {}, \"samples\": {}, \"assumption\": \"exchangeability of calibration and test samples\"}},\n",
@@ -562,6 +575,9 @@ fn main() {
         mlp_val_nll,
         suite_json(&mlp_suite),
         selected,
+        MLP_SESSION,
+        mlp_temperature,
+        use_mlp,
         selected,
         temperature,
         CLIP,
@@ -612,9 +628,9 @@ fn main() {
 
     // Model artifact contract v1 (docs/model-artifact.md): the selected
     // predictor is exported as a bundle, then `train/export_onnx.py` turns
-    // it into ONNX. Only the softmax-regression family is part of v1.
+    // it into ONNX.
     if use_mlp {
-        println!("model bundle skipped: contract v1 exports softmax regression only");
+        println!("selected model is MLP; softmax-regression bundle not written");
     } else {
         let bundle = model_bundle_json(
             &session,
@@ -630,6 +646,25 @@ fn main() {
         fs::write(bundle_path, &bundle).expect("write model bundle");
         println!("wrote {}", bundle_path.display());
     }
+
+    // The MLP is always exported so the ONNX contract is exercised on a
+    // model with a hidden layer and a non-linear activation, not only on the
+    // linear family. `selected_for_gate2` records whether it won validation.
+    let mlp_bundle = model_bundle_mlp_json(
+        MLP_SESSION,
+        seed,
+        &mlp,
+        (&feature_mean, &feature_scale),
+        mlp_temperature,
+        &config_hash,
+        use_mlp,
+    );
+    let mlp_out = format!("runs/{MLP_SESSION}/model.json");
+    let mlp_path = Path::new(&mlp_out);
+    fs::create_dir_all(mlp_path.parent().expect("path has a parent"))
+        .expect("create mlp bundle dir");
+    fs::write(mlp_path, &mlp_bundle).expect("write mlp model bundle");
+    println!("wrote {}", mlp_path.display());
 
     println!("dataset   {n} samples, classes {class_counts:?}");
     println!(
@@ -848,6 +883,91 @@ fn f32_list(values: &[f32]) -> String {
         .map(|value| format!("{value:?}"))
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+/// Serialises the MLP bundle: one weight matrix and bias per dense layer,
+/// the hidden activation, and the same graph family as the linear bundle
+/// with one `MatMul`/`Add`/activation block per hidden layer.
+fn model_bundle_mlp_json(
+    session: &str,
+    seed: u64,
+    model: &Mlp,
+    preprocessing: (&[f32], &[f32]),
+    temperature: f32,
+    config_hash: &str,
+    selected_for_gate2: bool,
+) -> String {
+    let layers: Vec<String> = model
+        .layers()
+        .iter()
+        .map(|layer| {
+            let rows: Vec<String> = layer
+                .weights()
+                .chunks(layer.in_features())
+                .map(|row| format!("[{}]", f32_list(row)))
+                .collect();
+            format!(
+                "{{\"values\": [{}], \"bias\": [{}]}}",
+                rows.join(", "),
+                f32_list(layer.bias())
+            )
+        })
+        .collect();
+    let activation = match model.activation() {
+        Activation::Relu => "relu",
+        Activation::Tanh => "tanh",
+        Activation::Identity => "identity",
+    };
+    let mut nodes = Vec::new();
+    for _ in 0..model.layers().len() - 1 {
+        nodes.push("MatMul");
+        nodes.push("Add");
+        nodes.push(if activation == "relu" { "Relu" } else { "Tanh" });
+    }
+    nodes.extend(["MatMul", "Add", "Div", "Softmax"]);
+    let nodes_json: Vec<String> = nodes.iter().map(|node| format!("\"{node}\"")).collect();
+    let (mean, scale) = preprocessing;
+    format!(
+        concat!(
+            "{{\n",
+            "  \"format\": \"jeumpa-model-bundle\",\n",
+            "  \"format_version\": 1,\n",
+            "  \"created\": \"2026-12-04\",\n",
+            "  \"session\": \"{}\",\n",
+            "  \"task\": \"wdbc-binary-classification\",\n",
+            "  \"label_definition\": \"diagnosis column: M (malignant) -> class 1, B (benign) -> class 0; published clinical label, no relabelling\",\n",
+            "  \"model\": {{\"name\": \"mlp_{}-{}_{}\", \"kind\": \"mlp\", \"hidden_activation\": \"{}\", \"selected_for_gate2\": {}, \"params\": {}, \"features\": {}, \"classes\": [\"benign\", \"malignant\"], \"selected_on\": \"validation\", \"selection_criterion\": \"lowest nll\"}},\n",
+            "  \"training\": {{\"seed\": {}, \"config_sha256\": \"{}\", \"dataset\": {{\"name\": \"breast-cancer-wisconsin-diagnostic\", \"csv\": \"data/wdbc/wdbc.csv\", \"csv_sha256\": \"{}\", \"license\": \"CC BY 4.0\"}}}},\n",
+            "  \"preprocessing\": {{\"type\": \"z-score\", \"fit_split\": \"train\", \"mean\": [{}], \"std\": [{}]}},\n",
+            "  \"calibration\": {{\"method\": \"temperature_scaling\", \"temperature\": {:?}, \"fit_split\": \"probability_calibration\"}},\n",
+            "  \"weights\": {{\"layout\": \"layers\", \"layers\": [{}]}},\n",
+            "  \"onnx\": {{\"path\": \"model.onnx\", \"opset\": 17, \"ir_version\": 8, \"input\": {{\"name\": \"features\", \"shape\": [\"batch\", {}]}}, \"output\": {{\"name\": \"probabilities\", \"shape\": [\"batch\", {}]}}, \"nodes\": [{}]}},\n",
+            "  \"limits\": [\n",
+            "    \"One seed, one split, public WDBC only.\",\n",
+            "    \"This bundle exists so the ONNX contract covers a non-linear model; it is not a claim that the MLP beats the linear baseline.\",\n",
+            "    \"Latency, peak RAM, and replay have not been measured for this artifact.\"\n",
+            "  ]\n",
+            "}}\n"
+        ),
+        session,
+        model.layers()[0].in_features(),
+        model.layers()[0].out_features(),
+        model.layers().len(),
+        activation,
+        selected_for_gate2,
+        model.params(),
+        model.layers()[0].in_features(),
+        seed,
+        config_hash,
+        DATASET_CSV_SHA256,
+        f32_list(mean),
+        f32_list(scale),
+        temperature,
+        layers.join(", "),
+        FEATURES,
+        model.layers().last().expect("output layer").out_features(),
+        nodes_json.join(", ")
+    )
 }
 
 /// Serialises the model bundle that `train/export_onnx.py` consumes.

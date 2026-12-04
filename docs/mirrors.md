@@ -18,6 +18,10 @@ Authenticated `git ls-remote --heads` reads on 2026-12-04 returned:
 - **Codeberg** `codeberg.org/mulkymalikuldhr/jeumpa`: the same six refs
   and hashes as GitLab.
 
+These hashes are a snapshot. `gate3-replay-offline` moves with every
+push, including the commit that adds this paragraph, so re-read with
+`git ls-remote` instead of quoting a hash from this file.
+
 Neither GitLab nor Codeberg can be read anonymously; both were read
 with credentials supplied through an askpass helper, never through a
 remote URL, file or log.

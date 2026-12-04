@@ -77,11 +77,13 @@ dengan tes kontrak; jangan mengklaim modul tersebut sudah ada.
   OOD, decision head.
 - `jeumpa-onnx`: pembaca dan eksekutor ONNX terbatas tanpa dependensi
   (ADR-0004); bukan runtime ONNX umum.
-- `jeumpa-ncm`: codec/predictor hierarkis opsional.
+- `jeumpa-ncm`: codec/predictor hierarkis opsional. Tahap A selesai:
+  tokenizer residual-VQ deterministik (encode/decode/quantize, penolakan
+  input non-finite). Predictor coarse-to-fine belum ada.
 - `jeumpa-market`: adapter time-series, backtest, dan risk gate domain.
 - `jeumpa-serve`: CLI dan API structured inference.
 
-Crate `jeumpa-ncm`, `jeumpa-market`, dan `jeumpa-serve` masih kerangka
+Crate `jeumpa-market` dan `jeumpa-serve` masih kerangka
 kosong. Pembanding eksternal Laya dan Kronos berjalan di `train/`, bukan
 sebagai crate, dan tidak pernah menjadi dependensi jalur keputusan
 (ADR-0006). Tidak ada crate `jeumpa-aceh` pada snapshot ini; rencana modul

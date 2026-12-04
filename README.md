@@ -99,7 +99,7 @@ One phase, one gate. A gate passes only when all five exist: green tests, metric
 | 1 · Probability baseline | binary/multiclass distributions, logistic baseline, small MLP, Brier/NLL | **passed (synthetic + real WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **passed with stated limits**: all measured; OOD measured on a real external cohort, where both detectors have high false-negative rates |
 | 3 · Rust inference | ONNX contract/export/load, Python↔Rust parity, replay, latency/RAM | **passed with stated limits**: contract/export/parity for linear and MLP, cross-process replay identical, p95 0.014/0.070 ms and ~6 MB resident RAM, offline replay identical. Measured on a 2 vCPU/4 GiB host, small graphs only |
-| 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research |
+| 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research: Stage A done (deterministic residual-VQ tokenizer, tests only, no metric claims) |
 | 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | planned |
 | 6 · Serving | structured API, CLI; WASM after runtime stability | planned |
 | 7 · Agent tools | sandbox, diff review, audit log | deferred |
@@ -111,7 +111,7 @@ Detailed tasks: [`TODO.md`](TODO.md). Gate definitions: [`docs/criteria.md`](doc
 ```
 crates/jeumpa-core/      tensors · numeric ops · deterministic primitives
 crates/jeumpa-decide/    probability · calibration · conformal · decisions
-crates/jeumpa-ncm/       planned: optional hierarchical codec/predictor inference
+crates/jeumpa-ncm/       residual-VQ tokenizer (Stage A); predictor still planned
 crates/jeumpa-market/    planned: time-series adapters · backtest · risk gate
 crates/jeumpa-serve/     planned: structured API · CLI · later WASM
 train/                   Python ONLY for training and evaluation (ADR-0002)

@@ -127,9 +127,11 @@ Tidak ada klaim di luar kedua dataset itu, dan test WDBC hanya 57 sampel.
 Rencana, urutan, dan syarat bukti: `docs/adr/0006-urutan-ncm-laya-kronos.md`.
 NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
 
-- [ ] Tahap A · NCM-1: tokenizer residual-VQ deterministik di `jeumpa-ncm`
+- [x] Tahap A · NCM-1: tokenizer residual-VQ deterministik di `jeumpa-ncm`
   (codebook, encode/decode, tes round-trip, kode stabil antar-jalan,
-  penolakan input non-finite). Belum ada klaim metrik di tahap ini.
+  penolakan input non-finite). Selesai: `ResidualVq` dengan 10 tes unit
+  dan 1 doctest; kode dikunci pada nilai eksplisit dan diulang di empat
+  thread. Belum ada klaim metrik, dan codebook belum dilatih.
 - [ ] Tahap B · NCM-2: predictor coarse-to-fine dan early exit; bandingkan
   Brier, NLL, ECE, coverage, set size, abstain, dan latency terhadap
   baseline Gate 1; bukti di `runs/004-ncm-baseline/`. Gate 4 hanya lulus

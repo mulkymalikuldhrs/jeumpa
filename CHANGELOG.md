@@ -6,6 +6,13 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `jeumpa-ncm`: tokenizer residual-VQ tahap A ADR-0006 — `ResidualVq`
+  dengan satu codebook per level, `encode`/`decode`/`quantize`, dan
+  `VqError` yang menyebut level/entri/indeks. Deterministik tanpa RNG:
+  pencarian urut indeks dan jarak kembar dimenangkan indeks terkecil.
+  Input non-finite, bentuk codebook yang rusak, jumlah kode salah, dan
+  kode di luar jangkauan ditolak. 10 tes unit + 1 doctest; belum ada
+  klaim metrik dan codebook belum dilatih.
 - `train/validate_bundle.py`: memvalidasi `model.json` terhadap
   `schemas/model-bundle.schema.json` dan dipanggil oleh
   `train/export_onnx.py` serta `scripts/parity.sh`. Field tak dikenal,

@@ -115,6 +115,10 @@ sama, belum lintas arsitektur.
 - [ ] Kompleksitas hanya dipertahankan bila manfaatnya terukur.
 
 ## Gate 5 · Time-series/market
+
+Dataset, target, horizon, split, dan asumsi biaya ditetapkan lebih dulu
+di ADR-0007. Data belum diunduh, jadi belum ada angka yang diklaim.
+
 - [ ] Split kronologis dan anti-lookahead tests hijau.
 - [ ] Target/horizon/unit didefinisikan.
 - [ ] Spread, fee, slippage, dan latency dimasukkan ke backtest.

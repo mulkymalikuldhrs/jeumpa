@@ -27,6 +27,19 @@ wdbc_prognostic:
   local_path: data/wdbc-prognostic/wdbc-prognostic.csv
   notes: "156 of 198 rows repeat a WDBC feature vector and are excluded at evaluation time"
 
+btcusd_bitstamp_1min:
+  source: Kaggle "Bitcoin Historical Data" (Zielak / mczielinski), Bitstamp BTC/USD 1-minute OHLCV
+  url: https://www.kaggle.com/datasets/mczielinski/bitcoin-historical-data
+  revision: PIN  # pin the dataset version at download; v706 covered 2012-2025-01-07
+  sha256: PIN   # fill from the downloaded file; never invent a hash
+  license: CC BY-SA 4.0
+  attribution: "Zielak (mczielinski), Bitcoin Historical Data, Kaggle"
+  used_for: phase5-market
+  target: "log return close(t+H)/close(t), terciles from train split (ADR-0007)"
+  horizons: [5m, 60m, 1440m]
+  local_path: data/btcusd-bitstamp-1min/
+  notes: "Not committed: ~397 MB and ShareAlike. Published derivatives of the data stay CC BY-SA 4.0; metric tables and models are not copies of the data."
+
 tinystories:
   source: hf://roneneldan/TinyStories
   revision: PIN          # ganti dengan commit hash setelah diunduh

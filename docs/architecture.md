@@ -79,7 +79,10 @@ dengan tes kontrak; jangan mengklaim modul tersebut sudah ada.
   (ADR-0004); bukan runtime ONNX umum.
 - `jeumpa-ncm`: codec/predictor hierarkis opsional. Tahap A selesai:
   tokenizer residual-VQ deterministik (encode/decode/quantize, penolakan
-  input non-finite). Predictor coarse-to-fine belum ada.
+  input non-finite), dikunci oleh fixture golden di
+  `crates/jeumpa-ncm/data/golden-tokenizer.txt` dan dibuktikan sama di
+  proses terpisah lewat bin `ncm_codes`. Predictor coarse-to-fine belum
+  ada.
 - `jeumpa-market`: adapter time-series, backtest, dan risk gate domain.
 - `jeumpa-serve`: CLI dan API structured inference.
 

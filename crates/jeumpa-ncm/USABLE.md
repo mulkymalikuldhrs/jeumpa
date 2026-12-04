@@ -32,6 +32,19 @@ Tes mengunci hasilnya pada kode yang ditulis eksplisit (`[1, 0]`), lalu
 mengulang encode di empat thread. Perubahan urutan pencarian akan
 menggagalkan tes, bukan lolos sebagai "hasil baru".
 
+Stabil antar-jalan diuji terpisah, karena panggilan berulang di satu
+proses tidak membuktikannya:
+
+- `data/golden-tokenizer.txt` memuat codebook 3 level, 8 input, dan kode
+  harapan yang dihitung tangan (termasuk beberapa jarak kembar).
+- Bin `ncm_codes` mencetak kode untuk fixture itu.
+- `tests/stability.rs` menjalankan bin tersebut **tiga kali sebagai proses
+  anak**, membandingkan stdout antar-proses dan dengan fixture, lalu
+  menguji bahwa hasil `decode` di-encode ulang menjadi kode yang sama.
+
+Perbedaan RNG, jam, alamat memori, atau urutan iterasi hash antar-jalan
+akan muncul sebagai keluaran yang berbeda dan menggagalkan tes.
+
 ## Belum bisa
 
 - **Melatih codebook.** Belum ada k-means atau residual k-means; codebook
@@ -49,7 +62,8 @@ menggagalkan tes, bukan lolos sebagai "hasil baru".
 
 ## Tes
 
-`cargo test -p jeumpa-ncm` menjalankan 10 tes unit dan 1 doctest:
+`cargo test -p jeumpa-ncm` menjalankan 10 tes unit, 3 tes integrasi, dan
+1 doctest:
 
 - round-trip eksak ketika input adalah jumlah vektor codebook;
 - menambah level tidak pernah memperbesar error rekonstruksi;
@@ -60,7 +74,11 @@ menggagalkan tes, bukan lolos sebagai "hasil baru".
 - penolakan input non-finite (NaN, +∞, −∞), codebook non-finite,
   dimensi nol, level kosong, panjang vektor salah, panjang input salah,
   jumlah kode salah, dan kode di luar jangkauan;
-- error rekonstruksi dilaporkan apa adanya untuk input di luar codebook.
+- error rekonstruksi dilaporkan apa adanya untuk input di luar codebook;
+- fixture golden cocok dengan encode di proses ini;
+- tiga proses terpisah menghasilkan kode yang identik satu sama lain dan
+  dengan fixture;
+- decode lalu encode ulang mengembalikan kode yang sama.
 
 Tidak ada metrik di `runs/` untuk tahap ini karena tidak ada klaim metrik
 yang dibuat.

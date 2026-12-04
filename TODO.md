@@ -129,9 +129,13 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
 
 - [x] Tahap A · NCM-1: tokenizer residual-VQ deterministik di `jeumpa-ncm`
   (codebook, encode/decode, tes round-trip, kode stabil antar-jalan,
-  penolakan input non-finite). Selesai: `ResidualVq` dengan 10 tes unit
-  dan 1 doctest; kode dikunci pada nilai eksplisit dan diulang di empat
-  thread. Belum ada klaim metrik, dan codebook belum dilatih.
+  penolakan input non-finite). Selesai: `ResidualVq` dengan 10 tes unit,
+  1 doctest, dan 3 tes integrasi. Kode dikunci pada nilai eksplisit,
+  diulang di empat thread, dan dibuktikan sama di proses terpisah:
+  `tests/stability.rs` menjalankan bin `ncm_codes` tiga kali sebagai
+  proses anak dan membandingkan keluarannya dengan fixture golden
+  `data/golden-tokenizer.txt`. Belum ada klaim metrik, dan codebook
+  belum dilatih.
 - [ ] Tahap B · NCM-2: predictor coarse-to-fine dan early exit; bandingkan
   Brier, NLL, ECE, coverage, set size, abstain, dan latency terhadap
   baseline Gate 1; bukti di `runs/004-ncm-baseline/`. Gate 4 hanya lulus

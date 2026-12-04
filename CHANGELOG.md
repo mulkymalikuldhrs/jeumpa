@@ -6,6 +6,13 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `train/validate_bundle.py`: memvalidasi `model.json` terhadap
+  `schemas/model-bundle.schema.json` dan dipanggil oleh
+  `train/export_onnx.py` serta `scripts/parity.sh`. Field tak dikenal,
+  tipe salah, dan field wajib yang hilang ditolak; `--self-test`
+  membuktikannya, sehingga kontrak ditegakkan alih-alih diasumsikan.
+  Dependensi Python baru: `jsonschema` 4.25.1 (MIT), Rust tetap tanpa
+  dependensi.
 - `crates/jeumpa-onnx/examples/gate3.rs` dan `scripts/gate3.sh`: replay
   lintas proses (dua PID, hash `model.json`/`model.onnx`/config/fixture,
   digest output bit-exact), benchmark latency p50/p95, peak RAM dari

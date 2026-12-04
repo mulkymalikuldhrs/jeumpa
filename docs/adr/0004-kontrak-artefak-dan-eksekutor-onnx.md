@@ -94,6 +94,26 @@ murah daripada runtime C++ dan binary per platform. Konsekuensinya juga
 tetap: model dengan operator lain (misalnya `Sigmoid`, `BatchNormalization`)
 tetap ditolak.
 
+## Revisi 2026-12-04 — kontrak ditegakkan di pipeline
+
+Schema hanya berarti bila ada yang menjalankannya. `model.json` kini
+divalidasi terhadap `schemas/model-bundle.schema.json` oleh
+`train/validate_bundle.py`, yang dipanggil di dua titik:
+
+- `train/export_onnx.py` menolak bundle yang tidak sah sebelum membaca
+  bobotnya, sehingga field tak dikenal gagal di ekspor, bukan lolos;
+- `scripts/parity.sh` menjalankannya sebelum dan sesudah ekspor.
+
+Karena semua objek memakai `additionalProperties: false`, field baru
+wajib ditambahkan ke schema lebih dulu. `--self-test` membuktikan
+penolakan itu: field tak dikenal di akar, field tak dikenal di `model`,
+tipe salah, dan field wajib yang hilang semuanya ditolak, sedangkan
+bundle yang tercatat diterima.
+
+Dependensi baru hanya di sisi Python: `jsonschema` 4.25.1 (MIT),
+tercatat di `train/requirements.txt`. Eksekutor Rust tetap tanpa
+dependensi, sesuai keputusan di atas.
+
 Bukti: `runs/005-wdbc-mlp/parity.json` — 57 baris fixture yang sama
 dengan kasus linear, 114 nilai, selisih maksimum 2,05e-12, argmax
 identik 57/57, 530 parameter, eksekusi ulang identik. Model MLP juga

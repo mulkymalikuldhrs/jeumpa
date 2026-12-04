@@ -20,6 +20,12 @@ berkas yang ada.
 
 `format` harus `jeumpa-model-bundle`; `format_version` harus `1`.
 Schema lengkap: [`schemas/model-bundle.schema.json`](../schemas/model-bundle.schema.json).
+
+Validasi dijalankan oleh `train/validate_bundle.py` dan dipanggil dari
+`train/export_onnx.py` serta `scripts/parity.sh`. Semua objek memakai
+`additionalProperties: false`, jadi field tak dikenal ditolak, bukan
+diabaikan; `train/validate_bundle.py --self-test` membuktikan penolakan
+itu dan menerima bundle yang tercatat.
 Field yang tidak dikenal ditolak.
 
 | Field | Arti |

@@ -28,6 +28,8 @@ import sys
 
 import numpy as np
 
+from validate_bundle import validate_path
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_BUNDLE_DIR = ROOT / "runs" / "002-wdbc-baseline"
 FIXTURE_PATH = ROOT / "runs" / "003-onnx-parity" / "fixture.json"
@@ -47,6 +49,12 @@ def sha256(path: pathlib.Path) -> str:
 
 def load_bundle(bundle_dir: pathlib.Path) -> dict:
     path = bundle_dir / "model.json"
+    failures = validate_path(path)
+    if failures:
+        raise SystemExit(
+            "bundle violates schemas/model-bundle.schema.json:\n  "
+            + "\n  ".join(failures)
+        )
     bundle = json.loads(path.read_text())
     if bundle.get("format") != "jeumpa-model-bundle":
         raise SystemExit(f"{path}: unexpected format {bundle.get('format')!r}")

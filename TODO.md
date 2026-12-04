@@ -136,6 +136,8 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   Brier, NLL, ECE, coverage, set size, abstain, dan latency terhadap
   baseline Gate 1; bukti di `runs/004-ncm-baseline/`. Gate 4 hanya lulus
   jika ada manfaat atau trade-off yang jelas dengan total parameter ≤40M.
+  Rancangan yang menetapkan bentuk predictor, aturan exit, metrik, dan
+  syarat berhenti lebih dulu: `docs/ncm-stage-b.md`.
 - [ ] Tahap C · Laya: harness pembanding di `train/` dengan versi paket,
   lisensi, dan jumlah parameter dicatat; tidak menjadi dependensi crate
   dan tidak masuk jalur keputusan.

@@ -98,7 +98,7 @@ One phase, one gate. A gate passes only when all five exist: green tests, metric
 | 0 · Foundation | tensor, ops, Linear/MLP, XOR baseline | **passed** |
 | 1 · Probability baseline | binary/multiclass distributions, logistic baseline, small MLP, Brier/NLL | **passed (synthetic + real WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **passed with stated limits**: all measured; OOD measured on a real external cohort, where both detectors have high false-negative rates |
-| 3 · Rust inference | ONNX contract/export/load, Python↔Rust parity, replay, latency/RAM | **passed with stated limits**: contract/export/parity for linear and MLP, cross-process replay identical, p95 0.010/0.055 ms and ~5 MB peak RSS, offline replay identical. Measured on a 2 vCPU/4 GiB host, small graphs only |
+| 3 · Rust inference | ONNX contract/export/load, Python↔Rust parity, replay, latency/RAM | **passed with stated limits**: contract/export/parity for linear and MLP, cross-process replay identical, p95 0.014/0.070 ms and ~6 MB resident RAM, offline replay identical. Measured on a 2 vCPU/4 GiB host, small graphs only |
 | 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research |
 | 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | planned |
 | 6 · Serving | structured API, CLI; WASM after runtime stability | planned |

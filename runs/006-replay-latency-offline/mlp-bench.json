@@ -2,13 +2,14 @@
   "format": "jeumpa-gate3-bench",
   "format_version": 1,
   "case": "mlp",
-  "pid": 9764,
+  "pid": 2623,
   "environment": {"cpu": "unknown", "cores": 2, "mem_total_kb": 4194304, "kernel": "linux"},
   "iterations": 300,
   "warmup": 20,
   "rows_per_batch": 57,
-  "batch": {"min_ms": 0.046758, "p50_ms": 0.047280, "p95_ms": 0.061504, "max_ms": 0.071435},
-  "single_row": {"min_ms": 0.002811, "p50_ms": 0.003015, "p95_ms": 0.003412, "max_ms": 0.014857},
-  "peak_rss_kb": 4480,
+  "batch": {"min_ms": 0.044182, "p50_ms": 0.046597, "p95_ms": 0.069840, "max_ms": 0.083936},
+  "single_row": {"min_ms": 0.002668, "p50_ms": 0.002762, "p95_ms": 0.003111, "max_ms": 0.005587},
+  "peak_rss_kb": 6176,
+  "peak_rss_source": "VmRSS",
   "targets": {"fast_path_ms": 500, "peak_ram_kb": 1572864}
 }

@@ -111,9 +111,11 @@ Tidak ada klaim di luar kedua dataset itu, dan test WDBC hanya 57 sampel.
   `./scripts/gate3.sh` menjalankan dua proses terpisah per kasus; digest
   output identik untuk linear (`6e1f0928…cb4a9`) dan MLP
   (`e729b850…1a28e3f`), dengan hash model, config, dan fixture dicatat.
-- [x] Ukur latency CPU dan peak RAM: p95 batch 57 baris 0,010 ms
-  (linear) dan 0,055 ms (MLP), p95 satu baris 0,0012/0,0030 ms, peak RSS
-  5.188/4.796 KB. Jauh di bawah target 500 ms dan 1,5 GB.
+- [x] Ukur latency CPU dan peak RAM: p95 batch 57 baris 0,0136 ms
+  (linear) dan 0,0698 ms (MLP), p95 satu baris 0,00166/0,00311 ms, peak
+  RAM 5.524/6.176 KB (`VmRSS`; host ini tidak menyediakan `VmHWM`, dan
+  harness gagal bila RAM tidak terukur). Jauh di bawah target 500 ms dan
+  1,5 GB.
 - [x] Uji offline tanpa network access: replay di `unshare -rn` dengan
   probe TCP keluar gagal, output identik dengan run online.
 - [x] Lulus Gate 3 dengan batas: semua syarat terukur di

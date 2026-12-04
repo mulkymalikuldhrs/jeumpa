@@ -8,12 +8,17 @@ setiap perubahan dokumentasi.
 ### Added
 - `crates/jeumpa-onnx/examples/gate3.rs` dan `scripts/gate3.sh`: replay
   lintas proses (dua PID, hash `model.json`/`model.onnx`/config/fixture,
-  digest output bit-exact), benchmark latency p50/p95, peak RSS dari
-  `VmHWM`, dan replay offline di dalam `unshare -rn`. Bukti:
-  `runs/006-replay-latency-offline/`; linear dan MLP masing-masing
-  0,010 ms dan 0,055 ms p95 (batch 57 baris), 5.188/4.796 KB peak RSS,
-  dan output offline identik dengan online. Gate 3 lulus dengan batas
-  host (2 vCPU/4 GiB, bukan perangkat acuan 8 GB).
+  digest output bit-exact), benchmark latency p50/p95, peak RAM dari
+  `VmHWM` dengan fallback `VmRSS`, dan replay offline di dalam
+  `unshare -rn`. Bukti: `runs/006-replay-latency-offline/`; linear dan
+  MLP masing-masing 0,0136 ms dan 0,0698 ms p95 (batch 57 baris),
+  5.524/6.176 KB peak RAM, dan output offline identik dengan online.
+  Gate 3 lulus dengan batas host (2 vCPU/4 GiB, bukan perangkat acuan
+  8 GB). Peak RAM yang tidak terukur (0 KB) kini menggagalkan gate,
+  bukan dianggap lulus.
+- `gate3.rs` mencatat `peak_rss_source` per kasus dan memakai `VmRSS`
+  bila kernel tidak mengekspos `VmHWM`, sehingga host tanpa `VmHWM`
+  tidak lagi melaporkan 0 KB sebagai bukti.
 - Kontrak artefak v1 menerima keluarga `mlp`: `model.hidden_activation`
   (`relu`/`tanh`), `model.selected_for_gate2`, dan `weights.layers`
   berisi `{values, bias}` per layer (ADR-0004, revisi 2026-12-04). Bundle

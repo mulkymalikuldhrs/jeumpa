@@ -25,6 +25,9 @@ Run ini menutup tiga syarat Gate 3 yang tersisa:
 - **Latency** — proses terpisah, warmup 20 iterasi, lalu 300 iterasi
   batch 57 baris dan 300 iterasi satu baris; p50/p95/min/maks dilaporkan.
 - **Peak RAM** — `VmHWM` dari `/proc/self/status` di proses pengukuran.
+  Bila kernel host tidak mengekspos `VmHWM`, dipakai `VmRSS` dan sumber
+  angkanya dicatat di `metrics.json` serta `*-bench.json`. Pembacaan nol
+  atau tidak tersedia membuat gate gagal, bukan lulus.
 - **Offline** — replay yang sama dijalankan di dalam `unshare -rn`
   (user + network namespace tanpa route). Sebelum itu `net-probe`
   memastikan koneksi TCP keluar memang gagal di namespace tersebut.
@@ -35,8 +38,8 @@ Run ini menutup tiga syarat Gate 3 yang tersisa:
 
 | Kasus | PID | Output SHA256 |
 |---|---|---|
-| linear | 8524 vs 8525 | `6e1f0928328356dc4896b807ca4b0f292c9dbf9792164021f8e4d404726cb4a9` |
-| MLP | 8527 vs 8528 | `e729b850d7d20e17d654acc715f061715aa5d7ef8a39595135c6573ac1a28e3f` |
+| linear | 2616 vs 2617 | `6e1f0928328356dc4896b807ca4b0f292c9dbf9792164021f8e4d404726cb4a9` |
+| MLP | 2619 vs 2620 | `e729b850d7d20e17d654acc715f061715aa5d7ef8a39595135c6573ac1a28e3f` |
 
 Hash yang sama di kedua proses untuk linear:
 `model.json` `72b26fc9…630d308`, `model.onnx` `eb9ef432…4a266d8d`,
@@ -48,20 +51,23 @@ config dan fixture sama. Tidak ada perbedaan satu bit pun.
 
 | Kasus | p50 batch | p95 batch | p50 satu baris | p95 satu baris |
 |---|---:|---:|---:|---:|
-| linear (62 parameter) | 0,0089 ms | 0,0102 ms | 0,00115 ms | 0,00123 ms |
-| MLP (530 parameter) | 0,0470 ms | 0,0546 ms | 0,00283 ms | 0,00296 ms |
+| linear (62 parameter) | 0,0084 ms | 0,0136 ms | 0,00110 ms | 0,00166 ms |
+| MLP (530 parameter) | 0,0466 ms | 0,0698 ms | 0,00276 ms | 0,00311 ms |
 
 Target jalur cepat: **< 500 ms**; terukur lebih dari empat orde di bawahnya.
 
 ### Peak RAM
 
-| Kasus | VmHWM |
-|---|---:|
-| linear | 5.188 KB |
-| MLP | 4.796 KB |
-| proses replay | 5.484 KB |
+| Kasus | Resident size | Sumber |
+|---|---:|---|
+| linear | 5.524 KB | `VmRSS` |
+| MLP | 6.176 KB | `VmRSS` |
 
-Target: **< 1,5 GB**; terukur sekitar 5 MB, termasuk binary dan data.
+Target: **< 1,5 GB**; terukur sekitar 6 MB, termasuk binary dan data.
+Host ini tidak mengekspos `VmHWM`, jadi angkanya adalah `VmRSS` saat
+benchmark berakhir — bukan high-water mark sejati, melainkan batas bawah
+untuk puncak pemakaian. Karena selisihnya terhadap target masih tiga orde,
+perbedaan metode tidak mengubah kesimpulan untuk graph sekecil ini.
 
 ### Offline
 
@@ -109,7 +115,8 @@ ambang terlampaui, atau output offline tidak identik.
 
 - Replay membandingkan dua proses pada binary dan mesin yang sama; lintas
   arsitektur atau versi compiler belum diuji.
-- Peak RSS adalah seluruh proses pengukuran, bukan hanya alokasi graph.
+- Peak RAM adalah resident size seluruh proses pengukuran, bukan hanya
+  alokasi graph; pada host ini nilainya `VmRSS`, bukan `VmHWM`.
 - Graph-nya kecil (57×30, 62 dan 530 parameter), jadi latency dan RSS
   yang rendah tidak membuktikan perilaku model besar.
 - Gate 3 lulus untuk artefak dan jalur inference ini; ia tidak mengklaim

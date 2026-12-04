@@ -71,12 +71,15 @@ nyata.
   2,05e-12 pada 114 nilai, argmax identik 57/57 keduanya, hasil eksekusi
   ulang identik.
 - [x] Replay untuk fixture identik lulus lintas proses dengan hash
-  model/config/input: dua proses berbeda (PID 8524/8525 dan 8527/8528)
-  menghasilkan digest output yang sama persis untuk linear maupun MLP;
-  hash `model.json`, `model.onnx`, config, dan fixture dicatat.
+  model/config/input: dua proses berbeda (PID 2616 vs 2617 dan 2619 vs
+  2620) menghasilkan digest output yang sama persis untuk linear maupun
+  MLP; hash `model.json`, `model.onnx`, config, dan fixture dicatat.
 - [x] Peak RAM <1,5 GB dan jalur cepat <500 ms terukur di host ini:
-  p95 batch 57 baris 0,010 ms (linear) dan 0,055 ms (MLP); p95 satu
-  baris 0,0012 ms dan 0,0030 ms; peak RSS 5.188 KB dan 4.796 KB.
+  p95 batch 57 baris 0,0136 ms (linear) dan 0,0698 ms (MLP); p95 satu
+  baris 0,00166 ms dan 0,00311 ms; peak RAM 5.524 KB dan 6.176 KB dari
+  `VmRSS` karena host pengukuran tidak mengekspos `VmHWM`. Harness gagal
+  bila pembacaan RAM nol atau tidak tersedia, jadi angka yang hilang
+  tidak pernah dilaporkan sebagai lulus.
 - [x] Uji offline: replay dijalankan di dalam `unshare -rn` (network
   namespace tanpa route), setelah probe TCP keluar gagal
   (`Network is unreachable`), dan outputnya identik dengan run online.

@@ -189,20 +189,26 @@ fn probabilities_json(outputs: &[Vec<f32>]) -> String {
     format!("[{}]", rows.join(", "))
 }
 
-fn peak_rss_kb() -> usize {
-    fs::read_to_string("/proc/self/status")
-        .ok()
-        .and_then(|status| {
-            status
-                .lines()
-                .find(|line| line.starts_with("VmHWM:"))
-                .and_then(|line| {
-                    line.split_whitespace()
-                        .nth(1)
-                        .and_then(|kb| kb.parse().ok())
-                })
-        })
-        .unwrap_or(0)
+/// Resident size of this process, with the field it came from.
+///
+/// `VmHWM` is the high-water mark and is preferred. Some kernels and
+/// container runtimes expose only `VmRSS`, so fall back to it instead of
+/// reporting a missing measurement as zero kilobytes.
+fn peak_rss_kb() -> Result<(usize, &'static str), String> {
+    let status = fs::read_to_string("/proc/self/status")
+        .map_err(|error| format!("read /proc/self/status: {error}"))?;
+    for field in ["VmHWM:", "VmRSS:"] {
+        let value = status
+            .lines()
+            .find(|line| line.starts_with(field))
+            .and_then(|line| line.split_whitespace().nth(1))
+            .and_then(|kb| kb.parse::<usize>().ok());
+        if let Some(kb) = value {
+            let source = if field == "VmHWM:" { "VmHWM" } else { "VmRSS" };
+            return Ok((kb, source));
+        }
+    }
+    Err("neither VmHWM nor VmRSS is present in /proc/self/status".to_string())
 }
 
 fn replay(case: &Case, out: &str) -> Result<(), String> {
@@ -212,6 +218,7 @@ fn replay(case: &Case, out: &str) -> Result<(), String> {
         .run(&loaded.rows)
         .map_err(|error| error.to_string())?;
     let digest = output_digest(&outputs);
+    let (rss, rss_source) = peak_rss_kb().unwrap_or((0, "unavailable"));
     let report = format!(
         concat!(
             "{{\n",
@@ -221,7 +228,7 @@ fn replay(case: &Case, out: &str) -> Result<(), String> {
             "  \"pid\": {},\n",
             "  \"model\": {{\"bundle_sha256\": \"{}\", \"onnx_sha256\": \"{}\", \"config_sha256\": \"{}\"}},\n",
             "  \"input\": {{\"fixture_sha256\": \"{}\", \"samples\": {}, \"features\": {}}},\n",
-            "  \"output\": {{\"samples\": {}, \"output_sha256\": \"{}\", \"peak_rss_kb\": {}, \"probabilities\": {}}}\n",
+            "  \"output\": {{\"samples\": {}, \"output_sha256\": \"{}\", \"peak_rss_kb\": {}, \"peak_rss_source\": \"{}\", \"probabilities\": {}}}\n",
             "}}\n"
         ),
         case.name,
@@ -234,7 +241,8 @@ fn replay(case: &Case, out: &str) -> Result<(), String> {
         loaded.rows.first().map_or(0, Vec::len),
         outputs.len(),
         digest,
-        peak_rss_kb(),
+        rss,
+        rss_source,
         probabilities_json(&outputs)
     );
     write(out, &report)?;
@@ -343,7 +351,7 @@ fn bench(case: &Case, out: &str) -> Result<(), String> {
     batch.sort_by(|a, b| a.total_cmp(b));
     single.sort_by(|a, b| a.total_cmp(b));
 
-    let peak = peak_rss_kb();
+    let (peak, peak_source) = peak_rss_kb().unwrap_or((0, "unavailable"));
     let environment = environment_json();
     let report = format!(
         concat!(
@@ -359,6 +367,7 @@ fn bench(case: &Case, out: &str) -> Result<(), String> {
             "  \"batch\": {{\"min_ms\": {:.6}, \"p50_ms\": {:.6}, \"p95_ms\": {:.6}, \"max_ms\": {:.6}}},\n",
             "  \"single_row\": {{\"min_ms\": {:.6}, \"p50_ms\": {:.6}, \"p95_ms\": {:.6}, \"max_ms\": {:.6}}},\n",
             "  \"peak_rss_kb\": {},\n",
+            "  \"peak_rss_source\": \"{}\",\n",
             "  \"targets\": {{\"fast_path_ms\": {}, \"peak_ram_kb\": {}}}\n",
             "}}\n"
         ),
@@ -377,17 +386,19 @@ fn bench(case: &Case, out: &str) -> Result<(), String> {
         single[single.len() * 95 / 100],
         single[single.len() - 1],
         peak,
+        peak_source,
         FAST_PATH_TARGET_MS,
         PEAK_RAM_TARGET_KB
     );
     write(out, &report)?;
     println!(
-        "bench   [{}] batch p50 {:.3} ms p95 {:.3} ms, single-row p50 {:.4} ms, peak RSS {} kB",
+        "bench   [{}] batch p50 {:.3} ms p95 {:.3} ms, single-row p50 {:.4} ms, peak RSS {} kB ({})",
         case.name,
         batch[batch.len() / 2],
         batch[batch.len() * 95 / 100],
         single[single.len() / 2],
-        peak
+        peak,
+        peak_source
     );
     Ok(())
 }
@@ -530,6 +541,8 @@ fn orchestrate() -> Result<(), String> {
     let mut ram_passed = true;
     let mut latency_json = Vec::new();
     let mut ram_json = Vec::new();
+    let mut peak_source_json = Vec::new();
+    let mut peak_sources: Vec<String> = Vec::new();
     for case in cases {
         let out = format!("{OUT_DIR}/{}-bench.json", case.name);
         let bench = read_json(&out)?;
@@ -547,11 +560,23 @@ fn orchestrate() -> Result<(), String> {
             .get("peak_rss_kb")
             .and_then(Json::as_f64)
             .ok_or("bench peak_rss_kb is missing")? as usize;
+        let peak_source = bench
+            .get("peak_rss_source")
+            .and_then(Json::as_str)
+            .unwrap_or("unavailable")
+            .to_string();
         if p95 > FAST_PATH_TARGET_MS || single_p95 > FAST_PATH_TARGET_MS {
             latency_passed = false;
             failures.push(format!("{} latency above target", case.name));
         }
-        if peak > PEAK_RAM_TARGET_KB {
+        // A zero or missing reading is an unmeasured gate, never a pass.
+        if peak == 0 {
+            ram_passed = false;
+            failures.push(format!(
+                "{} peak RAM unmeasured (peak_rss_source: {peak_source})",
+                case.name
+            ));
+        } else if peak > PEAK_RAM_TARGET_KB {
             ram_passed = false;
             failures.push(format!("{} peak RAM above target", case.name));
         }
@@ -564,6 +589,10 @@ fn orchestrate() -> Result<(), String> {
             single_p95,
         ));
         ram_json.push(format!("\"{}\": {peak}", case.name));
+        peak_source_json.push(format!("\"{}\": \"{peak_source}\"", case.name));
+        if !peak_sources.contains(&peak_source) {
+            peak_sources.push(peak_source);
+        }
     }
 
     let mut parity_json = Vec::new();
@@ -603,6 +632,42 @@ fn orchestrate() -> Result<(), String> {
         })
         .collect();
 
+    let cores = std::thread::available_parallelism().map_or(0, |value| value.get());
+    let mem_total_kb = fs::read_to_string("/proc/meminfo")
+        .ok()
+        .and_then(|text| {
+            text.lines()
+                .find(|line| line.starts_with("MemTotal:"))
+                .and_then(|line| {
+                    line.split_whitespace()
+                        .nth(1)
+                        .and_then(|kb| kb.parse::<usize>().ok())
+                })
+        })
+        .unwrap_or(0);
+    let mut limits = vec![
+        format!(
+            "Latency and RSS are measured on this host only; the target names a CPU/8 GB reference device and this host has {cores} cores and {mem_total_kb} kB RAM."
+        ),
+        "Peak RAM is the resident size of the whole measurement process, not just the graph's allocations."
+            .to_string(),
+        "Replay compares two processes on the same binary and machine; it does not cover other architectures."
+            .to_string(),
+        "Offline isolation is shown for the inference path only, via a private network namespace; no general network policy is claimed."
+            .to_string(),
+    ];
+    if peak_sources.iter().any(|source| source == "VmRSS") {
+        limits.push(
+            "This kernel exposes no VmHWM in /proc/self/status, so peak RAM falls back to VmRSS: a resident size sampled when the benchmark ends, not a true high-water mark."
+                .to_string(),
+        );
+    }
+    let limits_json = limits
+        .iter()
+        .map(|limit| format!("{limit:?}"))
+        .collect::<Vec<_>>()
+        .join(",\n    ");
+
     let passed = failures.is_empty();
     let metrics = format!(
         concat!(
@@ -619,15 +684,11 @@ fn orchestrate() -> Result<(), String> {
             "  \"parity\": {{{}}},\n",
             "  \"latency\": {{{}}},\n",
             "  \"peak_rss_kb\": {{{}}},\n",
+            "  \"peak_rss_source\": {{{}}},\n",
             "  \"offline\": {{\"unshare_available\": {}, \"outputs_identical\": {}, \"file\": \"runs/006-replay-latency-offline/offline.json\"}},\n",
             "  \"checks\": [{}],\n",
             "  \"failures\": [{}],\n",
-            "  \"limits\": [\n",
-            "    \"Latency and RSS are measured on this host only; the target names a CPU/8 GB reference device and this host has {} cores and {} kB RAM.\",\n",
-            "    \"Peak RSS is the whole measurement process (VmHWM), not just the graph's allocations.\",\n",
-            "    \"Replay compares two processes on the same binary and machine; it does not cover other architectures.\",\n",
-            "    \"Offline isolation is shown for the inference path only, via a private network namespace; no general network policy is claimed.\"\n",
-            "  ]\n",
+            "  \"limits\": [\n    {}\n  ]\n",
             "}}\n"
         ),
         DATE,
@@ -643,6 +704,7 @@ fn orchestrate() -> Result<(), String> {
         parity_json.join(", "),
         latency_json.join(", "),
         ram_json.join(", "),
+        peak_source_json.join(", "),
         unshare_available,
         offline_identical,
         checks
@@ -655,14 +717,7 @@ fn orchestrate() -> Result<(), String> {
             .map(|failure| format!("{:?}", failure))
             .collect::<Vec<_>>()
             .join(", "),
-        std::thread::available_parallelism().map_or(0, |value| value.get()),
-        fs::read_to_string("/proc/meminfo")
-            .ok()
-            .and_then(|text| text
-                .lines()
-                .find(|line| line.starts_with("MemTotal:"))
-                .and_then(|line| line.split_whitespace().nth(1).and_then(|kb| kb.parse::<usize>().ok())))
-            .unwrap_or(0),
+        limits_json,
     );
     write(&format!("{OUT_DIR}/metrics.json"), &metrics)?;
 

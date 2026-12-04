@@ -41,10 +41,11 @@ per kasus dengan ONNX Runtime 1.32.0.
 Replay lintas proses (`scripts/gate3.sh`): dua proses terpisah per kasus
 menghasilkan digest output yang sama persis, dengan hash model, config,
 dan fixture tercatat di `runs/006-replay-latency-offline/`. Latency CPU
-(host 2 vCPU/4 GiB, `--release`, 300 iterasi): p95 0,0102 ms (linear) dan
-0,0546 ms (MLP) untuk batch 57 baris; p95 satu baris 0,0012/0,0030 ms.
-Peak RSS 5.188 KB dan 4.796 KB. Replay yang sama di dalam `unshare -rn`
-menghasilkan output identik setelah probe TCP keluar gagal.
+(host 2 vCPU/4 GiB, `--release`, 300 iterasi): p95 0,0136 ms (linear) dan
+0,0698 ms (MLP) untuk batch 57 baris; p95 satu baris 0,00166/0,00311 ms.
+Peak RAM 5.524 KB dan 6.176 KB dari `VmRSS` (host ini tidak mengekspos
+`VmHWM`; sumbernya dicatat di `metrics.json`). Replay yang sama di dalam
+`unshare -rn` menghasilkan output identik setelah probe TCP keluar gagal.
 
 ## Belum bisa
 

@@ -50,14 +50,25 @@ WDBC hanya 57 sampel dan datasetnya benchmark diagnostik publik.
   `abstained_low_confidence`), dan tetap melaporkan hasil policy
   `max_prob` saja sebagai pembanding di `metrics.json`.
 - [x] OOD/unbound false-positive dan false-negative dilaporkan untuk dua
-  detektor dan dua set unbound. **Batas:** set unbound adalah korupsi
-  sintetis dari baris test, bukan data dari domain lain, jadi ini bukti
-  bahwa pengukuran berjalan, bukan bukti kemampuan OOD di lapangan.
+  detektor pada kohort eksternal nyata. Ambang ditetapkan pada split
+  validation dengan target FPR 0,05. Pada test WDBC: FPR 0,105 (6/57)
+  untuk `1 - max_prob` dan 0,070 (4/57) untuk RMS fitur terstandardisasi.
+  Pada 42 kasus WDBC Prognostic yang vektor 30 fiturnya tidak muncul di
+  WDBC: FNR 0,952 (40/42) dan 0,857 (36/42). **Batas:** kohort eksternal
+  memakai 30 fitur inti yang sama (kohort dan endpoint berbeda,
+  modalitasnya sama), dan kedua detektor masih melewatkan lebih dari 85%
+  kasus. Ini bukti pengukuran pada data nyata, bukan bukti kemampuan OOD
+  yang memadai; peningkatan detektor tetap tugas terbuka di `TODO.md`.
 
 Bukti: `runs/002-wdbc-baseline/metrics.json` bagian `reliability` dan
-`ood`, serta `runs/001-probability-baseline/metrics.json` bagian
-`reliability`. Satu hal yang belum ditutup: pengukuran OOD pada data OOD
-nyata.
+`ood`, `runs/004-seed-sweep/REPORT.md` untuk 10 seed, serta
+`runs/001-probability-baseline/metrics.json` bagian `reliability`. Data
+OOD: WDBC Prognostic (UCI ID 16, CC BY 4.0), tercatat di
+`configs/datasets.yaml` dan `data/wdbc-prognostic/PROVENANCE.md` dengan
+hash `a9e6c6bf…28e01`. Tidak ada lagi set unbound sintetis; angka di atas
+direproduksi ulang dengan
+`cargo run --release -p jeumpa-decide --example wdbc_baseline` tanpa
+perubahan pada `runs/`.
 
 ## Gate 3 · Rust inference — PASSED dengan batas
 - [x] Kontrak artefak model v1 tercatat dan dapat diperiksa

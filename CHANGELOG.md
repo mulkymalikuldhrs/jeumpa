@@ -6,6 +6,16 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `train/laya_compare.py` + `train/requirements-laya.txt`: harness
+  pembanding Laya tahap C ADR-0006. Paket dipin (`laya` 0.5.12,
+  Apache-2.0, torch CPU, transformers, huggingface_hub), checkpoint
+  `convaiinnovations/laya` 421M dicatat menurut model card, bobot tidak
+  disimpan di repo, dan tidak ada crate yang bergantung padanya. Dua
+  render teks dari fixture Gate 1 diukur; hasilnya Laya mengembalikan
+  satu kelas untuk semua 57 baris (akurasi 0,4035 = mayoritas) dengan
+  Brier/NLL lebih buruk dari baseline, dicatat sebagai kolaps di
+  `runs/007-laya-comparison/` beserta peringatan checkpoint tentang
+  temperature yang tidak sah.
 - `jeumpa-ncm`: tokenizer residual-VQ tahap A ADR-0006 — `ResidualVq`
   dengan satu codebook per level, `encode`/`decode`/`quantize`, dan
   `VqError` yang menyebut level/entri/indeks. Deterministik tanpa RNG:

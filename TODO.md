@@ -138,9 +138,13 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   jika ada manfaat atau trade-off yang jelas dengan total parameter ≤40M.
   Rancangan yang menetapkan bentuk predictor, aturan exit, metrik, dan
   syarat berhenti lebih dulu: `docs/ncm-stage-b.md`.
-- [ ] Tahap C · Laya: harness pembanding di `train/` dengan versi paket,
+- [x] Tahap C · Laya: harness pembanding di `train/` dengan versi paket,
   lisensi, dan jumlah parameter dicatat; tidak menjadi dependensi crate
-  dan tidak masuk jalur keputusan.
+  dan tidak masuk jalur keputusan. Selesai pada fixture WDBC Gate 1:
+  `laya` 0.5.12 (Apache-2.0, checkpoint 421M menurut model card), dua
+  render teks, hasil di `runs/007-laya-comparison/`. Laya mengembalikan
+  satu kelas untuk semua 57 baris (akurasi 0,4035 = mayoritas) dan lebih
+  buruk dari baseline; dicatat sebagai kolaps, bukan kemampuan Laya.
 - [ ] Tetapkan baseline pembanding dari Fase 1–3.
 - [ ] Implementasikan residual VQ/tokenizer hanya jika sesuai dengan tugas.
 - [ ] Uji hierarchical predictor dan coarse-to-fine inference.

@@ -1,0 +1,193 @@
+{
+  "session": "007-laya-comparison",
+  "date": "2026-12-04",
+  "phase": 4,
+  "task": "external-comparator-laya",
+  "status": "measured",
+  "comparator": {
+    "name": "Laya",
+    "package": "laya",
+    "version": "0.5.12",
+    "license": "Apache-2.0",
+    "checkpoint": "convaiinnovations/laya",
+    "checkpoint_params_declared": 421000000,
+    "parameters_measured_here": false,
+    "weights_in_repo": false,
+    "decision_path": false,
+    "inference_device": "cpu",
+    "torch_threads": 1,
+    "fine_tuned_for_this_task": false
+  },
+  "dataset": {
+    "fixture": "runs/003-onnx-parity/fixture.json",
+    "fixture_sha256": "67a3d2b70c1fc49a4cc6785c3c0386c3fda48fb61afe3be407e8b1a7a6924ba0",
+    "baseline_reference": "runs/002-wdbc-baseline/python_reference.json",
+    "baseline_reference_sha256": "5eb57903aa334442739adfd91869f8c8be3aa8d472ce7f24527076af647dd96e",
+    "samples": 57,
+    "split": "test",
+    "majority_class_accuracy": 0.596491,
+    "adaptation": "Laya takes text; each row is de-standardised with the bundle mean/std and rendered as named measurements. Two pre-declared renderings are reported and neither is tuned."
+  },
+  "versions": {
+    "laya": "0.5.12",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.26.0",
+    "huggingface_hub": "2.6.0"
+  },
+  "laya": {
+    "measurements": {
+      "samples": 57,
+      "classes": [
+        "benign",
+        "malignant"
+      ],
+      "accuracy": 0.403509,
+      "brier": 0.689064,
+      "nll": 0.910126,
+      "ece": 0.2891,
+      "bins": 15,
+      "reliability": [
+        {
+          "bin": 7,
+          "lower": 0.466667,
+          "upper": 0.533333,
+          "count": 3,
+          "mean_confidence": 0.511067,
+          "accuracy": 0.333333
+        },
+        {
+          "bin": 8,
+          "lower": 0.533333,
+          "upper": 0.6,
+          "count": 8,
+          "mean_confidence": 0.567512,
+          "accuracy": 0.625
+        },
+        {
+          "bin": 9,
+          "lower": 0.6,
+          "upper": 0.666667,
+          "count": 16,
+          "mean_confidence": 0.6364,
+          "accuracy": 0.5625
+        },
+        {
+          "bin": 10,
+          "lower": 0.666667,
+          "upper": 0.733333,
+          "count": 14,
+          "mean_confidence": 0.697929,
+          "accuracy": 0.357143
+        },
+        {
+          "bin": 11,
+          "lower": 0.733333,
+          "upper": 0.8,
+          "count": 11,
+          "mean_confidence": 0.765927,
+          "accuracy": 0.181818
+        },
+        {
+          "bin": 12,
+          "lower": 0.8,
+          "upper": 0.866667,
+          "count": 5,
+          "mean_confidence": 0.8214,
+          "accuracy": 0.2
+        }
+      ],
+      "choice_counts": {
+        "malignant": 57
+      },
+      "distinct_choices": 1,
+      "collapsed_to_one_class": true,
+      "abstentions": 0,
+      "abstain_reported": false,
+      "prediction_set_mean_size": null,
+      "prediction_set_coverage": null
+    },
+    "narrative": {
+      "samples": 57,
+      "classes": [
+        "benign",
+        "malignant"
+      ],
+      "accuracy": 0.403509,
+      "brier": 1.1266,
+      "nll": 2.142529,
+      "ece": 0.568446,
+      "bins": 15,
+      "reliability": [
+        {
+          "bin": 14,
+          "lower": 0.933333,
+          "upper": 1.0,
+          "count": 57,
+          "mean_confidence": 0.971954,
+          "accuracy": 0.403509
+        }
+      ],
+      "choice_counts": {
+        "malignant": 57
+      },
+      "distinct_choices": 1,
+      "collapsed_to_one_class": true,
+      "abstentions": 0,
+      "abstain_reported": false,
+      "prediction_set_mean_size": null,
+      "prediction_set_coverage": null
+    }
+  },
+  "baseline_calibrated_reference": {
+    "samples": 57,
+    "classes": [
+      "benign",
+      "malignant"
+    ],
+    "accuracy": 0.982456,
+    "brier": 0.019805,
+    "nll": 0.029052,
+    "ece": 0.018375,
+    "bins": 15,
+    "reliability": [
+      {
+        "bin": 11,
+        "lower": 0.733333,
+        "upper": 0.8,
+        "count": 1,
+        "mean_confidence": 0.736339,
+        "accuracy": 0.0
+      },
+      {
+        "bin": 13,
+        "lower": 0.866667,
+        "upper": 0.933333,
+        "count": 1,
+        "mean_confidence": 0.887178,
+        "accuracy": 1.0
+      },
+      {
+        "bin": 14,
+        "lower": 0.933333,
+        "upper": 1.0,
+        "count": 55,
+        "mean_confidence": 0.996396,
+        "accuracy": 1.0
+      }
+    ]
+  },
+  "baseline_gate1_stored_uncalibrated": {
+    "accuracy": 0.982456,
+    "brier": 0.024335,
+    "nll": 0.048395,
+    "source": "runs/002-wdbc-baseline/metrics.json models.logistic_regression.test"
+  },
+  "notes": [
+    "Both sides use the same metric code, bins and clip epsilon.",
+    "Laya's prediction_set is returned empty on this use; coverage is therefore null and not compared with the Gate 2 conformal set.",
+    "A comparator that answers one class for every row is recorded as a collapse; accuracy alone would hide it.",
+    "Checkpoint parameters are the model card's declared 421M for the English root checkpoint, not counted from tensors.",
+    "This measures Laya out of the box on a task it was not trained for; it is not an estimate of Laya's accuracy on text decisions.",
+    "Laya warned at runtime: 'this checkpoint ships invalid temperatures or values outside [0.5, 5] ... Treat confidence from the affected entries as uncalibrated'; ECE here is therefore a property of the shipped checkpoint, not of its calibration."
+  ]
+}

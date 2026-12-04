@@ -80,10 +80,12 @@ abstain dan selective risk pada 51 yang dijawab adalah 0. Rincian:
 Reliability bins kini tersimpan di `metrics.json`. Baseline OOD/unbound
 memakai ambang pada target false-positive 0,05: pada test WDBC detektor
 confidence menandai 6 dari 57 sampel (FPR 0,105) dan detektor jarak fitur
-4 dari 57 (0,070). Pada set geser +3 SD, confidence mendeteksi 0/57
-sedangkan jarak fitur 57/57; pada kolom yang diacak, confidence 16/57 dan
-jarak fitur 0/57. Set unbound itu masih korupsi sintetis, bukan domain
-lain.
+4 dari 57 (0,070). Set OOD kini data nyata: **WDBC Prognostic** (UCI ID
+16, CC BY 4.0), 30 fitur inti sel yang sama dengan pasien dan endpoint
+berbeda. Karena 156 dari 198 barisnya mengulang vektor fitur WDBC, baris
+itu dibuang saat evaluasi dan tersisa 42 kasus; confidence mendeteksi
+2/42 (FNR 0,952) dan jarak fitur 6/42 (FNR 0,857). Pada pergeseran nyata,
+kedua detektor hampir buta.
 
 Decision head, parity ONNX/Rust, latency, dan peak RAM belum memiliki
 hasil yang boleh diklaim. Snapshot ini juga tidak memuat
@@ -119,7 +121,7 @@ tindakan lanjutan.
 |---|---|---|
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
 | 1 · Probability baseline | distribusi binary/multiclass, logistic regression, MLP kecil, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
-| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus dengan batas**: semua terukur; OOD baru pada set unbound sintetis |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus dengan batas**: semua terukur; OOD pada kohort eksternal nyata, tetapi kedua detektor masih lemah (FNR 0,952/0,857) |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **sebagian**: kontrak, ekspor, dan parity terukur; replay, latency/RAM, uji offline belum |
 | 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | rencana |

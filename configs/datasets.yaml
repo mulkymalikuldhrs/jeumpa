@@ -14,6 +14,19 @@ wdbc:
   provenance: data/wdbc/PROVENANCE.md
   local_path: data/wdbc/wdbc.csv
 
+wdbc_prognostic:
+  source: UCI ML Repository dataset 16 (Breast Cancer Wisconsin, Prognostic)
+  url: https://archive.ics.uci.edu/dataset/16/breast+cancer+wisconsin+prognostic
+  revision: wpbc.data as published 1995, retrieved 2026-12-03
+  sha256: a9e6c6bf13098de502914bfeb59aa20ef03bf0579a6dcc0d373acdd1baf28e01
+  archive_sha256: 730c9fa3030704c25f0acb936154595197c34334b816e7d706f342ff7710f09a
+  license: CC BY 4.0
+  used_for: ood-external
+  label_definition: "not used; 30 nucleus features only. Published outcome R/N (recurrence) dropped at extraction"
+  provenance: data/wdbc-prognostic/PROVENANCE.md
+  local_path: data/wdbc-prognostic/wdbc-prognostic.csv
+  notes: "156 of 198 rows repeat a WDBC feature vector and are excluded at evaluation time"
+
 tinystories:
   source: hf://roneneldan/TinyStories
   revision: PIN          # ganti dengan commit hash setelah diunduh

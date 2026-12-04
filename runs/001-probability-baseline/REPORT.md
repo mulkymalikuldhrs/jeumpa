@@ -8,6 +8,13 @@
   SHA256 `f106d4b9e024dd28e552d545452f9fe8a8cca6f37458b74ee4d7370a412bf761`
 - Model/config hash: `sha256:9d25485e63d48dfcea32483c7233c1b70f932176d97c2fa211e380cfa990ec4c`
 
+> **Status klaim (2026-12-03):** seluruh angka di laporan ini berasal dari
+> satu seed (1337) dan satu split. Sweep 10 seed ada di
+> `runs/004-seed-sweep/`: akurasi model terpilih rata-rata 0,7175
+> (rentang 0,6250–0,8167), NLL 0,6709 (0,5497–0,7896), ECE sesudah
+> kalibrasi 0,1026 (0,0745–0,1348), coverage 0,8967 (0,8333–0,9333).
+> Angka di bawah adalah satu sampel dari rentang itu, bukan estimasi.
+
 ## Yang dikerjakan
 
 Tugas klasifikasi 3 kelas dengan 4 fitur, 400 sampel per kelas, noise
@@ -61,7 +68,8 @@ Parameter: prior 3, logistic 15, MLP 131. Semua jauh di bawah plafon 40M.
 
 ## Yang belum diukur
 
-- Varians antar-seed dan interval kepercayaan.
+- Interval kepercayaan formal: varians antar-seed sudah diukur pada 10
+  seed di `runs/004-seed-sweep/`, tetapi rentang min–maks bukan CI.
 - OOD/unbound.
 - Reliability diagram sebagai gambar. Bin dan statistiknya sudah
   tersimpan di `metrics.json` bagian `reliability` (15 bin, sebelum dan

@@ -45,11 +45,14 @@ bukan kualitas probabilitas atau performa umum.
   (WDBC, UCI ID 17, CC BY 4.0) dengan definisi label dan split tercatat:
   `runs/002-wdbc-baseline/metrics.json` dan `runs/002-wdbc-baseline/REPORT.md`.
 
-Catatan: dua tugas, satu seed masing-masing. Tugas sintetis
-(`synthetic-gaussian-blobs-v1`) memverifikasi pipeline; WDBC adalah
-bukti pertama pada data pihak ketiga. Logistic regression mengalahkan
-MLP di keduanya. Tidak ada klaim di luar kedua dataset itu, dan test
-WDBC hanya 57 sampel.
+Catatan: dua tugas, satu seed di run 001/002, lalu diulang pada 10 seed
+(`runs/004-seed-sweep/`). Tugas sintetis (`synthetic-gaussian-blobs-v1`)
+memverifikasi pipeline; WDBC adalah bukti pertama pada data pihak ketiga.
+Pada 10 seed, validasi memilih logistic 10/10 di sintetis tetapi hanya
+6/10 di WDBC (MLP 4/10), dan akurasi rata-rata kedua arsitektur di WDBC
+sama (0,9649); yang membedakan hanya NLL (logistic 0,1189 vs MLP 0,1846).
+Temperature menurunkan NLL tetapi rata-rata ECE naik di kedua tugas.
+Tidak ada klaim di luar kedua dataset itu, dan test WDBC hanya 57 sampel.
 
 ## Fase 2 · Calibration, uncertainty, conformal — SEBAGIAN
 - [x] Implementasikan temperature scaling pada calibration split yang terpisah.
@@ -73,11 +76,19 @@ WDBC hanya 57 sampel.
 - [x] Ukur false-positive pada test dan false-negative pada dua set
   unbound tercatat. Bukti: `runs/002-wdbc-baseline/metrics.json` bagian
   `ood`.
-- [ ] Ulangi pengukuran OOD pada data OOD nyata; set saat ini adalah
-  korupsi sintetis dari baris test, bukan domain lain.
+- [x] Ganti set unbound sintetis dengan data OOD nyata: WDBC Prognostic
+  (UCI ID 16, CC BY 4.0) di `data/wdbc-prognostic/`. 156 dari 198 baris
+  mengulang vektor fitur WDBC dan dibuang saat evaluasi; 42 kasus diukur.
+  Hasil: deteksi 2/42 (FNR 0,952) untuk `1 - max_prob` dan 6/42
+  (FNR 0,857) untuk RMS fitur, dengan FPR test tetap 0,105 dan 0,070.
+  Bukti: `runs/002-wdbc-baseline/metrics.json` bagian `ood`, dan
+  `runs/004-seed-sweep/REPORT.md` untuk 10 seed.
+- [ ] Naikkan kemampuan deteksi OOD: kedua detektor masih melewatkan
+  >85% kasus eksternal nyata. Calon: skor jarak Mahalanobis, k-NN
+  distance, atau ensemble; belum diukur.
 - [x] Catat Brier/NLL/ECE sebelum dan sesudah calibration.
 - [x] Tulis `USABLE.md` dan lulus Gate 2 dengan batas yang dinyatakan:
-  OOD diukur pada set unbound sintetis; set conformal kosong sudah
+  OOD diukur pada kohort eksternal nyata (FNR masih tinggi); set conformal kosong sudah
   terhubung ke policy abstain.
 
 ## Fase 3 · Rust inference dan ONNX — SEBAGIAN

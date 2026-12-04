@@ -1,0 +1,19 @@
+{
+  "format": "jeumpa-model-bundle",
+  "format_version": 1,
+  "created": "2026-12-03",
+  "session": "runs/004-seed-sweep/wdbc/seed-1342",
+  "task": "wdbc-binary-classification",
+  "label_definition": "diagnosis column: M (malignant) -> class 1, B (benign) -> class 0; published clinical label, no relabelling",
+  "model": {"name": "logistic_regression", "kind": "softmax_regression", "params": 62, "features": 30, "classes": ["benign", "malignant"], "selected_on": "validation", "selection_criterion": "lowest nll"},
+  "training": {"seed": 1342, "config_sha256": "8678237deba5b73997717ff0952e9158458c3da58a39958511077e3ea0963d75", "dataset": {"name": "breast-cancer-wisconsin-diagnostic", "csv": "data/wdbc/wdbc.csv", "csv_sha256": "d2b217a64772ce7bedbcc2cc39bbbc5d3ffe728e637cb25971cd945f208f3d1c", "license": "CC BY 4.0"}},
+  "preprocessing": {"type": "z-score", "fit_split": "train", "mean": [13.840652, 19.236176, 89.990456, 631.4316, 0.095714875, 0.10104533, 0.084447935, 0.046165243, 0.17975403, 0.06298705, 0.3921228, 1.2243863, 2.7642124, 38.706608, 0.0072457404, 0.02459587, 0.03154929, 0.011465294, 0.019953249, 0.003843134, 15.906207, 25.576385, 104.71899, 848.40594, 0.13184063, 0.24300471, 0.25971755, 0.10918628, 0.28387508, 0.08346484], "std": [3.5773828, 4.667364, 24.642405, 359.16528, 0.013653493, 0.051968448, 0.07947422, 0.038676873, 0.027455667, 0.0074033537, 0.27831602, 0.60264266, 2.0058334, 45.739433, 0.0033554127, 0.017104179, 0.03548496, 0.006537494, 0.0072447974, 0.0028473742, 4.9280167, 6.812615, 34.08443, 582.73175, 0.02187053, 0.15149872, 0.20479967, 0.064209566, 0.053828776, 0.016626047]},
+  "calibration": {"method": "temperature_scaling", "temperature": 0.4372782, "fit_split": "probability_calibration"},
+  "weights": {"layout": "classes x features", "values": [[-0.22719456, -0.22788617, -0.21585822, -0.35189375, -0.18256854, 0.5326375, -0.33034903, -0.45157123, 0.026009994, 0.085655, -0.8537777, 0.07335308, -0.5588643, -0.6052825, -0.13142112, 0.57007957, 0.020332694, -0.18547669, 0.40777996, 0.41646057, -0.6961795, -0.6008421, -0.57307184, -0.70635265, -0.3405501, -0.07437189, -0.6249581, -0.5856202, -0.10877639, -0.32652226], [0.22062995, 0.21723449, 0.21093239, 0.36239746, 0.18293534, -0.5308156, 0.34290075, 0.45127302, -0.02286154, -0.08316704, 0.85357505, -0.07316383, 0.5623429, 0.60741985, 0.14191836, -0.5711454, -0.030234318, 0.17563802, -0.40120915, -0.42319983, 0.69407463, 0.60890234, 0.5739154, 0.6981703, 0.34227484, 0.078581326, 0.63303417, 0.5895748, 0.10010576, 0.33345512]], "bias": [0.3613335, -0.3613332]},
+  "onnx": {"path": "model.onnx", "opset": 17, "ir_version": 8, "input": {"name": "features", "shape": ["batch", 30]}, "output": {"name": "probabilities", "shape": ["batch", 2]}, "nodes": ["MatMul", "Add", "Div", "Softmax"]},
+  "limits": [
+    "One seed, one split, public WDBC only.",
+    "Contract v1 covers softmax regression; the small MLP is not exported.",
+    "Latency, peak RAM, and replay have not been measured for this artifact."
+  ]
+}

@@ -77,9 +77,12 @@ kon syarat keu mesin probabilitas.
 - Reliability bins ka geusimpan lam `metrics.json`. Baseline OOD/unbound
   geupasang ambang false-positive 0,05 bak validation: bak test WDBC
   detektor confidence geutanda 6 dari 57 (FPR 0,105), detektor jarak fitur
-  4 dari 57 (0,070). Bak set geser +3 SD, confidence 0/57 dan jarak fitur
-  57/57; bak kolom nyang geuacak, confidence 16/57 dan jarak fitur 0/57.
-  Set unbound nyan mantong karueng sintetis, kon data domain laen.
+  4 dari 57 (0,070). Set OOD jinoe data nyata: **WDBC Prognostic** (UCI ID
+  16, CC BY 4.0), 30 fitur inti sel nyang saban, pasien ngon endpoint laen.
+  Sabab 156 dari 198 baris geuulang vektor fitur WDBC, baris nyan
+  geupeubuang 'oh geuevaluasi, tinggai 42 kasus. Detektor confidence
+  geutanda 2 dari 42 (FNR 0,952), jarak fitur 6 dari 42 (FNR 0,857) —
+  bak pergeseran nyata, dua detektor nyan hana jeuet that.
 - Snapshot nyoe hana memuat implementasi attention dan hana crate
   `jeumpa-aceh`. Dokumentasi yamun nyang peugah seubalek nyan ka
   geupeubeutoi disino.
@@ -118,7 +121,7 @@ geutuléh, hasil geupeugah keu po proyek, ngon bukti lam commit.
 |---|---|---|
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
 | 1 · Probability baseline | distribusi binary/multiclass, logistic, MLP ubeut, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
-| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus ngon batas**: mandum ka geuukô; OOD mantong bak set unbound sintetis |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus ngon batas**: mandum ka geuukô; OOD bak kohort eksternal nyata, tapi dua detektor mantong lemah (FNR 0,952/0,857) |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **sebagian**: kontrak, ekspor, parity ka-ukur; replay, latency/RAM, uji offline gohlom |
 | 4 · Hierarchical/NCM | hanya meunyoe benchmark geubuktikan manfaat | riset opsional |
 | 5 · Domain extension | time-series/pasar, backtest, anti-leakage, risk gate | rencana |

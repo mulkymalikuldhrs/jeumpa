@@ -77,10 +77,12 @@ Attention и иерархические модели остаются иссле
 - Reliability bins сохранены в `metrics.json`. OOD/unbound baseline:
   порог на validation при false-positive 0.05; на test WDBC детектор
   confidence пометил 6 из 57 (FPR 0.105), детектор расстояния в
-  признаках — 4 из 57 (0.070). На сдвиге +3 SD: confidence 0/57,
-  расстояние 57/57; на перестановке столбцов: 16/57 и 0/57. Эти
-  unbound-наборы — документированная синтетическая порча строк, а не
-  данные из другого домена.
+  признаках — 4 из 57 (0.070). OOD-набор теперь реальный:
+  **WDBC Prognostic** (UCI ID 16, CC BY 4.0) — те же 30 ядерных
+  признаков, другие пациенты и другой исход. 156 из 198 строк повторяют
+  вектор признаков WDBC, поэтому они исключаются при оценке; остаётся
+  42 случая. Confidence находит 2/42 (FNR 0.952), расстояние — 6/42
+  (FNR 0.857): при реальном сдвиге оба детектора почти слепы.
 - В этом снимке нет реализации attention и нет crate `jeumpa-aceh`.
   Обратные утверждения в ранних версиях документации исправлены здесь.
 
@@ -119,7 +121,7 @@ Predictor оценивает исход, calibration проверяет надё
 |---|---|---|
 | 0 · Foundation | tensor, ops, Linear/MLP, XOR | **пройдена** |
 | 1 · Probability baseline | binary/multiclass, logistic baseline, small MLP, Brier/NLL | **пройдена (синтетика + реальные данные WDBC)** |
-| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **пройдена с оговоркой**: измерено всё; OOD только на построенных unbound-наборах |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **пройдена с оговоркой**: измерено всё; OOD на реальной внешней когорте, но оба детектора слабы (FNR 0.952/0.857) |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **частично**: контракт, экспорт и parity измерены; replay, latency/RAM и офлайн-тест ещё нет |
 | 4 · Hierarchical/NCM | только при доказанной пользе на benchmark | опциональное исследование |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | план |

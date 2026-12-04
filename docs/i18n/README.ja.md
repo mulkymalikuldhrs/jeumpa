@@ -72,9 +72,12 @@ attention と hierarchical モデルは研究オプションのままで、確�
 - reliability bins は `metrics.json` に保存しました。OOD/unbound は
   validation で false-positive 0.05 に閾値を固定：WDBC test では
   confidence 検出器が 6/57（FPR 0.105）、特徴距離が 4/57（0.070）。
-  +3 SD シフトでは confidence 0/57・特徴距離 57/57、列置換では
-  16/57・0/57 でした。unbound 集合は文書化した合成の破損で、別ドメイン
-  のデータではありません。
+  OOD 集合は実データ **WDBC Prognostic**（UCI ID 16、CC BY 4.0）で、
+  同じ 30 個の細胞核特徴・別の患者集団・別のエンドポイントです。
+  198 行のうち 156 行は WDBC の特徴ベクトルをそのまま繰り返すため
+  評価時に除外し、42 例が残ります。confidence は 2/42（FNR 0.952）、
+  特徴距離は 6/42（FNR 0.857）しか検出できず、実分布シフトでは
+  どちらの検出器もほぼ盲目です。
 - このスナップショットに attention 実装はなく、`jeumpa-aceh` crate も
   ありません。以前の文書の記述はここで訂正します。
 
@@ -111,7 +114,7 @@ conformal が宣言した仮定の下で候補集合を作り、decision head �
 |---|---|---|
 | 0 · Foundation | tensor、ops、Linear/MLP、XOR | **合格** |
 | 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **合格（合成タスク + 実データ WDBC）** |
-| 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **条件付き合格**：すべて実測済み。OOD は構築した unbound 集合のみ |
+| 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **条件付き合格**：すべて実測済み。OOD は実在の外部コホートで測定したが、両検出器はまだ弱い（FNR 0.952/0.857） |
 | 3 · Rust inference | ONNX、parity、replay、latency/RAM | **一部**: 契約・エクスポート・parity は測定済み、replay・latency/RAM・オフライン試験は未実施 |
 | 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究 |
 | 5 · Domain extension | time-series/market、backtest、anti-leakage、risk gate | 計画 |

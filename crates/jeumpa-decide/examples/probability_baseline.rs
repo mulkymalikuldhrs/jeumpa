@@ -95,8 +95,8 @@ fn bins_json(report: &EceReport) -> String {
     format!("[{}]", bins.join(", "))
 }
 
-fn generate() -> Vec<Sample> {
-    let mut rng = Rng::new(SEED);
+fn generate(seed: u64) -> Vec<Sample> {
+    let mut rng = Rng::new(seed);
     let mut samples = Vec::with_capacity(CLASSES * SAMPLES_PER_CLASS);
     for (label, centre) in CENTRES.iter().enumerate() {
         for _ in 0..SAMPLES_PER_CLASS {
@@ -122,10 +122,25 @@ fn dataset_digest(samples: &[Sample]) -> String {
 }
 
 fn main() {
-    let mut samples = generate();
+    const DEFAULT_DIR: &str = "runs/001-probability-baseline";
+    const DEFAULT_SESSION: &str = "001-probability-baseline";
+    let mut args = std::env::args().skip(1);
+    let seed: u64 = match args.next() {
+        Some(value) => value.parse().expect("seed must be a u64"),
+        None => SEED,
+    };
+    let out_dir = args.next().unwrap_or_else(|| DEFAULT_DIR.to_string());
+    // Recorded in the metrics so a replay names the directory it came from.
+    let session = if out_dir == DEFAULT_DIR {
+        DEFAULT_SESSION.to_string()
+    } else {
+        out_dir.clone()
+    };
+
+    let mut samples = generate(seed);
     let n = samples.len();
 
-    let manifest = SplitManifest::from_ratios(n, [0.5, 0.15, 0.15, 0.1, 0.1], SEED)
+    let manifest = SplitManifest::from_ratios(n, [0.5, 0.15, 0.15, 0.1, 0.1], seed)
         .expect("split ratios must fit the dataset");
     manifest.validate(n).expect("manifest partitions the data");
     let train = manifest.indices(SplitRole::Train);
@@ -152,13 +167,13 @@ fn main() {
     let prior_distribution = Distribution::new(prior.clone()).expect("prior is a distribution");
 
     // Baseline 2: softmax regression.
-    let mut logistic = SoftmaxRegression::new(CENTRES[0].len(), CLASSES, SEED);
+    let mut logistic = SoftmaxRegression::new(CENTRES[0].len(), CLASSES, seed);
     logistic
         .fit(&train_features, &train_labels)
         .expect("logistic fit");
 
     // Baseline 3: small MLP.
-    let mut rng = Rng::new(SEED);
+    let mut rng = Rng::new(seed);
     let mut mlp = Mlp::new(&[CENTRES[0].len(), 16, CLASSES], Activation::Tanh, &mut rng);
     train_mlp(&mut mlp, &samples, &train, &mut rng);
 
@@ -263,7 +278,7 @@ fn main() {
     );
 
     let config = format!(
-        "task=synthetic-3class seed={SEED} splits=0.5/0.15/0.15/0.1/0.1 mlp=[4,16,3] temp_fit=pcal conformal=0.90 bins={BINS}"
+        "task=synthetic-3class seed={seed} splits=0.5/0.15/0.15/0.1/0.1 mlp=[4,16,3] temp_fit=pcal conformal=0.90 bins={BINS}"
     );
     let config_hash = sha256_hex(config.as_bytes());
     let selected = if use_mlp {
@@ -279,7 +294,7 @@ fn main() {
     let json = format!(
         concat!(
             "{{\n",
-            "  \"session\": \"001-probability-baseline\",\n",
+            "  \"session\": \"{}\",\n",
             "  \"date\": \"2026-12-03\",\n",
             "  \"task\": \"synthetic-gaussian-blobs-3class\",\n",
             "  \"label_definition\": \"class = index of the Gaussian centre that generated the sample; centres from CENTRES, unit-variance noise, 400 samples per class\",\n",
@@ -307,9 +322,10 @@ fn main() {
             "  ]\n",
             "}}\n"
         ),
+        session,
         config,
         config_hash,
-        SEED,
+        seed,
         digest,
         n,
                 classes_json,
@@ -356,7 +372,8 @@ fn main() {
         abstain_max_prob.answered
     );
 
-    let path = Path::new("runs/001-probability-baseline/metrics.json");
+    let out_path = format!("{out_dir}/metrics.json");
+    let path = Path::new(&out_path);
     fs::create_dir_all(path.parent().expect("path has a parent")).expect("create runs dir");
     fs::write(path, &json).expect("write metrics");
 

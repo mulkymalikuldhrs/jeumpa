@@ -47,9 +47,11 @@ setiap perubahan dokumentasi.
   RMS fitur terstandardisasi, dengan tes.
 - Reliability bins disimpan ke `metrics.json` untuk kedua run, sebelum
   dan sesudah kalibrasi.
-- Pengukuran OOD/unbound pada WDBC: dua detektor, dua set unbound
-  tercatat (`shift_plus_3sd`, `permuted_columns`), false-positive pada
-  test, dan false-negative pada set unbound.
+- Pengukuran OOD/unbound pada WDBC: dua detektor, set OOD eksternal
+  nyata (WDBC Prognostic, UCI ID 16, CC BY 4.0) di
+  `data/wdbc-prognostic/` dengan `PROVENANCE.md`, false-positive pada
+  test, dan false-negative pada 42 kasus eksternal yang tidak mengulang
+  vektor fitur WDBC.
 - Dataset nyata pertama: WDBC (UCI ID 17, CC BY 4.0) di `data/wdbc/`
   dengan `PROVENANCE.md` (URL, tanggal, hash arsip dan CSV, lisensi,
 atribusi, definisi label) dan entri `configs/datasets.yaml`.
@@ -70,6 +72,33 @@ atribusi, definisi label) dan entri `configs/datasets.yaml`.
   `USABLE.md` untuk kedua crate, dan `configs/prob_baseline.yaml`.
 
 ### Changed
+- `train/seed_sweep.py` kini menulis `variance`, `std`, dan `stderr`
+  (populasi 10 seed) per metrik ke `summary.json`, dan
+  `runs/004-seed-sweep/REPORT.md` punya bagian "Varians antar-seed".
+  Akurasi SD 0,0537 (sintetis) / 0,0254 (WDBC), NLL 0,0758 / 0,0965,
+  ECE 0,0165 / 0,0156, coverage 0,0321 / 0,0495. Perubahan ECE akibat
+  kalibrasi (+0,0041 dan +0,0022) lebih kecil dari SD-nya, jadi arahnya
+  tidak bisa disimpulkan dari angka tunggal.
+- Set unbound sintetis (`shift_plus_3sd`, `permuted_columns`) diganti
+  dengan data OOD nyata: WDBC Prognostic. Dari 198 baris, 156 mengulang
+  vektor fitur WDBC dan dibuang saat evaluasi, menyisakan 42 kasus. Pada
+  split test seed 1337, FPR tetap 6/57 (`1 - max_prob`) dan 4/57 (RMS
+  fitur), tetapi deteksi kasus eksternal hanya 2/42 dan 6/42 (FNR 0,952
+  dan 0,857) — kedua detektor hampir buta pada pergeseran nyata. Rata-rata
+  10 seed: detection rate 0,029 dan 0,143.
+- Gate 1/2 tidak lagi bersandar pada satu split: `scripts/seed-sweep.sh`
+  menjalankan ulang pipeline Fase 1 pada 10 seed untuk sintetis dan WDBC,
+  `train/seed_sweep.py` meringkas rata-rata/min/maks ke
+  `runs/004-seed-sweep/summary.json`, dan `runs/004-seed-sweep/REPORT.md`
+  melaporkan rentangnya. Kedua contoh baseline kini menerima seed dan
+  direktori keluaran lewat argumen; tanpa argumen hasilnya byte-identik
+  dengan artefak run 001/002.
+- Dua klaim dikoreksi oleh sweep: (1) validasi WDBC memilih logistic
+  6/10 dan MLP 4/10 dengan akurasi rata-rata sama 0,9649 — yang stabil
+  hanya NLL (logistic 0,1189 vs MLP 0,1846); (2) temperature scaling
+  menurunkan NLL di 7–8 dari 10 seed tetapi rata-rata ECE naik di kedua
+  tugas (sintetis 0,0986 → 0,1026; WDBC 0,0365 → 0,0386), jadi
+  penurunan ECE di run 002 adalah efek satu split.
 - Status dokumentasi diselaraskan dengan isi repository: klaim angka XOR
   lama diganti hasil terukur, dan klaim bahwa attention serta crate
   `jeumpa-aceh` sudah ada dihapus karena tidak ada di snapshot ini.

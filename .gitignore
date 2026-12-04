@@ -7,6 +7,7 @@
 /data/*
 !/data/.gitkeep
 !/data/wdbc/
+!/data/wdbc-prognostic/
 *.safetensors
 *.onnx
 # Pengecualian: artefak kontrak Gate 3 (62 parameter, 625 byte) ikut git

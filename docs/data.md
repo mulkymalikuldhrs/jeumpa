@@ -31,12 +31,22 @@ example_classification:
 |---|---|---|---|
 | `synthetic-gaussian-blobs-v1` (dihasilkan) | CC0-1.0 | `runs/001-probability-baseline` | tidak ada berkas; generator deterministik |
 | WDBC, UCI ID 17 | CC BY 4.0 | `runs/002-wdbc-baseline` | `data/wdbc/wdbc.csv`, `data/wdbc/PROVENANCE.md` |
+| WDBC Prognostic, UCI ID 16 | CC BY 4.0 | `runs/002-wdbc-baseline` (OOD eksternal) | `data/wdbc-prognostic/wdbc-prognostic.csv`, `data/wdbc-prognostic/PROVENANCE.md` |
 
 WDBC adalah pengecualian yang disengaja terhadap aturan "data mentah
 tidak masuk Git": berkasnya kecil (569 baris, ~120 KB), lisensinya
 mengizinkan redistribusi dengan atribusi, dan menyimpannya di repo
 membuat run dapat direplay tanpa unduhan. Atribusi dan hash tercatat di
 `data/wdbc/PROVENANCE.md` dan `configs/datasets.yaml`.
+
+Dataset prognostic (ID 16) disimpan dengan alasan yang sama: 198 baris,
+~40 KB, CC BY 4.0, dan dibutuhkan agar pengukuran OOD dapat direplay tanpa
+unduhan. Berkasnya memuat **semua** baris yang diterbitkan, tetapi 156 di
+antaranya mengulang vektor fitur WDBC — kedua dataset berasal dari basis
+gambar yang sama. Run membuang baris duplikat itu saat evaluasi dan
+mencatat jumlahnya; hanya 42 kasus yang benar-benar di luar WDBC yang
+dipakai sebagai set OOD. Rinciannya di
+`data/wdbc-prognostic/PROVENANCE.md`.
 
 ## Split wajib
 

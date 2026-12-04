@@ -7,6 +7,9 @@
 //! Features: 30 published measurements; standardisation is fitted on the
 //! train split only. Splits are five-way, seeded, and recorded here.
 //!
+//! OOD is measured against WDBC Prognostic (UCI ID 16, CC BY 4.0), a real
+//! external cohort with the same 30 nucleus features.
+//!
 //! Writes `runs/002-wdbc-baseline/metrics.json`.
 
 use jeumpa_core::hash::sha256_hex;
@@ -31,6 +34,9 @@ const NOMINAL_COVERAGE: f32 = 0.90;
 const ABSTAIN_THRESHOLD: f32 = 0.60;
 const DATA_PATH: &str = "data/wdbc/wdbc.csv";
 const DATASET_CSV_SHA256: &str = "d2b217a64772ce7bedbcc2cc39bbbc5d3ffe728e637cb25971cd945f208f3d1c";
+const OOD_DATA_PATH: &str = "data/wdbc-prognostic/wdbc-prognostic.csv";
+const OOD_CSV_SHA256: &str = "a9e6c6bf13098de502914bfeb59aa20ef03bf0579a6dcc0d373acdd1baf28e01";
+const OOD_ARCHIVE_SHA256: &str = "730c9fa3030704c25f0acb936154595197c34334b816e7d706f342ff7710f09a";
 
 struct Sample {
     features: Vec<f32>,
@@ -117,6 +123,61 @@ fn load(path: &Path) -> Vec<Sample> {
     samples
 }
 
+/// Reads the external OOD cohort: 30 published nucleus features, no label.
+fn load_external_rows(path: &Path) -> Vec<Vec<f32>> {
+    let text = fs::read_to_string(path)
+        .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+    let mut lines = text.lines();
+    let header = lines.next().expect("CSV header");
+    assert_eq!(
+        header.split(',').count(),
+        FEATURES,
+        "external OOD file must have {FEATURES} feature columns"
+    );
+    let mut rows = Vec::new();
+    for (index, line) in lines.enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let fields: Vec<&str> = line.split(',').collect();
+        assert_eq!(
+            fields.len(),
+            FEATURES,
+            "external row {}: wrong width",
+            index + 2
+        );
+        let mut features = Vec::with_capacity(FEATURES);
+        for field in fields {
+            let value: f32 = field.parse().unwrap_or_else(|_| {
+                panic!("external row {}: unparsable value {field:?}", index + 2)
+            });
+            assert!(value.is_finite(), "external row {}: non-finite", index + 2);
+            features.push(value);
+        }
+        rows.push(features);
+    }
+    rows
+}
+
+/// Drops external rows whose 30-feature vector already appears in WDBC.
+///
+/// The diagnostic and prognostic sets were extracted from the same image
+/// database, so most prognostic rows are the same measurements. Keeping them
+/// would measure the detectors on in-distribution inputs and report a
+/// meaningless false-negative rate, so the match is explicit and counted.
+fn exclude_rows_seen_in(external: &[Vec<f32>], samples: &[Sample]) -> (Vec<Vec<f32>>, usize) {
+    let mut kept = Vec::new();
+    let mut excluded = 0usize;
+    for row in external {
+        if samples.iter().any(|sample| sample.features == *row) {
+            excluded += 1;
+        } else {
+            kept.push(row.clone());
+        }
+    }
+    (kept, excluded)
+}
+
 fn dataset_digest(samples: &[Sample]) -> String {
     let mut canonical = String::new();
     for sample in samples {
@@ -129,6 +190,21 @@ fn dataset_digest(samples: &[Sample]) -> String {
 }
 
 fn main() {
+    const DEFAULT_DIR: &str = "runs/002-wdbc-baseline";
+    const DEFAULT_SESSION: &str = "002-wdbc-baseline";
+    let mut args = std::env::args().skip(1);
+    let seed: u64 = match args.next() {
+        Some(value) => value.parse().expect("seed must be a u64"),
+        None => SEED,
+    };
+    let out_dir = args.next().unwrap_or_else(|| DEFAULT_DIR.to_string());
+    // Recorded in the metrics so a replay names the directory it came from.
+    let session = if out_dir == DEFAULT_DIR {
+        DEFAULT_SESSION.to_string()
+    } else {
+        out_dir.clone()
+    };
+
     let mut samples = load(Path::new(DATA_PATH));
     let n = samples.len();
     assert_eq!(n, 569, "WDBC has 569 samples");
@@ -139,7 +215,7 @@ fn main() {
     }
     assert_eq!(class_counts, [357, 212], "published class distribution");
 
-    let manifest = SplitManifest::from_ratios(n, [0.5, 0.15, 0.15, 0.1, 0.1], SEED)
+    let manifest = SplitManifest::from_ratios(n, [0.5, 0.15, 0.15, 0.1, 0.1], seed)
         .expect("split ratios must fit the dataset");
     manifest.validate(n).expect("manifest partitions the data");
     let train = manifest.indices(SplitRole::Train);
@@ -149,7 +225,29 @@ fn main() {
     let test = manifest.indices(SplitRole::Test);
 
     let digest_before_scaling = dataset_digest(&samples);
+
+    // External OOD cohort, read before standardisation so the duplicate check
+    // compares published values. Standardisation happens below with the
+    // train-split statistics only, exactly like any held-out input.
+    let ood_published = load_external_rows(Path::new(OOD_DATA_PATH));
+    let (ood_raw, ood_excluded) = exclude_rows_seen_in(&ood_published, &samples);
+
     let (feature_mean, feature_scale) = normalise_features(&mut samples, &train);
+
+    // Same z-score as the training rows, using the statistics recorded in the
+    // model bundle so an outside cohort is scored the way inference would.
+    let ood_rows: Vec<Vec<f32>> = ood_raw
+        .iter()
+        .map(|row| {
+            row.iter()
+                .enumerate()
+                .map(|(column, value)| {
+                    ((f64::from(*value) - f64::from(feature_mean[column]))
+                        / f64::from(feature_scale[column])) as f32
+                })
+                .collect()
+        })
+        .collect();
 
     let train_features: Vec<Vec<f32>> =
         train.iter().map(|&i| samples[i].features.clone()).collect();
@@ -166,13 +264,13 @@ fn main() {
     let prior_distribution = Distribution::new(prior.clone()).expect("prior is a distribution");
 
     // Baseline 2: softmax regression, same defaults as the synthetic run.
-    let mut logistic = SoftmaxRegression::new(FEATURES, CLASSES, SEED);
+    let mut logistic = SoftmaxRegression::new(FEATURES, CLASSES, seed);
     logistic
         .fit(&train_features, &train_labels)
         .expect("logistic fit");
 
     // Baseline 3: small MLP, same architecture rule as the synthetic run.
-    let mut rng = Rng::new(SEED);
+    let mut rng = Rng::new(seed);
     let mut mlp = Mlp::new(&[FEATURES, 16, CLASSES], Activation::Tanh, &mut rng);
     train_mlp(&mut mlp, &samples, &train, &mut rng);
 
@@ -291,11 +389,9 @@ fn main() {
 
     // OOD / unbound baselines (Gate 2). Thresholds are fixed on validation
     // at a stated false-positive budget, then measured on the test split
-    // (false positives) and on two documented unbound sets derived from the
-    // held-out test rows.
+    // (false positives) and on a real external cohort with the same 30
+    // features (false negatives).
     const OOD_TARGET_FPR: f32 = 0.05;
-    const SHIFT_SD: f32 = 3.0;
-    const OOD_SEED: u64 = 2026;
 
     let validation_rows = rows_of(&samples, &validation);
     let validation_logits = logits_for(use_mlp, &logistic, &mut mlp, &validation_rows);
@@ -329,24 +425,6 @@ fn main() {
         .filter(|score| **score >= rms_threshold)
         .count();
 
-    // Unbound set 1: every feature moved SHIFT_SD standard deviations up.
-    let shifted_rows: Vec<Vec<f32>> = test_rows
-        .iter()
-        .map(|row| row.iter().map(|value| value + SHIFT_SD).collect())
-        .collect();
-
-    // Unbound set 2: each feature independently shuffled across test rows,
-    // so marginals are preserved but the joint structure is destroyed.
-    let mut permuted_rows = test_rows.clone();
-    let mut ood_rng = Rng::new(OOD_SEED);
-    for column in 0..FEATURES {
-        let mut values: Vec<f32> = permuted_rows.iter().map(|row| row[column]).collect();
-        ood_rng.shuffle(&mut values);
-        for (row, value) in permuted_rows.iter_mut().zip(values) {
-            row[column] = value;
-        }
-    }
-
     let test_confidence_flags: Vec<bool> = test_after
         .iter()
         .map(|distribution| ood::unconfidence(distribution) >= confidence_threshold)
@@ -356,58 +434,44 @@ fn main() {
         .map(|row| ood::standardized_feature_rms(row) >= rms_threshold)
         .collect();
 
-    let unbound_sets: [(&str, &str, &Vec<Vec<f32>>); 2] = [
-        (
-            "shift_plus_3sd",
-            "every standardised feature moved +3 standard deviations; outside the training range",
-            &shifted_rows,
-        ),
-        (
-            "permuted_columns",
-            "each feature independently shuffled across the test rows; marginals preserved, joint structure destroyed",
-            &permuted_rows,
-        ),
-    ];
-
-    let mut ood_sets_json = String::new();
-    for (index, (name, description, rows)) in unbound_sets.iter().enumerate() {
-        let logits = logits_for(use_mlp, &logistic, &mut mlp, rows.as_slice());
-        let calibrated: Vec<Distribution> = logits
-            .iter()
-            .map(|row| {
-                Distribution::from_logits_with_temperature(row, temperature)
-                    .expect("calibrated distribution")
-            })
-            .collect();
-        let confidence_flags: Vec<bool> = calibrated
-            .iter()
-            .map(|distribution| ood::unconfidence(distribution) >= confidence_threshold)
-            .collect();
-        let rms_flags: Vec<bool> = rows
-            .iter()
-            .map(|row| ood::standardized_feature_rms(row) >= rms_threshold)
-            .collect();
-        let confidence_report =
-            ood::DetectionReport::evaluate(&test_confidence_flags, &confidence_flags)
-                .expect("detection report");
-        let rms_report =
-            ood::DetectionReport::evaluate(&test_rms_flags, &rms_flags).expect("detection report");
-        if index > 0 {
-            ood_sets_json.push_str(", ");
-        }
-        ood_sets_json.push_str(&format!(
-            "{{\"name\": \"{name}\", \"kind\": \"synthetic_unbound\", \"description\": \"{description}\", \"samples\": {}, \"max_probability\": {{\"true_positive\": {}, \"false_negative\": {}, \"detection_rate\": {:.6}, \"false_negative_rate\": {:.6}}}, \"standardized_feature_rms\": {{\"true_positive\": {}, \"false_negative\": {}, \"detection_rate\": {:.6}, \"false_negative_rate\": {:.6}}}}}",
-            rows.len(),
-            confidence_report.true_positive,
-            confidence_report.false_negative,
-            confidence_report.detection_rate(),
-            confidence_report.false_negative_rate(),
-            rms_report.true_positive,
-            rms_report.false_negative,
-            rms_report.detection_rate(),
-            rms_report.false_negative_rate()
-        ));
-    }
+    let ood_logits = logits_for(use_mlp, &logistic, &mut mlp, &ood_rows);
+    let ood_calibrated: Vec<Distribution> = ood_logits
+        .iter()
+        .map(|row| {
+            Distribution::from_logits_with_temperature(row, temperature)
+                .expect("calibrated distribution")
+        })
+        .collect();
+    let ood_confidence_flags: Vec<bool> = ood_calibrated
+        .iter()
+        .map(|distribution| ood::unconfidence(distribution) >= confidence_threshold)
+        .collect();
+    let ood_rms_flags: Vec<bool> = ood_rows
+        .iter()
+        .map(|row| ood::standardized_feature_rms(row) >= rms_threshold)
+        .collect();
+    let ood_confidence_report =
+        ood::DetectionReport::evaluate(&test_confidence_flags, &ood_confidence_flags)
+            .expect("detection report");
+    let ood_rms_report =
+        ood::DetectionReport::evaluate(&test_rms_flags, &ood_rms_flags).expect("detection report");
+    let ood_sets_json = format!(
+        "{{\"name\": \"wdbc-prognostic-unseen\", \"kind\": \"external_dataset\", \"description\": \"WDBC Prognostic (UCI ID 16) cases whose 30-feature vector does not appear in WDBC; same nucleus features, different cohort and endpoint\", \"source\": \"UCI ML Repository dataset 16\", \"license\": \"CC BY 4.0\", \"citation\": \"Wolberg, Street & Mangasarian 1995, doi:10.24432/C5GK50\", \"csv\": \"{}\", \"csv_sha256\": \"{}\", \"archive_sha256\": \"{}\", \"samples_published\": {}, \"samples_excluded_seen_in_wdbc\": {}, \"samples\": {}, \"max_probability\": {{\"true_positive\": {}, \"false_negative\": {}, \"detection_rate\": {:.6}, \"false_negative_rate\": {:.6}}}, \"standardized_feature_rms\": {{\"true_positive\": {}, \"false_negative\": {}, \"detection_rate\": {:.6}, \"false_negative_rate\": {:.6}}}}}",
+        OOD_DATA_PATH,
+        OOD_CSV_SHA256,
+        OOD_ARCHIVE_SHA256,
+        ood_published.len(),
+        ood_excluded,
+        ood_rows.len(),
+        ood_confidence_report.true_positive,
+        ood_confidence_report.false_negative,
+        ood_confidence_report.detection_rate(),
+        ood_confidence_report.false_negative_rate(),
+        ood_rms_report.true_positive,
+        ood_rms_report.false_negative,
+        ood_rms_report.detection_rate(),
+        ood_rms_report.false_negative_rate()
+    );
 
     let test_confidence_flagged = test_confidence_flags.iter().filter(|flag| **flag).count();
     let test_rms_flagged = test_rms_flags.iter().filter(|flag| **flag).count();
@@ -430,7 +494,7 @@ fn main() {
     );
 
     let config = format!(
-        "task=wdbc-binary seed={SEED} splits=0.5/0.15/0.15/0.1/0.1 logistic=lr0.5/epochs600/l2_1e-3 mlp=[{FEATURES},16,2]/tanh/lr0.05/epochs120/batch32 temp_fit=pcal conformal=0.90 bins={BINS} standardise=train_split_only"
+        "task=wdbc-binary seed={seed} splits=0.5/0.15/0.15/0.1/0.1 logistic=lr0.5/epochs600/l2_1e-3 mlp=[{FEATURES},16,2]/tanh/lr0.05/epochs120/batch32 temp_fit=pcal conformal=0.90 bins={BINS} standardise=train_split_only"
     );
     let config_hash = sha256_hex(config.as_bytes());
     let selected = if use_mlp {
@@ -442,7 +506,7 @@ fn main() {
     let json = format!(
         concat!(
             "{{\n",
-            "  \"session\": \"002-wdbc-baseline\",\n",
+            "  \"session\": \"{}\",\n",
             "  \"date\": \"2026-12-03\",\n",
             "  \"task\": \"wdbc-binary-classification\",\n",
             "  \"label_definition\": \"diagnosis column: M (malignant) -> class 1, B (benign) -> class 0; published clinical label, no relabelling\",\n",
@@ -471,13 +535,16 @@ fn main() {
             "    \"Single seed and single split; no variance across seeds is reported.\",\n",
             "    \"Conformal coverage assumes exchangeability of calibration and test samples.\",\n",
             "    \"The dataset is a published diagnostic benchmark, not a clinical deployment target.\",\n",
+            "    \"The external OOD set has {} cases after removing {} rows that repeat a WDBC feature vector; its false-negative rate has 2.4-point granularity and is not a population estimate.\",\n",
+            "    \"The external OOD set shares the 30-feature schema, so it measures feature-space shift, not a new modality.\",\n",
             "    \"Latency and peak RAM were not measured in this run.\"\n",
             "  ]\n",
             "}}\n"
         ),
+        session,
         config,
         config_hash,
-        SEED,
+        seed,
         DATASET_CSV_SHA256,
         digest_before_scaling,
         n,
@@ -533,10 +600,13 @@ fn main() {
         abstain_max_prob.answered_accuracy,
         abstain_max_prob.answered,
         ood_json,
+        ood_rows.len(),
+        ood_excluded,
         test.len()
     );
 
-    let path = Path::new("runs/002-wdbc-baseline/metrics.json");
+    let out_path = format!("{out_dir}/metrics.json");
+    let path = Path::new(&out_path);
     fs::create_dir_all(path.parent().expect("path has a parent")).expect("create runs dir");
     fs::write(path, &json).expect("write metrics");
 
@@ -547,13 +617,16 @@ fn main() {
         println!("model bundle skipped: contract v1 exports softmax regression only");
     } else {
         let bundle = model_bundle_json(
+            &session,
+            seed,
             &logistic,
             &feature_mean,
             &feature_scale,
             temperature,
             &config_hash,
         );
-        let bundle_path = Path::new("runs/002-wdbc-baseline/model.json");
+        let bundle_out = format!("{out_dir}/model.json");
+        let bundle_path = Path::new(&bundle_out);
         fs::write(bundle_path, &bundle).expect("write model bundle");
         println!("wrote {}", bundle_path.display());
     }
@@ -591,6 +664,16 @@ fn main() {
     println!(
         "conformal (uncalibrated) coverage={:.3} avg_size={:.2} empty={empty_uncalibrated}",
         conformal_uncalibrated.coverage, conformal_uncalibrated.average_set_size
+    );
+    println!(
+        "ood       external={} (published {}, excluded {}) fp_max_prob={} fp_rms={} fn_max_prob={} fn_rms={}",
+        ood_rows.len(),
+        ood_published.len(),
+        ood_excluded,
+        test_confidence_flagged,
+        test_rms_flagged,
+        ood_confidence_report.false_negative,
+        ood_rms_report.false_negative
     );
     println!(
         "abstain   rate={:.3} (empty_set={} low_conf={}) selective_risk={:.3} max_prob_only_rate={:.3}",
@@ -774,6 +857,8 @@ fn f32_list(values: &[f32]) -> String {
 /// round-tripping representation, so the exported graph sees exactly the
 /// weights that were trained.
 fn model_bundle_json(
+    session: &str,
+    seed: u64,
     model: &SoftmaxRegression,
     mean: &[f32],
     scale: &[f32],
@@ -791,7 +876,7 @@ fn model_bundle_json(
             "  \"format\": \"jeumpa-model-bundle\",\n",
             "  \"format_version\": 1,\n",
             "  \"created\": \"2026-12-03\",\n",
-            "  \"session\": \"002-wdbc-baseline\",\n",
+            "  \"session\": \"{}\",\n",
             "  \"task\": \"wdbc-binary-classification\",\n",
             "  \"label_definition\": \"diagnosis column: M (malignant) -> class 1, B (benign) -> class 0; published clinical label, no relabelling\",\n",
             "  \"model\": {{\"name\": \"logistic_regression\", \"kind\": \"softmax_regression\", \"params\": {}, \"features\": {}, \"classes\": [\"benign\", \"malignant\"], \"selected_on\": \"validation\", \"selection_criterion\": \"lowest nll\"}},\n",
@@ -807,9 +892,10 @@ fn model_bundle_json(
             "  ]\n",
             "}}\n"
         ),
+        session,
         model.params(),
         model.n_features(),
-        SEED,
+        seed,
         config_hash,
         DATASET_CSV_SHA256,
         f32_list(mean),

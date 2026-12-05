@@ -46,7 +46,7 @@ Attention dan model hierarkis tetap menjadi opsi riset; keduanya bukan prasyarat
 |---|---:|---|
 | Total parameter neural yang aktif bersama | ≤40M | batas desain |
 | Jalur inference cepat | <500 ms pada CPU 8 GB | target, belum diukur |
-| Calibration ECE | <0,15 | terukur 0,101 (sintetis) dan 0,018 (WDBC) pada test, 15 bin |
+| Calibration ECE | <0,15 | rata-rata 10 seed 0,103 (sintetis) dan 0,039 (WDBC) pada test, 15 bin; seed 1337 memberi 0,101/0,018 |
 | Peak RAM | <1,5 GB | target, belum diukur |
 | Network di `jeumpa-core` | nol | aturan arsitektur |
 | `unsafe` pada v1 | tidak digunakan | aturan proyek |
@@ -61,11 +61,20 @@ akurasi umum.
 logistic regression, dan MLP kecil dibandingkan di
 `runs/001-probability-baseline/metrics.json`: accuracy test 0,275 / 0,675
 / 0,625, NLL 1,1032 / 0,7272 / 0,8577. Model terpilih adalah logistic
-regression, bukan MLP.
+regression, bukan MLP. Itu satu seed; pada sweep 10 seed
+(`runs/004-seed-sweep/`) akurasi model terpilih rata-rata 0,7175
+(0,6250–0,8167) dengan NLL 0,6709, validasi tetap memilih logistic di
+10/10 seed, dan NLL logistic (0,6709) lebih baik dari MLP (0,7716).
 
-Temperature scaling (T = 1,183) menurunkan NLL test 0,7272 → 0,7173 dan
-Brier 0,4362 → 0,4315, tetapi ECE naik 0,0979 → 0,1009. Split-conformal
-pada nominal 0,90 menghasilkan coverage 0,9083 dengan rata-rata set 1,80.
+Temperature scaling pada seed 1337 (T = 1,183) menurunkan NLL test
+0,7272 → 0,7173 dan Brier 0,4362 → 0,4315, tetapi ECE naik 0,0979 →
+0,1009. Split-conformal pada nominal 0,90 menghasilkan coverage 0,9083
+dengan rata-rata set 1,80. Pada 10 seed, T rata-rata 1,039
+(0,847–1,187), NLL turun 0,6709 → 0,6650 di 8/10 seed, tetapi ECE
+0,0986 → 0,1026 juga naik; pergeseran +0,004 itu lebih kecil dari SD
+antar-seed ECE (0,017), jadi arahnya tidak dapat disimpulkan. Coverage
+10 seed 0,8967 (0,8333–0,9333) dengan set 1,615, dan 4/10 seed berada di
+bawah nominal.
 
 **Fase 1 juga diulang pada data nyata.** WDBC (UCI ID 17, CC BY 4.0, 569
 sampel, 30 fitur) memberi accuracy test 0,982 untuk logistic regression
@@ -77,6 +86,16 @@ sekarang memperlakukan set kosong sebagai abstain, jadi 6 dari 57 sampel
 abstain dan selective risk pada 51 yang dijawab adalah 0. Rincian:
 `runs/002-wdbc-baseline/REPORT.md`.
 
+Angka itu juga satu split. Pada 10 seed akurasi 0,9667
+(0,9123–1,0000) dan NLL 0,1459; validasi memilih logistic 6/10 dan MLP
+4/10, akurasi rata-rata kedua arsitektur sama (0,9649), dan hanya NLL
+yang memisahkan (0,1189 lawan 0,1846). Temperature rata-rata 1,672
+(0,399–3,341) menurunkan NLL 0,1459 → 0,1074 di 7/10 seed tetapi ECE
+0,0365 → 0,0386 naik. Conformal 10 seed: coverage 0,9158
+(0,7895–0,9825), 0–11 set kosong per split (rata-rata 3,7), 2/10 seed di
+bawah nominal; abstain 6,5% (0–19,3%) dengan selective risk 0,0202 dan
+akurasi 0,9798 pada sampel yang dijawab.
+
 Reliability bins kini tersimpan di `metrics.json`. Baseline OOD/unbound
 memakai ambang pada target false-positive 0,05: pada test WDBC detektor
 confidence menandai 6 dari 57 sampel (FPR 0,105) dan detektor jarak fitur
@@ -84,7 +103,9 @@ confidence menandai 6 dari 57 sampel (FPR 0,105) dan detektor jarak fitur
 16, CC BY 4.0), 30 fitur inti sel yang sama dengan pasien dan endpoint
 berbeda. Karena 156 dari 198 barisnya mengulang vektor fitur WDBC, baris
 itu dibuang saat evaluasi dan tersisa 42 kasus; confidence mendeteksi
-2/42 (FNR 0,952) dan jarak fitur 6/42 (FNR 0,857). Pada pergeseran nyata,
+2/42 (FNR 0,952) dan jarak fitur 6/42 (FNR 0,857). Pada 10 seed FPR
+rata-rata 0,046 dan 0,065, sedangkan deteksi eksternal 0,029 (0–0,048)
+dan 0,143 (0,048–0,262), yaitu FNR 0,971 dan 0,857. Pada pergeseran nyata,
 kedua detektor hampir buta.
 
 Decision head, parity ONNX/Rust, latency, dan peak RAM belum memiliki
@@ -121,7 +142,7 @@ tindakan lanjutan.
 |---|---|---|
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
 | 1 · Probability baseline | distribusi binary/multiclass, logistic regression, MLP kecil, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
-| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus dengan batas**: semua terukur; OOD pada kohort eksternal nyata, tetapi kedua detektor masih lemah (FNR 0,952/0,857) |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus dengan batas**: semua terukur; OOD pada kohort eksternal nyata, tetapi kedua detektor masih lemah (FNR 0,971/0,857) |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **sebagian**: kontrak, ekspor, dan parity terukur; replay, latency/RAM, uji offline belum |
 | 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | rencana |

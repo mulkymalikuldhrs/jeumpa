@@ -38,7 +38,7 @@ kon syarat keu mesin probabilitas.
 |---|---:|---|
 | Parameter neural gabungan saboh konfigurasi | ≤40M | batas keras, geuuji lé tes |
 | Inference CPU 8 GB | <500 ms | target, goh geuukô |
-| Calibration ECE | <0,15 | geuukô 0,101 (sintetis) ngon 0,018 (WDBC) bak test, 15 bin |
+| Calibration ECE | <0,15 | rata-rata 10 seed 0,103 (sintetis) ngon 0,039 (WDBC) bak test, 15 bin; seed 1337: 0,101/0,018 |
 | RAM puncak | <1,5 GB | target, goh geuukô |
 | Jaringan bak `jeumpa-core` | hana | aturan arsitektur |
 | `unsafe` | hana bak v1 | aturan proyek |
@@ -58,12 +58,19 @@ kon syarat keu mesin probabilitas.
   peuet titik, kon klaim akurasi.
 - Bak baseline sintetis, model nyang geupiléh nyan softmax regression,
   kon MLP: test accuracy 0,675 lawan 0,625, NLL 0,727 lawan 0,858.
-  Model nyang leubeh rayek hana otomatis leubeh get.
+  Model nyang leubeh rayek hana otomatis leubeh get. Bak 10 seed
+  (`runs/004-seed-sweep/`), akurasi model nyang geupiléh rata-rata 0,7175
+  (0,6250–0,8167) ngon NLL 0,6709; validasi tetap geupiléh softmax
+  regression 10/10, ngon NLL 0,6709 lawan MLP 0,7716.
 - Temperature scaling (T = 1,183) geupeutren test NLL 0,727 → 0,717
   ngon Brier 0,436 → 0,432, tapi ECE naik 0,0979 → 0,1009. Calibration
   kon selalu peubagot tiep metrik, ngon 120 sampel test nyan ubeut that.
+  Bak 10 seed, T rata-rata 1,039 (0,847–1,187), NLL 0,6709 → 0,6650 bak
+  8/10 seed, tapi ECE 0,0986 → 0,1026 naik; peubahan +0,004 nyan leubeh
+  ubeut nibak SD antar-seed ECE (0,017), jadi arah hana jeuet geupeusimpul.
 - Split-conformal nominal 0,90: coverage 0,908, rata-rata ukuran
-  prediction set 1,80 (120 sampel test).
+  prediction set 1,80 (120 sampel test). Bak 10 seed: coverage 0,8967
+  (0,8333–0,9333), set 1,615, ngon 4/10 seed di yup nominal.
 - **Fase 1 geuulang bak data nyata.** WDBC (UCI ID 17, CC BY 4.0, 569
   sampel, 30 fitur): accuracy test 0,982 keu logistic dan 0,965 keu MLP,
   NLL 0,0484 lawan 0,0930; model nyang geupiléh tetap logistic. Temperature
@@ -71,7 +78,14 @@ kon syarat keu mesin probabilitas.
   0,0184, tapi conformal geupeuwoe 6 set kosong dari 57 sampel test.
   Policy abstain jinoe geupeuwoe set kosong seubagai abstain: 6 dari 57
   sampel abstain, selective risk 0 bak 51 nyang geujaweub.
-  Rincian: `runs/002-wdbc-baseline/REPORT.md`.
+  Rincian: `runs/002-wdbc-baseline/REPORT.md`. Bak 10 seed: akurasi
+  0,9667 (0,9123–1,0000), NLL 0,1459; validasi geupiléh logistic 6/10
+  ngon MLP 4/10, akurasi rata-rata dua-dua 0,9649, nyang bida hanya NLL
+  (0,1189 lawan 0,1846). Temperature rata-rata 1,672 (0,399–3,341)
+  geupeutren NLL 0,1459 → 0,1074 bak 7/10 seed tapi ECE 0,0365 → 0,0386
+  naik. Conformal: coverage 0,9158 (0,7895–0,9825), 0–11 set kosong per
+  split, 2/10 seed di yup nominal; abstain 6,5% (0–19,3%), selective risk
+  0,0202, akurasi 0,9798 bak nyang geujaweub.
 - Goh ka na: decision head ngon output JSON Schema, parity ONNX/Rust,
   latency, ngon peak RAM. Hana klaim keu nyan.
 - Reliability bins ka geusimpan lam `metrics.json`. Baseline OOD/unbound
@@ -81,8 +95,10 @@ kon syarat keu mesin probabilitas.
   16, CC BY 4.0), 30 fitur inti sel nyang saban, pasien ngon endpoint laen.
   Sabab 156 dari 198 baris geuulang vektor fitur WDBC, baris nyan
   geupeubuang 'oh geuevaluasi, tinggai 42 kasus. Detektor confidence
-  geutanda 2 dari 42 (FNR 0,952), jarak fitur 6 dari 42 (FNR 0,857) —
-  bak pergeseran nyata, dua detektor nyan hana jeuet that.
+  geutanda 2 dari 42 (FNR 0,952), jarak fitur 6 dari 42 (FNR 0,857).
+  Bak 10 seed FPR rata-rata 0,046/0,065 ngon deteksi eksternal
+  0,029 (0–0,048) dan 0,143 (0,048–0,262), yaitu FNR 0,971/0,857.
+  Bak pergeseran nyata, dua detektor nyan hana jeuet that.
 - Snapshot nyoe hana memuat implementasi attention dan hana crate
   `jeumpa-aceh`. Dokumentasi yamun nyang peugah seubalek nyan ka
   geupeubeutoi disino.
@@ -121,7 +137,7 @@ geutuléh, hasil geupeugah keu po proyek, ngon bukti lam commit.
 |---|---|---|
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
 | 1 · Probability baseline | distribusi binary/multiclass, logistic, MLP ubeut, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
-| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus ngon batas**: mandum ka geuukô; OOD bak kohort eksternal nyata, tapi dua detektor mantong lemah (FNR 0,952/0,857) |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus ngon batas**: mandum ka geuukô; OOD bak kohort eksternal nyata, tapi dua detektor mantong lemah (FNR 0,971/0,857) |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **sebagian**: kontrak, ekspor, parity ka-ukur; replay, latency/RAM, uji offline gohlom |
 | 4 · Hierarchical/NCM | hanya meunyoe benchmark geubuktikan manfaat | riset opsional |
 | 5 · Domain extension | time-series/pasar, backtest, anti-leakage, risk gate | rencana |

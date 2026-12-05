@@ -87,6 +87,14 @@ Tidak ada klaim di luar kedua dataset itu, dan test WDBC hanya 57 sampel.
   >85% kasus eksternal nyata. Calon: skor jarak Mahalanobis, k-NN
   distance, atau ensemble; belum diukur.
 - [x] Catat Brier/NLL/ECE sebelum dan sesudah calibration.
+- [x] Hitung interval kepercayaan 95 % untuk rata-rata accuracy, NLL, ECE,
+  dan coverage pada 10 seed: percentile bootstrap (10.000 resampel, seed
+  sebagai unit) plus Wilson per seed sebagai pemeriksaan. Bukti:
+  `runs/004-seed-sweep/summary.json` bagian `confidence_intervals` dan
+  bagian "Interval kepercayaan 95 %" di `runs/004-seed-sweep/REPORT.md`.
+- [ ] Ukur varians prosedur split berulang (repeated k-fold); bootstrap
+  hanya meresampel 10 split yang ada, jadi varians rasio split belum
+  terukur.
 - [x] Tulis `USABLE.md` dan lulus Gate 2 dengan batas yang dinyatakan:
   OOD diukur pada kohort eksternal nyata (FNR masih tinggi); set conformal kosong sudah
   terhubung ke policy abstain.

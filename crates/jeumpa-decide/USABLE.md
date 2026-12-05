@@ -110,6 +110,17 @@ WDBC; NLL SD 0,0758 dan 0,0965; ECE sesudah kalibrasi SD 0,0165 dan
 disimpulkan; dengan 10 seed, selisih rata-rata di bawah ~2 stderr
 (akurasi 0,034 dan 0,016) tidak bisa dibedakan dari noise.
 
+Interval kepercayaan 95 % untuk rata-rata 10 seed dihitung dengan
+percentile bootstrap (10.000 resampel, seed sebagai unit resampling) dan
+disimpan di blok `confidence_intervals` pada `summary.json`: sintetis
+accuracy 0,7175 (0,6850–0,7508), NLL 0,6709 (0,6240–0,7173), ECE sesudah
+kalibrasi 0,1026 (0,0927–0,1130), coverage 0,8967 (0,8758–0,9158); WDBC
+accuracy 0,9667 (0,9509–0,9807), NLL 0,1459 (0,0881–0,2061), ECE 0,0386
+(0,0285–0,0478), coverage 0,9158 (0,8825–0,9421). Interval Wilson per seed
+untuk accuracy dan coverage ikut tersimpan, tetapi yang dikutip tetap
+bootstrap karena sampel antar-seed tumpang tindih. Interval ini hanya
+berlaku untuk 10 split yang dijalankan.
+
 Accuracy per arsitektur pada 10 seed yang sama: sintetis logistic 0,7175
 vs MLP 0,6833; WDBC sama persis di 0,9649 untuk keduanya, sedangkan NLL
 rata-rata logistic 0,1189 vs MLP 0,1846. Temperature menurunkan NLL di
@@ -154,9 +165,9 @@ dideteksi karena kerusakannya ekstrem; itu sebabnya set itu diganti.
   dan pengukuran latency/RAM. Nilai `ms` diisi pemanggil, belum diukur
   oleh kepala keputusan.
 - Klaim conformal pada data non-exchangeable (time-series).
-- Interval kepercayaan formal: varians antar-seed sudah diukur (10 seed,
-  `runs/004-seed-sweep/`), tetapi min–maks bukan CI dan rasio split tidak
-  divariasikan.
+- Varians dari prosedur split berulang (repeated k-fold): interval
+  bootstrap hanya meresampel 10 split yang ada, jadi varians rasio split
+  tetap tidak terukur.
 - Perbandingan antar-dataset yang adil: WDBC jauh lebih mudah dan
 test-nya hanya 57 sampel.
 

@@ -86,6 +86,13 @@ kon syarat keu mesin probabilitas.
   naik. Conformal: coverage 0,9158 (0,7895–0,9825), 0–11 set kosong per
   split, 2/10 seed di yup nominal; abstain 6,5% (0–19,3%), selective risk
   0,0202, akurasi 0,9798 bak nyang geujaweub.
+- Interval kepercayaan 95 % keu rata-rata 10 seed (percentile bootstrap,
+  10.000 resampel, seed/split sabagai unit) na bak `summary.json`:
+  sintetis accuracy 0,718 (0,685–0,751), NLL 0,671 (0,624–0,717), ECE
+  0,103 (0,093–0,113), coverage 0,897 (0,876–0,916); WDBC accuracy 0,967
+  (0,951–0,981), NLL 0,146 (0,088–0,206), ECE 0,039 (0,029–0,048),
+  coverage 0,916 (0,883–0,942). Interval nyan mantong meresampel 10 split
+  nyang ka geujalankan, kon jaminan populasi.
 - Goh ka na: decision head ngon output JSON Schema, parity ONNX/Rust,
   latency, ngon peak RAM. Hana klaim keu nyan.
 - Reliability bins ka geusimpan lam `metrics.json`. Baseline OOD/unbound

@@ -86,6 +86,14 @@ Attention и иерархические модели остаются иссле
   coverage 0.9158 (0.7895–0.9825), 0–11 пустых множеств на split
   (в среднем 3.7), 2/10 seed ниже nominal; abstain 6.5% (0–19.3%),
   selective risk 0.0202, accuracy на отвеченных 0.9798.
+- 95 % доверительные интервалы для средних по 10 seed считаются
+  percentile bootstrap-ом (10 000 ресемплов, единица — seed/split,
+  результат воспроизводим) и лежат в `summary.json`: синтетика accuracy
+  0.718 (0.685–0.751), NLL 0.671 (0.624–0.717), ECE 0.103 (0.093–0.113),
+  coverage 0.897 (0.876–0.916); WDBC accuracy 0.967 (0.951–0.981), NLL
+  0.146 (0.088–0.206), ECE 0.039 (0.029–0.048), coverage 0.916
+  (0.883–0.942). Интервалы описывают только эти 10 split-ов, а не
+  генеральную совокупность; дисперсия доли split не измерена.
 - Не установлено: decision head и вывод по JSON Schema, ONNX/Rust
   parity, latency и peak RAM. Такие результаты не заявляются.
 - Reliability bins сохранены в `metrics.json`. OOD/unbound baseline:

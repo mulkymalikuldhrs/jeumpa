@@ -75,6 +75,13 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
   0.9158（0.7895–0.9825），每个 split 0–11 个空集（平均 3.7），2/10 seed
   低于 nominal；abstain 6.5%（0–19.3%），selective risk 0.0202，回答部分
   accuracy 0.9798。
+- 10 seed 平均值的 95% 置信区间用 percentile bootstrap 计算（10,000 次重抽样，
+  以 seed/split 为单位，结果可复现），保存在 `summary.json`：合成任务
+  accuracy 0.718（0.685–0.751）、NLL 0.671（0.624–0.717）、ECE 0.103
+  （0.093–0.113）、coverage 0.897（0.876–0.916）；WDBC accuracy 0.967
+  （0.951–0.981）、NLL 0.146（0.088–0.206）、ECE 0.039（0.029–0.048）、
+  coverage 0.916（0.883–0.942）。这些区间只重抽样已运行的 10 个 split，
+  不是总体保证，split 比例的方差仍未测量。
 - 尚未建立：decision head 与 JSON Schema 输出、ONNX/Rust parity、
   latency 和 peak RAM。这些都不作声明。
 - Reliability bins 已存入 `metrics.json`。OOD/unbound 基线在 validation

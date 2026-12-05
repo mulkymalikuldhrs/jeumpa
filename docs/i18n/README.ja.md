@@ -81,6 +81,14 @@ attention と hierarchical モデルは研究オプションのままで、確�
   conformal coverage 0.9158（0.7895–0.9825）、split あたり空集合 0–11
   （平均 3.7）、2/10 seed が nominal 未満。abstain 6.5%（0–19.3%）、
   selective risk 0.0202、回答分の accuracy 0.9798。
+- 10 seed 平均の 95% 信頼区間を percentile bootstrap で計算し（10,000 回
+  リサンプル、seed/split を単位、再現可能）、`summary.json` に保存：
+  合成 accuracy 0.718（0.685–0.751）、NLL 0.671（0.624–0.717）、ECE
+  0.103（0.093–0.113）、coverage 0.897（0.876–0.916）。WDBC は
+  accuracy 0.967（0.951–0.981）、NLL 0.146（0.088–0.206）、ECE 0.039
+  （0.029–0.048）、coverage 0.916（0.883–0.942）。これらの区間は実行した
+  10 split のみを対象とし、母集団の保証ではありません。split 比率の
+  分散は未測定です。
 - 未確立：decision head と JSON Schema 出力、ONNX/Rust parity、
   latency、peak RAM。これらは主張しません。
 - reliability bins は `metrics.json` に保存しました。OOD/unbound は

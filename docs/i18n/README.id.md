@@ -96,6 +96,15 @@ yang memisahkan (0,1189 lawan 0,1846). Temperature rata-rata 1,672
 bawah nominal; abstain 6,5% (0–19,3%) dengan selective risk 0,0202 dan
 akurasi 0,9798 pada sampel yang dijawab.
 
+Interval kepercayaan 95 % untuk rata-rata 10 seed dihitung dengan
+percentile bootstrap (10.000 resampel, seed/split sebagai unit; hasilnya
+replayable) dan disimpan di `summary.json`: sintetis accuracy 0,718
+(0,685–0,751), NLL 0,671 (0,624–0,717), ECE 0,103 (0,093–0,113), coverage
+0,897 (0,876–0,916); WDBC accuracy 0,967 (0,951–0,981), NLL 0,146
+(0,088–0,206), ECE 0,039 (0,029–0,048), coverage 0,916 (0,883–0,942).
+Interval ini hanya meresampel 10 split yang dijalankan, bukan jaminan
+populasi, dan varians rasio split belum diukur.
+
 Reliability bins kini tersimpan di `metrics.json`. Baseline OOD/unbound
 memakai ambang pada target false-positive 0,05: pada test WDBC detektor
 confidence menandai 6 dari 57 sampel (FPR 0,105) dan detektor jarak fitur

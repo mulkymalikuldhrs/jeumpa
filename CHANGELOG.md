@@ -125,6 +125,21 @@ atribusi, definisi label) dan entri `configs/datasets.yaml`.
   `USABLE.md` untuk kedua crate, dan `configs/prob_baseline.yaml`.
 
 ### Changed
+- `train/seed_sweep.py` kini juga menulis blok `confidence_intervals`
+  (percentile bootstrap 10.000 resampel atas 10 seed, dengan seed/split
+  sebagai unit resampling, PRNG seed tetap sehingga replayable; plus
+  Wilson per seed untuk accuracy dan coverage) ke `summary.json`, dan
+  `runs/004-seed-sweep/REPORT.md` mendapat bagian "Interval kepercayaan
+  95 %". Angka 10 seed yang dikutip sekarang berpasangan dengan
+  intervalnya: sintetis accuracy 0,718 (0,685–0,751), NLL 0,671
+  (0,624–0,717), ECE 0,103 (0,093–0,113), coverage 0,897
+  (0,876–0,916); WDBC accuracy 0,967 (0,951–0,981), NLL 0,146
+  (0,088–0,206), ECE 0,039 (0,029–0,048), coverage 0,916
+  (0,883–0,942). Interval ini hanya meresampel 10 split yang dijalankan;
+  varians rasio split tetap belum diukur. README utama, lima README
+  terjemahan, dan `crates/jeumpa-decide/USABLE.md` diselaraskan dengan
+  angka yang sama, termasuk sel ECE yang kini memakai rata-rata 10 seed
+  (0,103/0,039) dan menyebut angka seed 1337 sebagai satu sampel.
 - `train/seed_sweep.py` kini menulis `variance`, `std`, dan `stderr`
   (populasi 10 seed) per metrik ke `summary.json`, dan
   `runs/004-seed-sweep/REPORT.md` punya bagian "Varians antar-seed".

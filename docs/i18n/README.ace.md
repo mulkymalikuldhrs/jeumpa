@@ -9,7 +9,7 @@ Jeumpa **kon chatbot**. Generasi basa kon inti produk dan kon syarat
 keu jalur keputusan versi pertama.
 
 Meunyoe bukti hana cukup atawa input di luwa distribusi nyang geudukung,
-Jeumpa jeuet **abstain** — geujaweub "hana tueh". Abstain nyan salah
+Jeumpa jeuet **abstain** — geujaweub "hana tu-oh". Abstain nyan salah
 saboh hasil nyang sah.
 
 ## Arah utama

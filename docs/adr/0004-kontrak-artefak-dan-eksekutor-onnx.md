@@ -70,3 +70,53 @@ hasil benchmark) sebelum dependensi ditambahkan.
 selisih maksimum 1,19e-7 terhadap ONNX Runtime (toleransi 1e-5 dari
 ADR-0002), argmax identik 57/57, dan eksekusi ulang menghasilkan output
 yang sama persis. Bukti: `runs/003-onnx-parity/parity.json`.
+
+## Revisi 2026-12-04 — MLP masuk kontrak v1
+
+Kontrak v1 diperluas agar keluarga `mlp` bisa diekspor dan diuji
+dengan jalur yang sama. Ini bukan perubahan format: bundle linear yang
+ada tetap sah, `format_version` tetap 1, dan field baru hanya wajib
+ketika `model.kind` adalah `mlp`.
+
+- `model.kind` menerima `mlp`; `model.hidden_activation` (`relu`/`tanh`)
+dan `model.selected_for_gate2` wajib untuk kind itu.
+- `weights.layout` menerima `layers`, berisi `{values, bias}` per layer
+dengan `values` berbentuk `outputs x inputs`; layer terakhir
+mengeluarkan logits.
+- Subset operator bertambah `Relu` dan `Tanh` (element-wise, bentuk
+  dipertahankan) agar satu hidden layer bisa dieksekusi tanpa
+  operator baru di luar itu.
+- Graph tetap satu keluarga: `MatMul`/`Add` per layer, aktivasi setelah
+  layer hidden, lalu `Div(temperature)` dan `Softmax(axis=1)`.
+
+Alasan menolak `ort` tidak berubah: dua operator tambahan jauh lebih
+murah daripada runtime C++ dan binary per platform. Konsekuensinya juga
+tetap: model dengan operator lain (misalnya `Sigmoid`, `BatchNormalization`)
+tetap ditolak.
+
+## Revisi 2026-12-04 — kontrak ditegakkan di pipeline
+
+Schema hanya berarti bila ada yang menjalankannya. `model.json` kini
+divalidasi terhadap `schemas/model-bundle.schema.json` oleh
+`train/validate_bundle.py`, yang dipanggil di dua titik:
+
+- `train/export_onnx.py` menolak bundle yang tidak sah sebelum membaca
+  bobotnya, sehingga field tak dikenal gagal di ekspor, bukan lolos;
+- `scripts/parity.sh` menjalankannya sebelum dan sesudah ekspor.
+
+Karena semua objek memakai `additionalProperties: false`, field baru
+wajib ditambahkan ke schema lebih dulu. `--self-test` membuktikan
+penolakan itu: field tak dikenal di akar, field tak dikenal di `model`,
+tipe salah, dan field wajib yang hilang semuanya ditolak, sedangkan
+bundle yang tercatat diterima.
+
+Dependensi baru hanya di sisi Python: `jsonschema` 4.25.1 (MIT),
+tercatat di `train/requirements.txt`. Eksekutor Rust tetap tanpa
+dependensi, sesuai keputusan di atas.
+
+Bukti: `runs/005-wdbc-mlp/parity.json` — 57 baris fixture yang sama
+dengan kasus linear, 114 nilai, selisih maksimum 2,05e-12, argmax
+identik 57/57, 530 parameter, eksekusi ulang identik. Model MLP juga
+dicatat `selected_for_gate2: false` karena seleksi validasi memilih
+regresi logistik; bundle ini ada untuk menguji kontrak, bukan untuk
+mengklaim MLP lebih baik.

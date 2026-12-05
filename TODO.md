@@ -45,11 +45,14 @@ bukan kualitas probabilitas atau performa umum.
   (WDBC, UCI ID 17, CC BY 4.0) dengan definisi label dan split tercatat:
   `runs/002-wdbc-baseline/metrics.json` dan `runs/002-wdbc-baseline/REPORT.md`.
 
-Catatan: dua tugas, satu seed masing-masing. Tugas sintetis
-(`synthetic-gaussian-blobs-v1`) memverifikasi pipeline; WDBC adalah
-bukti pertama pada data pihak ketiga. Logistic regression mengalahkan
-MLP di keduanya. Tidak ada klaim di luar kedua dataset itu, dan test
-WDBC hanya 57 sampel.
+Catatan: dua tugas, satu seed di run 001/002, lalu diulang pada 10 seed
+(`runs/004-seed-sweep/`). Tugas sintetis (`synthetic-gaussian-blobs-v1`)
+memverifikasi pipeline; WDBC adalah bukti pertama pada data pihak ketiga.
+Pada 10 seed, validasi memilih logistic 10/10 di sintetis tetapi hanya
+6/10 di WDBC (MLP 4/10), dan akurasi rata-rata kedua arsitektur di WDBC
+sama (0,9649); yang membedakan hanya NLL (logistic 0,1189 vs MLP 0,1846).
+Temperature menurunkan NLL tetapi rata-rata ECE naik di kedua tugas.
+Tidak ada klaim di luar kedua dataset itu, dan test WDBC hanya 57 sampel.
 
 ## Fase 2 · Calibration, uncertainty, conformal — SEBAGIAN
 - [x] Implementasikan temperature scaling pada calibration split yang terpisah.
@@ -73,46 +76,79 @@ WDBC hanya 57 sampel.
 - [x] Ukur false-positive pada test dan false-negative pada dua set
   unbound tercatat. Bukti: `runs/002-wdbc-baseline/metrics.json` bagian
   `ood`.
-- [ ] Ulangi pengukuran OOD pada data OOD nyata; set saat ini adalah
-  korupsi sintetis dari baris test, bukan domain lain.
+- [x] Ganti set unbound sintetis dengan data OOD nyata: WDBC Prognostic
+  (UCI ID 16, CC BY 4.0) di `data/wdbc-prognostic/`. 156 dari 198 baris
+  mengulang vektor fitur WDBC dan dibuang saat evaluasi; 42 kasus diukur.
+  Hasil: deteksi 2/42 (FNR 0,952) untuk `1 - max_prob` dan 6/42
+  (FNR 0,857) untuk RMS fitur, dengan FPR test tetap 0,105 dan 0,070.
+  Bukti: `runs/002-wdbc-baseline/metrics.json` bagian `ood`, dan
+  `runs/004-seed-sweep/REPORT.md` untuk 10 seed.
+- [ ] Naikkan kemampuan deteksi OOD: kedua detektor masih melewatkan
+  >85% kasus eksternal nyata. Calon: skor jarak Mahalanobis, k-NN
+  distance, atau ensemble; belum diukur.
 - [x] Catat Brier/NLL/ECE sebelum dan sesudah calibration.
 - [x] Tulis `USABLE.md` dan lulus Gate 2 dengan batas yang dinyatakan:
-  OOD diukur pada set unbound sintetis; set conformal kosong sudah
+  OOD diukur pada kohort eksternal nyata (FNR masih tinggi); set conformal kosong sudah
   terhubung ke policy abstain.
 
-## Fase 3 · Rust inference dan ONNX — SEBAGIAN
+## Fase 3 · Rust inference dan ONNX — LULUS (dengan batas)
 - [x] Tetapkan kontrak artefak model dan metadata: `docs/model-artifact.md`,
   `schemas/model-bundle.schema.json`, dan ADR-0004. Bundle berisi
   `model.json` (bobot, preprocessing, kalibrasi) dan `model.onnx`.
 - [x] Ekspor model terpilih ke ONNX: `runs/002-wdbc-baseline/model.onnx`,
-  opset 17, graph `MatMul → Add → Div → Softmax`, 625 byte, 62 parameter.
+  opset 17, graph `MatMul → Add → Div → Softmax`, 685 byte, 62 parameter.
 - [x] Jalankan inference ONNX di Rust: crate `jeumpa-onnx` dengan eksekutor
   terbatas tanpa dependensi (ADR-0004), bukan runtime ONNX umum.
 - [x] Uji parity Python/Rust pada fixture yang sama: 57 baris test WDBC,
   114 nilai probabilitas, selisih maksimum 1,19e-7 (toleransi 1e-5),
   argmax identik 57/57, eksekusi ulang identik. Bukti:
   `runs/003-onnx-parity/parity.json` dan `metrics.json`.
-- [ ] Implementasikan replay dengan model/config/input hash lintas proses.
-- [ ] Ukur latency CPU dan peak RAM.
-- [ ] Uji offline tanpa network access.
-- [ ] Lulus Gate 3. `USABLE.md` per crate ada, tetapi gate belum lulus:
-  replay, latency/RAM, dan uji offline belum diukur.
+- [x] Perluas kontrak ke MLP dan buktikan eksekutor Rust bukan hanya pada
+  model linear: bundle `runs/005-wdbc-mlp/` (30→16 tanh→2, 530
+  parameter), fixture yang sama, selisih maksimum 2,05e-12, argmax
+  identik 57/57. Operator `Relu`/`Tanh` ditambahkan ke subset.
+- [x] Implementasikan replay dengan model/config/input hash lintas proses:
+  `./scripts/gate3.sh` menjalankan dua proses terpisah per kasus; digest
+  output identik untuk linear (`6e1f0928…cb4a9`) dan MLP
+  (`e729b850…1a28e3f`), dengan hash model, config, dan fixture dicatat.
+- [x] Ukur latency CPU dan peak RAM: p95 batch 57 baris 0,0136 ms
+  (linear) dan 0,0698 ms (MLP), p95 satu baris 0,00166/0,00311 ms, peak
+  RAM 5.524/6.176 KB (`VmRSS`; host ini tidak menyediakan `VmHWM`, dan
+  harness gagal bila RAM tidak terukur). Jauh di bawah target 500 ms dan
+  1,5 GB.
+- [x] Uji offline tanpa network access: replay di `unshare -rn` dengan
+  probe TCP keluar gagal, output identik dengan run online.
+- [x] Lulus Gate 3 dengan batas: semua syarat terukur di
+  `runs/006-replay-latency-offline/`; latency/RAM diukur pada host
+  2 vCPU/4 GiB, bukan perangkat acuan 8 GB, dan hanya untuk graph kecil.
 
 ## Fase 4 · Hierarchical/NCM — OPTIONAL, EVIDENCE-GATED
 
 Rencana, urutan, dan syarat bukti: `docs/adr/0006-urutan-ncm-laya-kronos.md`.
 NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
 
-- [ ] Tahap A · NCM-1: tokenizer residual-VQ deterministik di `jeumpa-ncm`
+- [x] Tahap A · NCM-1: tokenizer residual-VQ deterministik di `jeumpa-ncm`
   (codebook, encode/decode, tes round-trip, kode stabil antar-jalan,
-  penolakan input non-finite). Belum ada klaim metrik di tahap ini.
+  penolakan input non-finite). Selesai: `ResidualVq` dengan 10 tes unit,
+  1 doctest, dan 3 tes integrasi. Kode dikunci pada nilai eksplisit,
+  diulang di empat thread, dan dibuktikan sama di proses terpisah:
+  `tests/stability.rs` menjalankan bin `ncm_codes` tiga kali sebagai
+  proses anak dan membandingkan keluarannya dengan fixture golden
+  `data/golden-tokenizer.txt`. Belum ada klaim metrik, dan codebook
+  belum dilatih.
 - [ ] Tahap B · NCM-2: predictor coarse-to-fine dan early exit; bandingkan
   Brier, NLL, ECE, coverage, set size, abstain, dan latency terhadap
   baseline Gate 1; bukti di `runs/004-ncm-baseline/`. Gate 4 hanya lulus
   jika ada manfaat atau trade-off yang jelas dengan total parameter ≤40M.
-- [ ] Tahap C · Laya: harness pembanding di `train/` dengan versi paket,
+  Rancangan yang menetapkan bentuk predictor, aturan exit, metrik, dan
+  syarat berhenti lebih dulu: `docs/ncm-stage-b.md`.
+- [x] Tahap C · Laya: harness pembanding di `train/` dengan versi paket,
   lisensi, dan jumlah parameter dicatat; tidak menjadi dependensi crate
-  dan tidak masuk jalur keputusan.
+  dan tidak masuk jalur keputusan. Selesai pada fixture WDBC Gate 1:
+  `laya` 0.5.12 (Apache-2.0, checkpoint 421M menurut model card), dua
+  render teks, hasil di `runs/007-laya-comparison/`. Laya mengembalikan
+  satu kelas untuk semua 57 baris (akurasi 0,4035 = mayoritas) dan lebih
+  buruk dari baseline; dicatat sebagai kolaps, bukan kemampuan Laya.
 - [ ] Tetapkan baseline pembanding dari Fase 1–3.
 - [ ] Implementasikan residual VQ/tokenizer hanya jika sesuai dengan tugas.
 - [ ] Uji hierarchical predictor dan coarse-to-fine inference.
@@ -122,6 +158,12 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
 - [ ] Gate hanya lulus jika ada peningkatan atau trade-off yang jelas dan dapat diterima.
 
 ## Fase 5 · Domain extension: time-series/market
+
+Dataset, target, horizon, dan aturan pembanding ditetapkan di ADR-0007
+(Bitstamp BTC/USD 1 menit via Kaggle, CC BY-SA 4.0). Data belum diunduh.
+
+- [ ] Unduh dataset ADR-0007, pin versi dan SHA256 di
+  `configs/datasets.yaml`, lalu catat baris yang dibuang.
 - [ ] Tahap D · Kronos: data OHLCV berlisensi, split kronologis,
   anti-lookahead, baseline per horizon, lalu Kronos varian terkecil sebagai
   pembanding. Bobot tidak disimpan di repo; catat nama, versi, hash, dan

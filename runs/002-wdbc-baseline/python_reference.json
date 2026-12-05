@@ -1,9 +1,12 @@
 {
   "format": "jeumpa-python-reference",
   "format_version": 1,
+  "model_kind": "softmax_regression",
+  "layers": 1,
+  "hidden_activation": null,
   "fixture_sha256": "67a3d2b70c1fc49a4cc6785c3c0386c3fda48fb61afe3be407e8b1a7a6924ba0",
   "model_json_sha256": "72b26fc9e1b7a0c6a5acc31ea804d5af35095db78b014a4ee8351c4ae630d308",
-  "model_onnx_sha256": "2d73853503a5d006a43a562ef878b124055232a574b3d23e3866fd1983b2d10b",
+  "model_onnx_sha256": "eb9ef43249deadfb1845fe3330f669e5e3de28588f2d5699569ab9344a266d8d",
   "onnx": {
     "opset": 17,
     "ir_version": 8,

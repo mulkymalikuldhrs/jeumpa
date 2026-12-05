@@ -57,3 +57,6 @@ artifacts:
   model_bundle: runs/002-wdbc-baseline/model.json
   onnx_export: runs/002-wdbc-baseline/model.onnx
   parity_in: runs/003-onnx-parity/metrics.json
+  mlp_bundle: runs/005-wdbc-mlp/model.json
+  mlp_onnx_export: runs/005-wdbc-mlp/model.onnx
+  mlp_parity_in: runs/005-wdbc-mlp/metrics.json

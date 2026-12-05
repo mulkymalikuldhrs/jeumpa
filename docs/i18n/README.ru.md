@@ -37,7 +37,7 @@ Attention и иерархические модели остаются иссле
 |---|---:|---|
 | Общие neural parameters одной конфигурации | ≤40M | жёсткий предел, проверяется тестами |
 | CPU 8GB inference | <500 ms | цель, не измерено |
-| Calibration ECE | <0.15 | измерено 0.101 (синтетика) и 0.018 (WDBC) на test, 15 равных bin |
+| Calibration ECE | <0.15 | среднее по 10 seed: 0.103 (синтетика) и 0.039 (WDBC) на test, 15 равных bin (seed 1337: 0.101/0.018) |
 | Peak RAM | <1.5 GB | цель, не измерено |
 | Network в `jeumpa-core` | 0 | правило архитектуры |
 | `unsafe` | не используется в v1 | правило проекта |
@@ -57,13 +57,20 @@ Attention и иерархические модели остаются иссле
   из четырёх точек, а не заявление о точности.
 - На синтетическом baseline выбрана softmax regression, а не MLP:
   test accuracy 0.675 против 0.625, NLL 0.727 против 0.858. Большая
-  модель не оказалась автоматически лучше.
+  модель не оказалась автоматически лучше. На 10 seed
+  (`runs/004-seed-sweep/`) средняя accuracy выбранной модели 0.7175
+  (0.6250–0.8167), NLL 0.6709; validation выбрала softmax regression
+  в 10/10 seed, NLL 0.6709 против 0.7716 у MLP.
 - Temperature scaling (T = 1.183) снизил test NLL 0.727 → 0.717 и
   Brier 0.436 → 0.432, но ECE вырос 0.0979 → 0.1009. Калибровка не
   улучшает все метрики монотонно, а 120 test-примеров — маленькая
-  выборка.
+  выборка. На 10 seed средняя T 1.039 (0.847–1.187), NLL снизился
+  0.6709 → 0.6650 в 8/10 seed, но ECE вырос 0.0986 → 0.1026; сдвиг
+  +0.004 меньше SD между seed (0.017), поэтому направление не
+  установлено.
 - Split-conformal при nominal 0.90: измеренное coverage 0.908, средний
-  размер prediction set 1.80 (120 test-примеров).
+  размер prediction set 1.80 (120 test-примеров). На 10 seed coverage
+  0.8967 (0.8333–0.9333), set 1.615, и 4/10 seed ниже nominal.
 - **Фаза 1 повторена на реальных данных.** WDBC (UCI ID 17, CC BY 4.0,
   569 примеров, 30 признаков): test accuracy 0.982 у logistic и 0.965 у
   MLP, NLL 0.0484 против 0.0930; снова выбрана logistic regression.
@@ -71,16 +78,27 @@ Attention и иерархические модели остаются иссле
   с 0.0393 до 0.0184, но conformal даёт 6 пустых множеств из 57 test-
   примеров. Политика abstain теперь считает пустое множество основанием
   для abstain: 6 из 57 abstain, selective risk 0 на 51 отвеченном примере.
-  Подробности: `runs/002-wdbc-baseline/REPORT.md`.
+  Подробности: `runs/002-wdbc-baseline/REPORT.md`. На 10 seed accuracy
+  0.9667 (0.9123–1.0000), NLL 0.1459; validation выбрала logistic 6/10 и
+  MLP 4/10, средняя accuracy у обеих 0.9649, различает их только NLL
+  (0.1189 против 0.1846). Средняя T 1.672 (0.399–3.341) снизила NLL
+  0.1459 → 0.1074 в 7/10 seed, но ECE вырос 0.0365 → 0.0386. Conformal
+  coverage 0.9158 (0.7895–0.9825), 0–11 пустых множеств на split
+  (в среднем 3.7), 2/10 seed ниже nominal; abstain 6.5% (0–19.3%),
+  selective risk 0.0202, accuracy на отвеченных 0.9798.
 - Не установлено: decision head и вывод по JSON Schema, ONNX/Rust
   parity, latency и peak RAM. Такие результаты не заявляются.
 - Reliability bins сохранены в `metrics.json`. OOD/unbound baseline:
   порог на validation при false-positive 0.05; на test WDBC детектор
   confidence пометил 6 из 57 (FPR 0.105), детектор расстояния в
-  признаках — 4 из 57 (0.070). На сдвиге +3 SD: confidence 0/57,
-  расстояние 57/57; на перестановке столбцов: 16/57 и 0/57. Эти
-  unbound-наборы — документированная синтетическая порча строк, а не
-  данные из другого домена.
+  признаках — 4 из 57 (0.070). OOD-набор теперь реальный:
+  **WDBC Prognostic** (UCI ID 16, CC BY 4.0) — те же 30 ядерных
+  признаков, другие пациенты и другой исход. 156 из 198 строк повторяют
+  вектор признаков WDBC, поэтому они исключаются при оценке; остаётся
+  42 случая. Confidence находит 2/42 (FNR 0.952), расстояние — 6/42
+  (FNR 0.857). На 10 seed средний FPR 0.046/0.065, обнаружение на
+  внешнем наборе 0.029 (0–0.048)/0.143 (0.048–0.262), FNR 0.971/0.857:
+  при реальном сдвиге оба детектора почти слепы.
 - В этом снимке нет реализации attention и нет crate `jeumpa-aceh`.
   Обратные утверждения в ранних версиях документации исправлены здесь.
 
@@ -119,7 +137,7 @@ Predictor оценивает исход, calibration проверяет надё
 |---|---|---|
 | 0 · Foundation | tensor, ops, Linear/MLP, XOR | **пройдена** |
 | 1 · Probability baseline | binary/multiclass, logistic baseline, small MLP, Brier/NLL | **пройдена (синтетика + реальные данные WDBC)** |
-| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **пройдена с оговоркой**: измерено всё; OOD только на построенных unbound-наборах |
+| 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **пройдена с оговоркой**: измерено всё; OOD на реальной внешней когорте, но оба детектора слабы (FNR 0.971/0.857) |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **частично**: контракт, экспорт и parity измерены; replay, latency/RAM и офлайн-тест ещё нет |
 | 4 · Hierarchical/NCM | только при доказанной пользе на benchmark | опциональное исследование |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | план |

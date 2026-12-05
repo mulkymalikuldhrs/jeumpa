@@ -5,9 +5,9 @@
 //! executes it with plain Rust, so the offline inference path stays
 //! auditable, deterministic, and free of C/C++ shared libraries.
 //!
-//! Supported operators: `MatMul`, `Add`, `Div`, `Softmax`, `Identity`.
-//! Anything else is rejected with [`OnnxError::UnsupportedOp`] instead of
-//! being silently approximated.
+//! Supported operators: `MatMul`, `Add`, `Div`, `Relu`, `Tanh`, `Softmax`,
+//! `Identity`. Anything else is rejected with [`OnnxError::UnsupportedOp`]
+//! instead of being silently approximated.
 
 #![forbid(unsafe_code)]
 

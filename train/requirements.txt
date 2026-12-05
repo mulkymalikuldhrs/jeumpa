@@ -6,3 +6,6 @@
 numpy==2.5.5
 onnx==1.23.2
 onnxruntime==1.32.0
+# JSON Schema validation of model.json (MIT). Python-only: the Rust
+# executor keeps zero dependencies (ADR-0004, revisi 2026-12-04).
+jsonschema==4.25.1

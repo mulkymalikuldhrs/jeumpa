@@ -31,7 +31,7 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
 |---|---:|---|
 | 同时加载的神经参数总量 | ≤40M | 硬性设计上限，由测试约束 |
 | CPU 8GB inference | <500 ms | 目标，尚未测量 |
-| Calibration ECE | <0.15 | test 上实测 0.101（合成）和 0.018（WDBC），15 个等宽 bin |
+| Calibration ECE | <0.15 | 10 seed 平均实测 0.103（合成）和 0.039（WDBC），15 个等宽 bin（seed 1337：0.101/0.018） |
 | Peak RAM | <1.5 GB | 目标，尚未测量 |
 | `jeumpa-core` 网络依赖 | 0 | 架构规则 |
 | `unsafe` | v1 中不使用 | 项目规则 |
@@ -50,25 +50,42 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
   下恰好为零，因为 tanh 饱和；这是四点任务的产物，不是精度声明。
 - 合成 baseline 上选中的模型是 softmax regression，而不是 MLP：
   test accuracy 0.675 对 0.625，NLL 0.727 对 0.858。更大的模型
-  并没有自动更好。
+  并没有自动更好。在 10 seed（`runs/004-seed-sweep/`）中，选中模型的
+  平均 accuracy 为 0.7175（0.6250–0.8167），NLL 为 0.6709；validation
+  在 10/10 seed 选中 softmax regression，NLL 0.6709 对 MLP 0.7716。
 - Temperature scaling（T = 1.183）使 test NLL 0.727 → 0.717、
   Brier 0.436 → 0.432，但 ECE 从 0.0979 上升到 0.1009。校准并非
-  在每个指标上都单调改善，而且 120 个 test 样本很小。
+  在每个指标上都单调改善，而且 120 个 test 样本很小。10 seed 中
+  T 平均 1.039（0.847–1.187），NLL 在 8/10 seed 从 0.6709 降到 0.6650，
+  但 ECE 从 0.0986 升到 0.1026；+0.004 的变化小于 seed 间 SD（0.017），
+  因此无法确定方向。
 - Split-conformal 在 nominal 0.90 下实测 coverage 0.908，平均
-  prediction set 大小 1.80（120 个 test 样本）。
+  prediction set 大小 1.80（120 个 test 样本）。10 seed 中 coverage
+  0.8967（0.8333–0.9333）、set 大小 1.615，4/10 seed 低于 nominal。
 - **Fase 1 也在真实数据上重跑。** WDBC（UCI ID 17，CC BY 4.0，569 个
   样本，30 个特征）test accuracy 为 logistic 0.982、MLP 0.965，NLL
   0.0484 对 0.0930，仍选中 logistic。Temperature T = 0.399 使 NLL 降到
   0.0291、ECE 从 0.0393 降到 0.0184，但 conformal 在 57 个 test 样本中
   产生 6 个空集。abstain policy 现在把空集视为 abstain：6/57 弃权，回答的
   51 个样本 selective risk 为 0。详见 `runs/002-wdbc-baseline/REPORT.md`。
+  10 seed 中 accuracy 0.9667（0.9123–1.0000）、NLL 0.1459；validation 选中
+  logistic 6/10、MLP 4/10，两者平均 accuracy 同为 0.9649，只有 NLL 能区分
+  （0.1189 对 0.1846）。T 平均 1.672（0.399–3.341），NLL 在 7/10 seed 从
+  0.1459 降到 0.1074，但 ECE 从 0.0365 升到 0.0386。conformal coverage
+  0.9158（0.7895–0.9825），每个 split 0–11 个空集（平均 3.7），2/10 seed
+  低于 nominal；abstain 6.5%（0–19.3%），selective risk 0.0202，回答部分
+  accuracy 0.9798。
 - 尚未建立：decision head 与 JSON Schema 输出、ONNX/Rust parity、
   latency 和 peak RAM。这些都不作声明。
 - Reliability bins 已存入 `metrics.json`。OOD/unbound 基线在 validation
   上把 false-positive 定在 0.05：WDBC test 上 confidence 检测器标记
-  6/57（FPR 0.105），特征距离检测器 4/57（0.070）。对 +3 SD 平移集，
-  confidence 检测 0/57、特征距离 57/57；对列置换集，两者分别为
-  16/57 和 0/57。这些 unbound 集仍是构造的合成损坏，不是其他领域的数据。
+  6/57（FPR 0.105），特征距离检测器 4/57（0.070）。
+  unbound 集已换成真实数据 **WDBC Prognostic**（UCI ID 16，
+  CC BY 4.0）：同样是 30 个细胞核特征，不同患者群与不同终点。198 行中
+  有 156 行重复了 WDBC 的特征向量，评估时剔除，仅剩 42 例；confidence
+  只检出 2/42（FNR 0.952），特征距离检出 6/42（FNR 0.857）。10 seed 中
+  平均 FPR 为 0.046/0.065，外部检出率 0.029（0–0.048）/0.143（0.048–0.262），
+  FNR 0.971/0.857。面对真实的分布偏移，两个检测器几乎失效。
 - 本快照不包含 attention 实现，也没有 `jeumpa-aceh` crate。早期
   文档中的相反说法已在此更正。
 
@@ -105,7 +122,7 @@ confidence 分数。
 |---|---|---|
 | 0 · Foundation | tensor、ops、Linear/MLP、XOR | **通过** |
 | 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **通过（合成任务 + WDBC 真实数据）** |
-| 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **带限制通过**：全部已实测；OOD 仅限构造的 unbound 集 |
+| 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **带限制通过**：全部已实测；OOD 在真实外部群组上测量，但两个检测器仍很弱（FNR 0.971/0.857） |
 | 3 · Rust inference | ONNX 导出/加载、parity、replay、latency/RAM | **进行中**：契约、导出和 parity 已测量；replay、延迟/内存和离线测试未完成 |
 | 4 · Hierarchical models | NCM/residual VQ、early exit，仅在 benchmark 证明后 | 可选研究 |
 | 5 · Domain extension | time-series/market 分布、backtest、anti-leakage、risk gate | 计划 |

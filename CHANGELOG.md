@@ -6,6 +6,59 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `train/laya_compare.py` + `train/requirements-laya.txt`: harness
+  pembanding Laya tahap C ADR-0006. Paket dipin (`laya` 0.5.12,
+  Apache-2.0, torch CPU, transformers, huggingface_hub), checkpoint
+  `convaiinnovations/laya` 421M dicatat menurut model card, bobot tidak
+  disimpan di repo, dan tidak ada crate yang bergantung padanya. Dua
+  render teks dari fixture Gate 1 diukur; hasilnya Laya mengembalikan
+  satu kelas untuk semua 57 baris (akurasi 0,4035 = mayoritas) dengan
+  Brier/NLL lebih buruk dari baseline, dicatat sebagai kolaps di
+  `runs/007-laya-comparison/` beserta peringatan checkpoint tentang
+  temperature yang tidak sah.
+- `jeumpa-ncm`: tokenizer residual-VQ tahap A ADR-0006 — `ResidualVq`
+  dengan satu codebook per level, `encode`/`decode`/`quantize`, dan
+  `VqError` yang menyebut level/entri/indeks. Deterministik tanpa RNG:
+  pencarian urut indeks dan jarak kembar dimenangkan indeks terkecil.
+  Input non-finite, bentuk codebook yang rusak, jumlah kode salah, dan
+  kode di luar jangkauan ditolak. 10 tes unit + 1 doctest; belum ada
+  klaim metrik dan codebook belum dilatih. Kode stabil antar-jalan
+  dibuktikan, bukan diasumsikan: `data/golden-tokenizer.txt` menyimpan
+  codebook dan kode harapan yang ditulis tangan, bin `ncm_codes`
+  mencetak kode untuk fixture itu, dan `tests/stability.rs`
+  menjalankannya tiga kali sebagai proses anak lalu membandingkan
+  keluarannya dengan fixture (3 tes integrasi, termasuk encode ulang
+  dari hasil decode).
+- `train/validate_bundle.py`: memvalidasi `model.json` terhadap
+  `schemas/model-bundle.schema.json` dan dipanggil oleh
+  `train/export_onnx.py` serta `scripts/parity.sh`. Field tak dikenal,
+  tipe salah, dan field wajib yang hilang ditolak; `--self-test`
+  membuktikannya, sehingga kontrak ditegakkan alih-alih diasumsikan.
+  Dependensi Python baru: `jsonschema` 4.25.1 (MIT), Rust tetap tanpa
+  dependensi.
+- `crates/jeumpa-onnx/examples/gate3.rs` dan `scripts/gate3.sh`: replay
+  lintas proses (dua PID, hash `model.json`/`model.onnx`/config/fixture,
+  digest output bit-exact), benchmark latency p50/p95, peak RAM dari
+  `VmHWM` dengan fallback `VmRSS`, dan replay offline di dalam
+  `unshare -rn`. Bukti: `runs/006-replay-latency-offline/`; linear dan
+  MLP masing-masing 0,0136 ms dan 0,0698 ms p95 (batch 57 baris),
+  5.524/6.176 KB peak RAM, dan output offline identik dengan online.
+  Gate 3 lulus dengan batas host (2 vCPU/4 GiB, bukan perangkat acuan
+  8 GB). Peak RAM yang tidak terukur (0 KB) kini menggagalkan gate,
+  bukan dianggap lulus.
+- `gate3.rs` mencatat `peak_rss_source` per kasus dan memakai `VmRSS`
+  bila kernel tidak mengekspos `VmHWM`, sehingga host tanpa `VmHWM`
+  tidak lagi melaporkan 0 KB sebagai bukti.
+- Kontrak artefak v1 menerima keluarga `mlp`: `model.hidden_activation`
+  (`relu`/`tanh`), `model.selected_for_gate2`, dan `weights.layers`
+  berisi `{values, bias}` per layer (ADR-0004, revisi 2026-12-04). Bundle
+  `runs/005-wdbc-mlp/` menyimpan MLP WDBC 30→16→2 (530 parameter) dengan
+  temperature yang difit pada logits MLP sendiri.
+- `jeumpa-onnx` mengeksekusi `Relu` dan `Tanh` element-wise, sehingga
+  graph dengan satu layer hidden tidak lagi ditolak; `parity.sh` kini
+  mengekspor dan memeriksa dua kasus (linear dan MLP) pada fixture yang
+  sama. Hasil MLP: selisih maksimum 2,05e-12, argmax identik 57/57,
+  `runs/005-wdbc-mlp/parity.json`.
 - `jeumpa-decide::decision`: kepala keputusan tanpa dependensi yang
   mengeluarkan JSON sesuai `schemas/decision.schema.json` — prediction,
   uncertainty (`calibrated`, `calibration_method`, `prediction_set`,
@@ -47,9 +100,11 @@ setiap perubahan dokumentasi.
   RMS fitur terstandardisasi, dengan tes.
 - Reliability bins disimpan ke `metrics.json` untuk kedua run, sebelum
   dan sesudah kalibrasi.
-- Pengukuran OOD/unbound pada WDBC: dua detektor, dua set unbound
-  tercatat (`shift_plus_3sd`, `permuted_columns`), false-positive pada
-  test, dan false-negative pada set unbound.
+- Pengukuran OOD/unbound pada WDBC: dua detektor, set OOD eksternal
+  nyata (WDBC Prognostic, UCI ID 16, CC BY 4.0) di
+  `data/wdbc-prognostic/` dengan `PROVENANCE.md`, false-positive pada
+  test, dan false-negative pada 42 kasus eksternal yang tidak mengulang
+  vektor fitur WDBC.
 - Dataset nyata pertama: WDBC (UCI ID 17, CC BY 4.0) di `data/wdbc/`
   dengan `PROVENANCE.md` (URL, tanggal, hash arsip dan CSV, lisensi,
 atribusi, definisi label) dan entri `configs/datasets.yaml`.
@@ -70,6 +125,33 @@ atribusi, definisi label) dan entri `configs/datasets.yaml`.
   `USABLE.md` untuk kedua crate, dan `configs/prob_baseline.yaml`.
 
 ### Changed
+- `train/seed_sweep.py` kini menulis `variance`, `std`, dan `stderr`
+  (populasi 10 seed) per metrik ke `summary.json`, dan
+  `runs/004-seed-sweep/REPORT.md` punya bagian "Varians antar-seed".
+  Akurasi SD 0,0537 (sintetis) / 0,0254 (WDBC), NLL 0,0758 / 0,0965,
+  ECE 0,0165 / 0,0156, coverage 0,0321 / 0,0495. Perubahan ECE akibat
+  kalibrasi (+0,0041 dan +0,0022) lebih kecil dari SD-nya, jadi arahnya
+  tidak bisa disimpulkan dari angka tunggal.
+- Set unbound sintetis (`shift_plus_3sd`, `permuted_columns`) diganti
+  dengan data OOD nyata: WDBC Prognostic. Dari 198 baris, 156 mengulang
+  vektor fitur WDBC dan dibuang saat evaluasi, menyisakan 42 kasus. Pada
+  split test seed 1337, FPR tetap 6/57 (`1 - max_prob`) dan 4/57 (RMS
+  fitur), tetapi deteksi kasus eksternal hanya 2/42 dan 6/42 (FNR 0,952
+  dan 0,857) — kedua detektor hampir buta pada pergeseran nyata. Rata-rata
+  10 seed: detection rate 0,029 dan 0,143.
+- Gate 1/2 tidak lagi bersandar pada satu split: `scripts/seed-sweep.sh`
+  menjalankan ulang pipeline Fase 1 pada 10 seed untuk sintetis dan WDBC,
+  `train/seed_sweep.py` meringkas rata-rata/min/maks ke
+  `runs/004-seed-sweep/summary.json`, dan `runs/004-seed-sweep/REPORT.md`
+  melaporkan rentangnya. Kedua contoh baseline kini menerima seed dan
+  direktori keluaran lewat argumen; tanpa argumen hasilnya byte-identik
+  dengan artefak run 001/002.
+- Dua klaim dikoreksi oleh sweep: (1) validasi WDBC memilih logistic
+  6/10 dan MLP 4/10 dengan akurasi rata-rata sama 0,9649 — yang stabil
+  hanya NLL (logistic 0,1189 vs MLP 0,1846); (2) temperature scaling
+  menurunkan NLL di 7–8 dari 10 seed tetapi rata-rata ECE naik di kedua
+  tugas (sintetis 0,0986 → 0,1026; WDBC 0,0365 → 0,0386), jadi
+  penurunan ECE di run 002 adalah efek satu split.
 - Status dokumentasi diselaraskan dengan isi repository: klaim angka XOR
   lama diganti hasil terukur, dan klaim bahwa attention serta crate
   `jeumpa-aceh` sudah ada dihapus karena tidak ada di snapshot ini.

@@ -50,35 +50,62 @@ WDBC hanya 57 sampel dan datasetnya benchmark diagnostik publik.
   `abstained_low_confidence`), dan tetap melaporkan hasil policy
   `max_prob` saja sebagai pembanding di `metrics.json`.
 - [x] OOD/unbound false-positive dan false-negative dilaporkan untuk dua
-  detektor dan dua set unbound. **Batas:** set unbound adalah korupsi
-  sintetis dari baris test, bukan data dari domain lain, jadi ini bukti
-  bahwa pengukuran berjalan, bukan bukti kemampuan OOD di lapangan.
+  detektor pada kohort eksternal nyata. Ambang ditetapkan pada split
+  validation dengan target FPR 0,05. Pada test WDBC: FPR 0,105 (6/57)
+  untuk `1 - max_prob` dan 0,070 (4/57) untuk RMS fitur terstandardisasi.
+  Pada 42 kasus WDBC Prognostic yang vektor 30 fiturnya tidak muncul di
+  WDBC: FNR 0,952 (40/42) dan 0,857 (36/42). **Batas:** kohort eksternal
+  memakai 30 fitur inti yang sama (kohort dan endpoint berbeda,
+  modalitasnya sama), dan kedua detektor masih melewatkan lebih dari 85%
+  kasus. Ini bukti pengukuran pada data nyata, bukan bukti kemampuan OOD
+  yang memadai; peningkatan detektor tetap tugas terbuka di `TODO.md`.
 
 Bukti: `runs/002-wdbc-baseline/metrics.json` bagian `reliability` dan
-`ood`, serta `runs/001-probability-baseline/metrics.json` bagian
-`reliability`. Satu hal yang belum ditutup: pengukuran OOD pada data OOD
-nyata.
+`ood`, `runs/004-seed-sweep/REPORT.md` untuk 10 seed, serta
+`runs/001-probability-baseline/metrics.json` bagian `reliability`. Data
+OOD: WDBC Prognostic (UCI ID 16, CC BY 4.0), tercatat di
+`configs/datasets.yaml` dan `data/wdbc-prognostic/PROVENANCE.md` dengan
+hash `a9e6c6bf…28e01`. Tidak ada lagi set unbound sintetis; angka di atas
+direproduksi ulang dengan
+`cargo run --release -p jeumpa-decide --example wdbc_baseline` tanpa
+perubahan pada `runs/`.
 
-## Gate 3 · Rust inference — SEBAGIAN
+## Gate 3 · Rust inference — PASSED dengan batas
 - [x] Kontrak artefak model v1 tercatat dan dapat diperiksa
-  (`docs/model-artifact.md`, `schemas/model-bundle.schema.json`, ADR-0004).
+  (`docs/model-artifact.md`, `schemas/model-bundle.schema.json`, ADR-0004),
+  mencakup dua keluarga: `softmax_regression` dan `mlp`.
 - [x] ONNX model berhasil dimuat dan dijalankan di Rust melalui
-  `jeumpa-onnx` (subset `MatMul`/`Add`/`Div`/`Softmax`, bukan runtime ONNX
-  umum).
-- [x] Python/Rust parity lulus toleransi numerik yang ditetapkan (1e-5):
-  selisih maksimum 1,19e-7 pada 114 nilai, argmax identik 57/57, hasil
-  eksekusi ulang identik.
-- [ ] Replay untuk fixture identik lulus lintas proses (dengan hash
-  model/config/input).
-- [x] Total parameter neural yang aktif ≤40M: model v1 62 parameter,
-  dicatat di `parity.json`. Ini belum menjadi uji untuk model besar.
-- [ ] Peak RAM <1.5 GB dan jalur cepat <500 ms pada perangkat acuan,
-  atau hasil negatif tercatat sebagai gate gagal.
-- [ ] Uji offline membuktikan jalur inti tidak membutuhkan network.
+  `jeumpa-onnx` (subset `MatMul`/`Add`/`Div`/`Relu`/`Tanh`/`Softmax`,
+  bukan runtime ONNX umum), untuk graph linear maupun MLP.
+- [x] Python/Rust parity lulus toleransi numerik yang ditetapkan (1e-5)
+  pada baris fixture yang sama: linear selisih maksimum 1,19e-7 dan MLP
+  2,05e-12 pada 114 nilai, argmax identik 57/57 keduanya, hasil eksekusi
+  ulang identik.
+- [x] Replay untuk fixture identik lulus lintas proses dengan hash
+  model/config/input: dua proses berbeda (PID 2616 vs 2617 dan 2619 vs
+  2620) menghasilkan digest output yang sama persis untuk linear maupun
+  MLP; hash `model.json`, `model.onnx`, config, dan fixture dicatat.
+- [x] Peak RAM <1,5 GB dan jalur cepat <500 ms terukur di host ini:
+  p95 batch 57 baris 0,0136 ms (linear) dan 0,0698 ms (MLP); p95 satu
+  baris 0,00166 ms dan 0,00311 ms; peak RAM 5.524 KB dan 6.176 KB dari
+  `VmRSS` karena host pengukuran tidak mengekspos `VmHWM`. Harness gagal
+  bila pembacaan RAM nol atau tidak tersedia, jadi angka yang hilang
+  tidak pernah dilaporkan sebagai lulus.
+- [x] Uji offline: replay dijalankan di dalam `unshare -rn` (network
+  namespace tanpa route), setelah probe TCP keluar gagal
+  (`Network is unreachable`), dan outputnya identik dengan run online.
+- [x] Total parameter neural yang aktif ≤40M: model linear 62 parameter
+  dan MLP 530 parameter, dicatat di `parity.json`. Ini belum menjadi uji
+  untuk model besar.
+
 
 Bukti: `runs/002-wdbc-baseline/model.json` dan `model.onnx`,
-`runs/003-onnx-parity/parity.json` dan `metrics.json`. Gate belum lulus
-karena replay lintas proses, latency/RAM, dan uji offline belum diukur.
+`runs/003-onnx-parity/parity.json` (linear), `runs/005-wdbc-mlp/model.json`
+dan `parity.json` (MLP), serta `runs/006-replay-latency-offline/`
+(replay, latency, peak RAM, offline). **Batas:** latency dan RAM diukur
+pada host 2 vCPU / 4 GiB, bukan perangkat acuan 8 GB, dan hanya untuk
+graph 62 dan 530 parameter; replay hanya diuji pada mesin dan binary yang
+sama, belum lintas arsitektur.
 
 ## Gate 4 · Hierarchical/NCM — opsional
 - [ ] Ada baseline lulus sebagai pembanding.
@@ -88,6 +115,10 @@ karena replay lintas proses, latency/RAM, dan uji offline belum diukur.
 - [ ] Kompleksitas hanya dipertahankan bila manfaatnya terukur.
 
 ## Gate 5 · Time-series/market
+
+Dataset, target, horizon, split, dan asumsi biaya ditetapkan lebih dulu
+di ADR-0007. Data belum diunduh, jadi belum ada angka yang diklaim.
+
 - [ ] Split kronologis dan anti-lookahead tests hijau.
 - [ ] Target/horizon/unit didefinisikan.
 - [ ] Spread, fee, slippage, dan latency dimasukkan ke backtest.

@@ -32,7 +32,7 @@ attention と hierarchical モデルは研究オプションのままで、確�
 |---|---:|---|
 | 1 構成で同時にロードする neural parameters | ≤40M | テストで強制するハード上限 |
 | CPU 8GB inference | <500 ms | 未測定の目標 |
-| Calibration ECE | <0.15 | test で 0.101（合成）と 0.018（WDBC）を実測、等幅 15 bin |
+| Calibration ECE | <0.15 | 10 seed 平均で 0.103（合成）と 0.039（WDBC）を実測、等幅 15 bin（seed 1337 は 0.101/0.018） |
 | Peak RAM | <1.5 GB | 未測定の目標 |
 | `jeumpa-core` network | 0 | 設計ルール |
 | `unsafe` | v1 では使用しない | プロジェクトルール |
@@ -52,13 +52,20 @@ attention と hierarchical モデルは研究オプションのままで、確�
   産物であり精度の主張ではありません。
 - 合成 baseline で選ばれたのは MLP ではなく softmax regression です：
   test accuracy 0.675 対 0.625、NLL 0.727 対 0.858。大きいモデルが
-  自動的に良いわけではありませんでした。
+  自動的に良いわけではありませんでした。10 seed
+  （`runs/004-seed-sweep/`）では選択モデルの accuracy が平均 0.7175
+  （0.6250–0.8167）、NLL 0.6709 で、validation は 10/10 seed で softmax
+  regression を選択し、NLL は 0.6709 対 MLP 0.7716 でした。
 - Temperature scaling（T = 1.183）で test NLL 0.727 → 0.717、
   Brier 0.436 → 0.432 に下がりましたが、ECE は 0.0979 → 0.1009 に
   上昇しました。calibration はすべての指標を単調に改善するものでは
-  なく、120 個の test サンプルは小さい標本です。
+  なく、120 個の test サンプルは小さい標本です。10 seed では T 平均
+  1.039（0.847–1.187）、NLL は 8/10 seed で 0.6709 → 0.6650 に下がる
+  一方、ECE は 0.0986 → 0.1026 に上昇しました。+0.004 の変化は seed 間
+  SD（0.017）より小さく、方向は断定できません。
 - Split-conformal（nominal 0.90）は coverage 0.908、平均 set サイズ
-  1.80 を実測（120 test サンプル）。
+  1.80 を実測（120 test サンプル）。10 seed では coverage 0.8967
+  （0.8333–0.9333）、set 1.615 で、4/10 seed が nominal を下回りました。
 - **Phase 1 は実データでも再実行しました。** WDBC（UCI ID 17、CC BY 4.0、
   569 サンプル、30 特徴）で test accuracy は logistic 0.982、MLP 0.965、
   NLL は 0.0484 対 0.0930 で、再び logistic が選ばれました。
@@ -66,15 +73,26 @@ attention と hierarchical モデルは研究オプションのままで、確�
   に改善しましたが、conformal は 57 test サンプル中 6 個が空集合でした。
   abstain policy は空集合を abstain として扱うため、6/57 が abstain し、
   回答した 51 件の selective risk は 0 です。
-  詳細は `runs/002-wdbc-baseline/REPORT.md`。
+  詳細は `runs/002-wdbc-baseline/REPORT.md`。10 seed では accuracy
+  0.9667（0.9123–1.0000）、NLL 0.1459。validation は logistic 6/10・
+  MLP 4/10 を選び、平均 accuracy はどちらも 0.9649 で、差は NLL のみ
+  （0.1189 対 0.1846）。T 平均 1.672（0.399–3.341）で NLL は 7/10 seed
+  で 0.1459 → 0.1074 に下がりましたが、ECE は 0.0365 → 0.0386 に上昇。
+  conformal coverage 0.9158（0.7895–0.9825）、split あたり空集合 0–11
+  （平均 3.7）、2/10 seed が nominal 未満。abstain 6.5%（0–19.3%）、
+  selective risk 0.0202、回答分の accuracy 0.9798。
 - 未確立：decision head と JSON Schema 出力、ONNX/Rust parity、
   latency、peak RAM。これらは主張しません。
 - reliability bins は `metrics.json` に保存しました。OOD/unbound は
   validation で false-positive 0.05 に閾値を固定：WDBC test では
   confidence 検出器が 6/57（FPR 0.105）、特徴距離が 4/57（0.070）。
-  +3 SD シフトでは confidence 0/57・特徴距離 57/57、列置換では
-  16/57・0/57 でした。unbound 集合は文書化した合成の破損で、別ドメイン
-  のデータではありません。
+  OOD 集合は実データ **WDBC Prognostic**（UCI ID 16、CC BY 4.0）で、
+  同じ 30 個の細胞核特徴・別の患者集団・別のエンドポイントです。
+  198 行のうち 156 行は WDBC の特徴ベクトルをそのまま繰り返すため
+  評価時に除外し、42 例が残ります。confidence は 2/42（FNR 0.952）、
+  特徴距離は 6/42（FNR 0.857）しか検出できません。10 seed では FPR 平均
+  0.046/0.065、外部検出率 0.029（0–0.048）/0.143（0.048–0.262）、
+  FNR 0.971/0.857 でした。実分布シフトではどちらの検出器もほぼ盲目です。
 - このスナップショットに attention 実装はなく、`jeumpa-aceh` crate も
   ありません。以前の文書の記述はここで訂正します。
 
@@ -111,7 +129,7 @@ conformal が宣言した仮定の下で候補集合を作り、decision head �
 |---|---|---|
 | 0 · Foundation | tensor、ops、Linear/MLP、XOR | **合格** |
 | 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **合格（合成タスク + 実データ WDBC）** |
-| 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **条件付き合格**：すべて実測済み。OOD は構築した unbound 集合のみ |
+| 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **条件付き合格**：すべて実測済み。OOD は実在の外部コホートで測定したが、両検出器はまだ弱い（FNR 0.971/0.857） |
 | 3 · Rust inference | ONNX、parity、replay、latency/RAM | **一部**: 契約・エクスポート・parity は測定済み、replay・latency/RAM・オフライン試験は未実施 |
 | 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究 |
 | 5 · Domain extension | time-series/market、backtest、anti-leakage、risk gate | 計画 |

@@ -43,6 +43,10 @@
 
 use std::fmt;
 
+pub mod predictor;
+
+pub use predictor::{train_codebooks, LinearHead, MlpHead, NcmConfig, NcmError, NcmPredictor};
+
 /// Kesalahan kontrak tokenizer. Semua varian menyebut nilai yang salah,
 /// bukan menggantinya dengan default.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -185,6 +189,14 @@ impl ResidualVq {
     /// Jumlah entri pada satu level, atau `None` bila level tidak ada.
     pub fn entries(&self, level: usize) -> Option<usize> {
         self.codebooks.get(level).map(Vec::len)
+    }
+
+    /// Vektor codebook pada `level`/`entry`, atau `None` bila di luar jangkauan.
+    pub fn codebook_entry(&self, level: usize, entry: usize) -> Option<&[f32]> {
+        self.codebooks
+            .get(level)
+            .and_then(|entries| entries.get(entry))
+            .map(Vec::as_slice)
     }
 
     /// Mengubah vektor menjadi satu kode per level.

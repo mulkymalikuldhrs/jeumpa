@@ -1,0 +1,4 @@
+two separate processes, same seed 1337, synthetic, replay mode
+run 1: task=synthetic-gaussian-blobs-3class seed=1337 tau=0.50 margin=0.30 exit=0.825000 params=530 codes=fnv1a64:0xe75bdfa5df6b5fb1 probs=fnv1a64:0x517cd6ecad86e827 coarse=fnv1a64:0x101234a9968c688d
+run 2: task=synthetic-gaussian-blobs-3class seed=1337 tau=0.50 margin=0.30 exit=0.825000 params=530 codes=fnv1a64:0xe75bdfa5df6b5fb1 probs=fnv1a64:0x517cd6ecad86e827 coarse=fnv1a64:0x101234a9968c688d
+result: identical

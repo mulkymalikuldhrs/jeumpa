@@ -1,6 +1,9 @@
 # Tahap B — rancangan predictor coarse-to-fine dan early exit
 
-Status: rancangan, belum diimplementasikan dan belum punya bukti.
+Status: **revisi 2026-12-05 — sudah diimplementasikan dan diukur; hasilnya
+negatif, jadi pekerjaan berhenti dan Gate 4 tetap `[ ]`.** Rancangan di
+bawah ini tidak diubah setelah angka keluar; yang ditambahkan hanya
+catatan implementasi dan hasil.
 Rujukan: ADR-0006 (tahap B, Gate 4) dan ADR-0005 (batas ≤40M, bukti di
 `runs/`).
 
@@ -137,7 +140,38 @@ Hasil negatif yang terukur tetap sah dan tetap disimpan.
 
 Tanpa berkas itu, Gate 4 tetap `[ ]` di `docs/criteria.md`.
 
-## 8. Risiko yang sudah diketahui
+## 8. Hasil implementasi (revisi 2026-12-05)
+
+Bukti: `runs/009-ncm-baseline/` (20 run, 10 seed × 2 tugas) dan
+`runs/008-ncm-tokenizer/` untuk tahap A. Direktori memakai nomor 009/008
+karena 004 sudah dipakai sweep Gate 1/2; isi rancangan tidak berubah.
+
+Implementasi ada di `crates/jeumpa-ncm/src/predictor.rs`:
+`train_codebooks` (k-means residual deterministik), `LinearHead`,
+`MlpHead`, `NcmPredictor` dengan `select_exit` pada grid τ ∈ {0,50 … 0,95}
+dan m ∈ {0,00 … 0,40}. Parameter gabungan terhitung 530 (sintetis) dan
+3.472 (WDBC), di bawah batas 100k.
+
+| Metrik gabungan, 10 seed | Sintetis | WDBC | Pembanding Gate 1/2 |
+|---|---:|---:|---:|
+| NLL | 0,7507 | 0,2277 | 0,6709 / 0,1189 |
+| Brier | 0,4347 | 0,0866 | 0,3951 / 0,0565 |
+| ECE | 0,0954 | 0,0542 | 0,1026 / 0,0386 |
+| Coverage | 0,9117 | 0,9263 | 0,8967 / 0,9158 |
+| Selective risk | 0,2433 | 0,0382 | 0,2069 / 0,0202 |
+| Exit rate | 0,689 | 0,474 | — |
+
+Syarat §6: poin 1 gagal (Brier dan NLL lebih buruk > 1 stderr di kedua
+tugas), poin 2 dan 4 lulus, poin 3 gagal (selective risk lebih buruk),
+poin 5 tidak terpenuhi (latensi fine path hanya 1–4,5 µs/baris sehingga
+penghematan early exit tidak dibarengi metrik setara). **Keputusan:
+berhenti**; tidak ada lanjutan model yang lebih besar dari data ini.
+
+Batas tafsir yang dicatat: codebook dilatih hanya pada train split, tetapi
+kualitasnya tidak dipisahkan dari kegagalan arsitektur. Uji ini mengukur
+implementasi ini pada dua tugas ini, bukan "NCM secara umum".
+
+## 9. Risiko yang sudah diketahui
 
 - **Tokenisasi membuang informasi.** Predictor hanya melihat code
   residual-VQ; bila kodebook tidak menangkap struktur yang relevan,

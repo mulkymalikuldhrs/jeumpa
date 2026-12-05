@@ -6,6 +6,29 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `jeumpa-ncm::predictor`: NCM-2 tahap B ADR-0006 — `train_codebooks`
+  (k-means residual deterministik pada train split), `LinearHead`,
+  `MlpHead` (16 unit `tanh`), dan `NcmPredictor` dengan aturan early exit
+  `max p_coarse ≥ τ` dan margin `p(1) − p(2) ≥ m`. `select_exit` memilih
+  τ/m pada validation (exit rate tertinggi dengan selective risk coarse ≤
+  risiko baseline; bila tidak ada, aturan dibuat mustahil dan exit rate 0
+  dilaporkan). Tes unit mengunci determinisme fitting, grid τ/m, dan
+  penolakan data train yang cacat. Parameter gabungan 530 (sintetis) dan
+  3.472 (WDBC).
+- `crates/jeumpa-ncm/examples/ncm_baseline.rs`, `scripts/ncm-sweep.sh`, dan
+  `train/ncm_sweep.py`: harness 10 seed sintetis + WDBC yang menulis
+  `runs/009-ncm-baseline/`, termasuk replay dua proses (`--replay`,
+  `replay.txt`) dan agregat dengan interval bootstrap. Hasilnya
+  **negatif**: NLL gabungan 0,7507/0,2277 versus logistic 0,6709/0,1189,
+  Brier lebih buruk > 1 stderr, selective risk 0,2433/0,0382 versus
+  0,2069/0,0202. Gate 4 tidak lulus dan NCM tidak dipromosikan; alasannya
+  dicatat di `runs/009-ncm-baseline/REPORT.md` dan `docs/ncm-stage-b.md`.
+- `crates/jeumpa-ncm/src/bin/tokenizer_evidence.rs` dan
+  `runs/008-ncm-tokenizer/`: bukti terukur tahap A pada 1.024 vektor dengan
+  codebook acak ber-seed tetap — mean MSE 2,116/1,700/1,554 untuk 1/2/4
+  level, semua 16 entri terpakai di tiap level, 0,283 ms per 1.024 vektor
+  (release), plus `tests/evidence.rs` yang membandingkan dua proses dengan
+  berkas bukti yang di-commit.
 - `train/laya_compare.py` + `train/requirements-laya.txt`: harness
   pembanding Laya tahap C ADR-0006. Paket dipin (`laya` 0.5.12,
   Apache-2.0, torch CPU, transformers, huggingface_hub), checkpoint

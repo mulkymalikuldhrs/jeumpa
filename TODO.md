@@ -135,6 +135,10 @@ Tidak ada klaim di luar kedua dataset itu, dan test WDBC hanya 57 sampel.
 Rencana, urutan, dan syarat bukti: `docs/adr/0006-urutan-ncm-laya-kronos.md`.
 NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
 
+- [x] Tahap A · bukti di `runs/008-ncm-tokenizer/`: 1.024 vektor pada
+  codebook acak ber-seed tetap, level 1/2/4 memberi mean MSE 2,116/1,700/
+  1,554, semua 16 entri terpakai, 0,283 ms per 1.024 vektor (release), dan
+  keluaran bin di dua proses sama dengan berkas yang di-commit.
 - [x] Tahap A · NCM-1: tokenizer residual-VQ deterministik di `jeumpa-ncm`
   (codebook, encode/decode, tes round-trip, kode stabil antar-jalan,
   penolakan input non-finite). Selesai: `ResidualVq` dengan 10 tes unit,
@@ -144,12 +148,18 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   proses anak dan membandingkan keluarannya dengan fixture golden
   `data/golden-tokenizer.txt`. Belum ada klaim metrik, dan codebook
   belum dilatih.
-- [ ] Tahap B · NCM-2: predictor coarse-to-fine dan early exit; bandingkan
-  Brier, NLL, ECE, coverage, set size, abstain, dan latency terhadap
-  baseline Gate 1; bukti di `runs/004-ncm-baseline/`. Gate 4 hanya lulus
-  jika ada manfaat atau trade-off yang jelas dengan total parameter ≤40M.
-  Rancangan yang menetapkan bentuk predictor, aturan exit, metrik, dan
-  syarat berhenti lebih dulu: `docs/ncm-stage-b.md`.
+- [x] Tahap B · NCM-2 diukur dan **dihentikan**: predictor coarse-to-fine
+  dan early exit sudah ada (`jeumpa-ncm::predictor`) dan diuji pada 10 seed
+  sintetis + WDBC di `runs/009-ncm-baseline/` (nomor 004 sudah dipakai
+  sweep Gate 1/2). Hasil: NLL gabungan 0,7507/0,2277 versus logistic
+  0,6709/0,1189, Brier lebih buruk > 1 stderr di kedua tugas, selective
+  risk 0,2433/0,0382 versus 0,2069/0,0202. Parameter 530/3.472 (lulus
+  batas), ECE dan coverage di dalam toleransi, tetapi tidak ada manfaat
+  pada poin 5 rancangan. Gate 4 tetap `[ ]`; tidak ada lanjutan model yang
+  lebih besar dari data ini. Rincian: `runs/009-ncm-baseline/REPORT.md`.
+- [ ] Kembali ke predictor hanya jika ada rancangan baru: codebook yang
+  lebih baik, tugas yang lebih besar, atau justifikasi biaya yang berbeda.
+  Percobaan ulang dengan ambang yang dilonggarkan tidak sah.
 - [x] Tahap C · Laya: harness pembanding di `train/` dengan versi paket,
   lisensi, dan jumlah parameter dicatat; tidak menjadi dependensi crate
   dan tidak masuk jalur keputusan. Selesai pada fixture WDBC Gate 1:
@@ -159,11 +169,12 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   buruk dari baseline; dicatat sebagai kolaps, bukan kemampuan Laya.
 - [ ] Tetapkan baseline pembanding dari Fase 1–3.
 - [ ] Implementasikan residual VQ/tokenizer hanya jika sesuai dengan tugas.
-- [ ] Uji hierarchical predictor dan coarse-to-fine inference.
-- [ ] Uji early exit; laporkan trade-off latency vs Brier/NLL/ECE/coverage.
-- [ ] Buktikan manfaat pada held-out data sebelum menambah kompleksitas.
-- [ ] Jaga total parameter gabungan ≤40M.
-- [ ] Gate hanya lulus jika ada peningkatan atau trade-off yang jelas dan dapat diterima.
+- [x] Uji hierarchical predictor dan coarse-to-fine inference.
+- [x] Uji early exit; laporkan trade-off latency vs Brier/NLL/ECE/coverage.
+- [x] Buktikan manfaat pada held-out data sebelum menambah kompleksitas —
+  terbukti **tidak ada manfaat**, jadi kompleksitas tidak dipertahankan.
+- [x] Jaga total parameter gabungan ≤40M (terhitung 530 dan 3.472).
+- [ ] Gate hanya lulus jika ada peningkatan atau trade-off yang jelas dan dapat diterima (tidak lulus).
 
 ## Fase 5 · Domain extension: time-series/market
 

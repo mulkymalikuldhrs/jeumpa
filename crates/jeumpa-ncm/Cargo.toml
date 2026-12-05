@@ -5,4 +5,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[dev-dependencies]
+# The stage-B evidence example reuses the Gate 1 metrics, splitter,
+# calibration and conformal code instead of re-deriving them differently.
+jeumpa-core = { path = "../jeumpa-core" }
+jeumpa-decide = { path = "../jeumpa-decide" }
+
 [dependencies]

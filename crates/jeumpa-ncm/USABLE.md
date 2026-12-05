@@ -1,8 +1,10 @@
 # jeumpa-ncm — yang bisa dan tidak bisa
 
-Tahap A ADR-0006: tokenizer residual-VQ deterministik untuk Next-Concept
-Model. Belum ada predictor, belum ada generator, dan belum ada klaim
-kualitas rekonstruksi.
+Tahap A dan B ADR-0006 sudah diukur. Tahap A: tokenizer residual-VQ
+deterministik, dengan bukti di `runs/008-ncm-tokenizer/`. Tahap B:
+predictor coarse-to-fine dengan early exit, diukur pada 10 seed sintetis
+dan WDBC di `runs/009-ncm-baseline/` — hasilnya **negatif**, jadi NCM tidak
+dipromosikan dan Gate 4 tetap `[ ]`. Belum ada generator.
 
 ## Bisa
 
@@ -47,23 +49,48 @@ akan muncul sebagai keluaran yang berbeda dan menggagalkan tes.
 
 ## Belum bisa
 
-- **Melatih codebook.** Belum ada k-means atau residual k-means; codebook
-  harus diberikan pemanggil. Karena itu tidak ada angka kualitas
-  rekonstruksi yang diklaim.
-- **Predictor coarse-to-fine dan early exit.** Itu tahap B, dan hanya
-  dikerjakan bila ada bukti held-out.
-- **Batas parameter gabungan.** Tokenizer ini codebook, bukan model
-  neural; hitungan ≤40M untuk konfigurasi inference belum relevan di
-  tahap ini.
+- **Kualitas codebook hasil latihan pada data nyata.** `train_codebooks`
+  ada dan dipakai tahap B (k-means residual deterministik pada train
+  split), tetapi angka di `runs/008-ncm-tokenizer/` memakai codebook acak
+  ber-seed tetap. Tidak ada klaim bahwa codebook itu bagus.
+- **Mengalahkan baseline Gate 1.** Sudah diukur dan **tidak**: NCM 10 seed
+  memberi NLL 0,7507 (sintetis) dan 0,2277 (WDBC) versus 0,6709/0,1189
+  untuk logistic pada split yang sama, dan Brier juga lebih buruk di luar
+  satu stderr. Rincian dan keputusan berhenti: `runs/009-ncm-baseline/`.
+- **Manfaat early exit.** Exit rate 0,689 (sintetis) dan 0,474 (WDBC),
+  tetapi latensi fine path hanya 1–4,5 µs/baris, jadi penghematannya
+  mikro dan tidak dibarengi metrik yang setara.
 - **Integrasi ONNX atau `jeumpa-decide`.** Belum ada jalur inference yang
   memakainya.
 - **Klaim kompresi atau kualitas.** Tidak ada perbandingan terhadap VQ
   biasa, k-means, atau codec lain.
 
+## Tahap B — hasil yang terukur
+
+`jeumpa-ncm::predictor` berisi `NcmPredictor`, `train_codebooks`,
+`LinearHead`, dan `MlpHead`. Rancangan yang diikuti:
+`docs/ncm-stage-b.md`. Parameter gabungan yang terhitung: 530 (sintetis,
+`d=4`) dan 3.472 (WDBC, `d=30`).
+
+| Metrik (gabungan, rata-rata 10 seed) | Sintetis | WDBC |
+|---|---:|---:|
+| Accuracy | 0,7025 | 0,9509 |
+| Brier | 0,4347 | 0,0866 |
+| NLL | 0,7507 | 0,2277 |
+| ECE | 0,0954 | 0,0542 |
+| Coverage (nominal 0,90) | 0,9117 | 0,9263 |
+| Selective risk | 0,2433 | 0,0382 |
+| Exit rate | 0,689 | 0,474 |
+
+Pembanding Gate 1/2 pada split yang sama: NLL 0,6709/0,1189, Brier
+0,3951/0,0565, selective risk 0,2069/0,0202. NCM lebih buruk di luar satu
+stderr pada Brier dan NLL kedua tugas, jadi Gate 4 **tidak lulus** dan
+pekerjaan berhenti — bukan dilanjutkan dengan model lebih besar.
+
 ## Tes
 
-`cargo test -p jeumpa-ncm` menjalankan 10 tes unit, 3 tes integrasi, dan
-1 doctest:
+`cargo test -p jeumpa-ncm` menjalankan tes unit tokenizer, tes unit
+predictor, tes integrasi, dan 1 doctest:
 
 - round-trip eksak ketika input adalah jumlah vektor codebook;
 - menambah level tidak pernah memperbesar error rekonstruksi;
@@ -80,5 +107,12 @@ akan muncul sebagai keluaran yang berbeda dan menggagalkan tes.
   dengan fixture;
 - decode lalu encode ulang mengembalikan kode yang sama.
 
-Tidak ada metrik di `runs/` untuk tahap ini karena tidak ada klaim metrik
-yang dibuat.
+- bukti tahap A cocok byte demi byte dengan
+  `runs/008-ncm-tokenizer/metrics.json`, dijalankan di dua proses
+  terpisah (`tests/evidence.rs`);
+- predictor deterministik antar-fitting, aturan exit menghormati τ dan m,
+  dan pemilihan τ/m selalu berada di grid yang ditetapkan
+  (`predictor::tests`).
+
+Metrik tahap A ada di `runs/008-ncm-tokenizer/` dan tahap B di
+`runs/009-ncm-baseline/`.

@@ -1,0 +1,45 @@
+{
+  "session": "008-ncm-tokenizer",
+  "stage": "ADR-0006 tahap A (tokenizer residual-VQ)",
+  "prng": "SplitMix64, seed 0x5EED0A5100000001",
+  "dim": 8,
+  "entries_per_level": 16,
+  "corpus_vectors": 1024,
+  "codebook_rows": 64,
+  "codebook_source": "64 rows drawn from the same PRNG stream before the corpus; no training, no k-means",
+  "codebook_sha256": "fnv1a64:0x5628dbf9e9bbac60",
+  "configs": [
+    {
+      "levels": 1,
+      "mean_mse": 2.116179,
+      "median_mse": 2.050730,
+      "p95_mse": 3.513546,
+      "used_codes_per_level": [16],
+      "distinct_first_level_codes": 16,
+      "codes_digest_fnv1a64": "0x459838521dea5665"
+    },
+    {
+      "levels": 2,
+      "mean_mse": 1.700466,
+      "median_mse": 1.621512,
+      "p95_mse": 2.823876,
+      "used_codes_per_level": [16, 16],
+      "distinct_first_level_codes": 16,
+      "codes_digest_fnv1a64": "0x835ac8235ea598d8"
+    },
+    {
+      "levels": 4,
+      "mean_mse": 1.553998,
+      "median_mse": 1.504318,
+      "p95_mse": 2.548173,
+      "used_codes_per_level": [16, 16, 16, 16],
+      "distinct_first_level_codes": 16,
+      "codes_digest_fnv1a64": "0xf98a8d4b1689c445"
+    }
+  ],
+  "notes": [
+    "Codebook tidak dilatih; angka ini mengukur tokenizer pada codebook acak ber-seed tetap, bukan kualitas model.",
+    "MSE adalah jumlah kuadrat selisih per vektor (8 dimensi), dihitung pada 1.024 vektor yang tidak dipakai sebagai codebook.",
+    "Latensi sengaja tidak ada di berkas ini karena berbeda antar-mesin; lihat REPORT.md."
+  ]
+}

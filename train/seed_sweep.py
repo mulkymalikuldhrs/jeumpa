@@ -5,7 +5,15 @@ Reads `<run_dir>/synthetic/seed-*/metrics.json` and
 `<run_dir>/wdbc/seed-*/metrics.json` (written by
 `scripts/seed-sweep.sh`) and writes `<run_dir>/summary.json` with the
 mean, variance, standard deviation, standard error, minimum, maximum and
-per-seed values of each headline metric.
+per-seed values of each headline metric, plus a 95 % confidence interval
+for the mean of accuracy, NLL, ECE and conformal coverage.
+
+Two interval methods are reported. The bootstrap resamples the ten seeds
+with replacement (the seed is the unit of variation, because each seed is
+a different split); the Wilson score interval treats a metric as a count
+of successes out of samples, so it applies only to accuracy and coverage.
+Both are deterministic: the bootstrap uses a fixed PRNG seed and no
+wall-clock or environment input.
 
 Only the Python standard library is used so the summary is replayable
 offline. This is evaluation code, which AGENTS.md keeps under `train/`.
@@ -14,11 +22,75 @@ offline. This is evaluation code, which AGENTS.md keeps under `train/`.
 from __future__ import annotations
 
 import json
+import math
+import random
 import statistics
 import sys
 from pathlib import Path
 
 TASKS = ("synthetic", "wdbc")
+
+CI_LEVEL = 0.95
+BOOTSTRAP_RESAMPLES = 10_000
+BOOTSTRAP_SEED = 20_261_205
+Z_95 = 1.959963984540054
+
+
+def percentile(sorted_values: list[float], probability: float) -> float:
+    """Linearly interpolated percentile of an already sorted sample."""
+    if not sorted_values:
+        raise ValueError("percentile of an empty sample")
+    if len(sorted_values) == 1:
+        return sorted_values[0]
+    position = probability * (len(sorted_values) - 1)
+    lower = math.floor(position)
+    upper = math.ceil(position)
+    if lower == upper:
+        return sorted_values[lower]
+    weight = position - lower
+    return sorted_values[lower] * (1.0 - weight) + sorted_values[upper] * weight
+
+
+def bootstrap_mean_interval(
+    values: list[float],
+    *,
+    resamples: int = BOOTSTRAP_RESAMPLES,
+    level: float = CI_LEVEL,
+    seed: int = BOOTSTRAP_SEED,
+) -> tuple[float, float]:
+    """Percentile bootstrap interval for the mean, resampling whole seeds."""
+    if len(values) < 2:
+        raise ValueError("a bootstrap interval needs at least two seeds")
+    if not 0.0 < level < 1.0:
+        raise ValueError("level must be between 0 and 1")
+    rng = random.Random(seed)
+    count = len(values)
+    means = []
+    for _ in range(resamples):
+        total = 0.0
+        for _ in range(count):
+            total += values[rng.randrange(count)]
+        means.append(total / count)
+    means.sort()
+    tail = (1.0 - level) / 2.0
+    return percentile(means, tail), percentile(means, 1.0 - tail)
+
+
+def wilson_interval(successes: int, trials: int, z: float = Z_95) -> tuple[float, float]:
+    """Wilson score interval for a binomial proportion, including its bounds."""
+    if trials <= 0:
+        raise ValueError("a Wilson interval needs at least one trial")
+    if not 0 <= successes <= trials:
+        raise ValueError("successes must be within 0..trials")
+    proportion = successes / trials
+    denominator = 1.0 + z * z / trials
+    centre = (proportion + z * z / (2.0 * trials)) / denominator
+    margin = (
+        z
+        * math.sqrt(proportion * (1.0 - proportion) / trials + z * z / (4.0 * trials * trials))
+        / denominator
+    )
+    return max(0.0, centre - margin), min(1.0, centre + margin)
 
 
 def metric_block(metrics: dict) -> dict:
@@ -28,8 +100,14 @@ def metric_block(metrics: dict) -> dict:
     conformal = metrics["conformal"]
     abstain = metrics["abstain"]
     calibration = metrics["calibration"]
+    confusion = models[selected]["test"]["confusion_actual_rows"]
+    correct = sum(
+        confusion[index][index] for index in range(min(len(confusion), len(confusion[0])))
+    )
     return {
         "selected_model": selected,
+        "accuracy_correct": correct,
+        "coverage_covered": round(conformal["empirical_coverage"] * conformal["samples"]),
         "accuracy": models[selected]["test"]["accuracy"],
         "nll": models[selected]["test"]["nll"],
         "brier": models[selected]["test"]["brier"],
@@ -64,7 +142,15 @@ def summarise(values: dict) -> dict:
     """
     out = {}
     for key, column in values.items():
-        if key in ("selected_model", "test_samples", "conformal_nominal_coverage"):
+        if key in (
+            "selected_model",
+            "test_samples",
+            "conformal_nominal_coverage",
+            "accuracy_correct",
+            "coverage_covered",
+            "accuracy_wilson_ci95",
+            "coverage_wilson_ci95",
+        ):
             continue
         out[key] = {
             "mean": statistics.fmean(column),
@@ -77,6 +163,45 @@ def summarise(values: dict) -> dict:
             "values": column,
         }
     return out
+
+
+def confidence_intervals(columns: dict, rows: list, seed: int) -> dict:
+    """Bootstrap intervals for every headline metric, Wilson for proportions."""
+    metrics = {}
+    for name in ("accuracy", "nll", "ece_uncalibrated", "ece_calibrated", "conformal_coverage"):
+        low, high = bootstrap_mean_interval(columns[name], seed=seed)
+        metrics[name] = {
+            "mean": statistics.fmean(columns[name]),
+            "bootstrap_mean_ci95": [low, high],
+        }
+    for name, count_key in (
+        ("accuracy", "accuracy_correct"),
+        ("conformal_coverage", "coverage_covered"),
+    ):
+        successes = sum(row[count_key] for row in rows)
+        trials = sum(row["test_samples"] for row in rows)
+        low, high = wilson_interval(successes, trials)
+        metrics[name]["pooled_wilson"] = {
+            "successes": successes,
+            "trials": trials,
+            "wilson_ci95": [low, high],
+            "note": (
+                "descriptive binomial interval over the pooled per-seed counts; "
+                "it ignores that seeds reuse overlapping samples, so the "
+                "bootstrap interval over seeds is the one to quote"
+            ),
+        }
+    return {
+        "level": CI_LEVEL,
+        "method": (
+            "percentile bootstrap of the mean across seeds, 10000 resamples, "
+            "fixed PRNG seed; the seed (split) is the resampling unit"
+        ),
+        "bootstrap_resamples": BOOTSTRAP_RESAMPLES,
+        "bootstrap_seed": seed,
+        "wilson": "Wilson score interval at the same level, accuracy and coverage only",
+        "metrics": metrics,
+    }
 
 
 def main() -> int:
@@ -94,6 +219,13 @@ def main() -> int:
         if not rows:
             raise SystemExit(f"no {task} metrics under {run_dir}")
         rows.sort(key=lambda row: row["seed"])
+        for row in rows:
+            row["accuracy_wilson_ci95"] = list(
+                wilson_interval(row["accuracy_correct"], row["test_samples"])
+            )
+            row["coverage_wilson_ci95"] = list(
+                wilson_interval(row["coverage_covered"], row["test_samples"])
+            )
 
         columns: dict = {}
         for key in rows[0]:
@@ -118,6 +250,9 @@ def main() -> int:
                 1 for row in rows if row["conformal_coverage"] < nominal
             ),
             "metrics": summarise(columns),
+            "confidence_intervals": confidence_intervals(
+                columns, rows, BOOTSTRAP_SEED + 1000 * TASKS.index(task)
+            ),
             "per_seed": rows,
         }
 
@@ -129,8 +264,12 @@ def main() -> int:
         print(f"{task}: {block['runs']} seeds, test={block['test_samples_per_seed']}")
         for name in ("accuracy", "nll", "ece_calibrated", "conformal_coverage"):
             stats = block["metrics"][name]
+            low, high = block["confidence_intervals"]["metrics"][name][
+                "bootstrap_mean_ci95"
+            ]
             print(
                 f"  {name:20s} mean={stats['mean']:.6f} "
+                f"ci95=[{low:.6f}, {high:.6f}] "
                 f"sd={stats['std']:.6f} var={stats['variance']:.8f} "
                 f"min={stats['min']:.6f} max={stats['max']:.6f}"
             )

@@ -401,9 +401,73 @@
           ]
         }
       },
+      "confidence_intervals": {
+        "level": 0.95,
+        "method": "percentile bootstrap of the mean across seeds, 10000 resamples, fixed PRNG seed; the seed (split) is the resampling unit",
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 20261205,
+        "wilson": "Wilson score interval at the same level, accuracy and coverage only",
+        "metrics": {
+          "accuracy": {
+            "mean": 0.7175,
+            "bootstrap_mean_ci95": [
+              0.6849999999999998,
+              0.7508334
+            ],
+            "pooled_wilson": {
+              "successes": 861,
+              "trials": 1200,
+              "wilson_ci95": [
+                0.6913643069980197,
+                0.7422476077397907
+              ],
+              "note": "descriptive binomial interval over the pooled per-seed counts; it ignores that seeds reuse overlapping samples, so the bootstrap interval over seeds is the one to quote"
+            }
+          },
+          "nll": {
+            "mean": 0.6708832,
+            "bootstrap_mean_ci95": [
+              0.62396631,
+              0.7172778774999999
+            ]
+          },
+          "ece_uncalibrated": {
+            "mean": 0.0985739,
+            "bootstrap_mean_ci95": [
+              0.0877452025,
+              0.10892458
+            ]
+          },
+          "ece_calibrated": {
+            "mean": 0.1026423,
+            "bootstrap_mean_ci95": [
+              0.09271241000000001,
+              0.11301159999999999
+            ]
+          },
+          "conformal_coverage": {
+            "mean": 0.8966664999999999,
+            "bootstrap_mean_ci95": [
+              0.8758332,
+              0.9158330999999998
+            ],
+            "pooled_wilson": {
+              "successes": 1076,
+              "trials": 1200,
+              "wilson_ci95": [
+                0.8781594967987695,
+                0.9126423093897272
+              ],
+              "note": "descriptive binomial interval over the pooled per-seed counts; it ignores that seeds reuse overlapping samples, so the bootstrap interval over seeds is the one to quote"
+            }
+          }
+        }
+      },
       "per_seed": [
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 81,
+          "coverage_covered": 109,
           "accuracy": 0.675,
           "nll": 0.727198,
           "brier": 0.436232,
@@ -425,10 +489,20 @@
           "answered_accuracy": 0.772152,
           "test_samples": 120,
           "seed": 1337,
-          "path": "runs/004-seed-sweep/synthetic/seed-1337/metrics.json"
+          "path": "runs/004-seed-sweep/synthetic/seed-1337/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.5869018408594733,
+            0.7522414508939805
+          ],
+          "coverage_wilson_ci95": [
+            0.843291530273291,
+            0.9480428171514347
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 79,
+          "coverage_covered": 103,
           "accuracy": 0.658333,
           "nll": 0.759842,
           "brier": 0.453458,
@@ -450,10 +524,20 @@
           "answered_accuracy": 0.73494,
           "test_samples": 120,
           "seed": 1338,
-          "path": "runs/004-seed-sweep/synthetic/seed-1338/metrics.json"
+          "path": "runs/004-seed-sweep/synthetic/seed-1338/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.5697483143197224,
+            0.7370956163143549
+          ],
+          "coverage_wilson_ci95": [
+            0.7848050551014282,
+            0.9096312089651676
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 91,
+          "coverage_covered": 107,
           "accuracy": 0.758333,
           "nll": 0.628855,
           "brier": 0.360017,
@@ -475,10 +559,20 @@
           "answered_accuracy": 0.811111,
           "test_samples": 120,
           "seed": 1339,
-          "path": "runs/004-seed-sweep/synthetic/seed-1339/metrics.json"
+          "path": "runs/004-seed-sweep/synthetic/seed-1339/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.674498509525689,
+            0.8261415878246474
+          ],
+          "coverage_wilson_ci95": [
+            0.8234463978470834,
+            0.9355885884582658
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 87,
+          "coverage_covered": 109,
           "accuracy": 0.725,
           "nll": 0.588259,
           "brier": 0.344361,
@@ -500,10 +594,20 @@
           "answered_accuracy": 0.853933,
           "test_samples": 120,
           "seed": 1340,
-          "path": "runs/004-seed-sweep/synthetic/seed-1340/metrics.json"
+          "path": "runs/004-seed-sweep/synthetic/seed-1340/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.6390703417242319,
+            0.7969710333873515
+          ],
+          "coverage_wilson_ci95": [
+            0.843291530273291,
+            0.9480428171514347
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 92,
+          "coverage_covered": 111,
           "accuracy": 0.766667,
           "nll": 0.609658,
           "brier": 0.362886,
@@ -525,10 +629,20 @@
           "answered_accuracy": 0.821429,
           "test_samples": 120,
           "seed": 1341,
-          "path": "runs/004-seed-sweep/synthetic/seed-1341/metrics.json"
+          "path": "runs/004-seed-sweep/synthetic/seed-1341/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.683445529241854,
+            0.833344248668171
+          ],
+          "coverage_wilson_ci95": [
+            0.8635908239400624,
+            0.9600428846040397
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 83,
+          "coverage_covered": 104,
           "accuracy": 0.691667,
           "nll": 0.789575,
           "brier": 0.449181,
@@ -550,10 +664,20 @@
           "answered_accuracy": 0.728395,
           "test_samples": 120,
           "seed": 1342,
-          "path": "runs/004-seed-sweep/synthetic/seed-1342/metrics.json"
+          "path": "runs/004-seed-sweep/synthetic/seed-1342/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.6041700227619933,
+            0.767272630110837
+          ],
+          "coverage_wilson_ci95": [
+            0.7943520342531574,
+            0.916233910373127
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 75,
+          "coverage_covered": 112,
           "accuracy": 0.625,
           "nll": 0.737449,
           "brier": 0.451018,
@@ -575,10 +699,20 @@
           "answered_accuracy": 0.763158,
           "test_samples": 120,
           "seed": 1343,
-          "path": "runs/004-seed-sweep/synthetic/seed-1343/metrics.json"
+          "path": "runs/004-seed-sweep/synthetic/seed-1343/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.5357695062597921,
+            0.706475702135532
+          ],
+          "coverage_wilson_ci95": [
+            0.8739486959646967,
+            0.9658346931390938
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 88,
+          "coverage_covered": 100,
           "accuracy": 0.733333,
           "nll": 0.675926,
           "brier": 0.404313,
@@ -600,10 +734,20 @@
           "answered_accuracy": 0.767442,
           "test_samples": 120,
           "seed": 1344,
-          "path": "runs/004-seed-sweep/synthetic/seed-1344/metrics.json"
+          "path": "runs/004-seed-sweep/synthetic/seed-1344/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.647875606138524,
+            0.8043154495327476
+          ],
+          "coverage_wilson_ci95": [
+            0.7565471860673773,
+            0.8894400363201539
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 98,
+          "coverage_covered": 112,
           "accuracy": 0.816667,
           "nll": 0.549723,
           "brier": 0.311824,
@@ -625,10 +769,20 @@
           "answered_accuracy": 0.87234,
           "test_samples": 120,
           "seed": 1345,
-          "path": "runs/004-seed-sweep/synthetic/seed-1345/metrics.json"
+          "path": "runs/004-seed-sweep/synthetic/seed-1345/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.7379908648282967,
+            0.8756969964398578
+          ],
+          "coverage_wilson_ci95": [
+            0.8739486959646967,
+            0.9658346931390938
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 87,
+          "coverage_covered": 109,
           "accuracy": 0.725,
           "nll": 0.642347,
           "brier": 0.37803,
@@ -650,7 +804,15 @@
           "answered_accuracy": 0.806452,
           "test_samples": 120,
           "seed": 1346,
-          "path": "runs/004-seed-sweep/synthetic/seed-1346/metrics.json"
+          "path": "runs/004-seed-sweep/synthetic/seed-1346/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.6390703417242319,
+            0.7969710333873515
+          ],
+          "coverage_wilson_ci95": [
+            0.843291530273291,
+            0.9480428171514347
+          ]
         }
       ]
     },
@@ -1055,9 +1217,73 @@
           ]
         }
       },
+      "confidence_intervals": {
+        "level": 0.95,
+        "method": "percentile bootstrap of the mean across seeds, 10000 resamples, fixed PRNG seed; the seed (split) is the resampling unit",
+        "bootstrap_resamples": 10000,
+        "bootstrap_seed": 20262205,
+        "wilson": "Wilson score interval at the same level, accuracy and coverage only",
+        "metrics": {
+          "accuracy": {
+            "mean": 0.9666665,
+            "bootstrap_mean_ci95": [
+              0.950877,
+              0.9807017
+            ],
+            "pooled_wilson": {
+              "successes": 551,
+              "trials": 570,
+              "wilson_ci95": [
+                0.9485272029724685,
+                0.9785581301321091
+              ],
+              "note": "descriptive binomial interval over the pooled per-seed counts; it ignores that seeds reuse overlapping samples, so the bootstrap interval over seeds is the one to quote"
+            }
+          },
+          "nll": {
+            "mean": 0.1459351,
+            "bootstrap_mean_ci95": [
+              0.0881279,
+              0.2061035
+            ]
+          },
+          "ece_uncalibrated": {
+            "mean": 0.0364885,
+            "bootstrap_mean_ci95": [
+              0.026981080000000008,
+              0.0468835525
+            ]
+          },
+          "ece_calibrated": {
+            "mean": 0.0386476,
+            "bootstrap_mean_ci95": [
+              0.028539887500000007,
+              0.047753319999999995
+            ]
+          },
+          "conformal_coverage": {
+            "mean": 0.9157896000000001,
+            "bootstrap_mean_ci95": [
+              0.8824564,
+              0.9421053
+            ],
+            "pooled_wilson": {
+              "successes": 522,
+              "trials": 570,
+              "wilson_ci95": [
+                0.890114909123667,
+                0.9358972109732687
+              ],
+              "note": "descriptive binomial interval over the pooled per-seed counts; it ignores that seeds reuse overlapping samples, so the bootstrap interval over seeds is the one to quote"
+            }
+          }
+        }
+      },
       "per_seed": [
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 56,
+          "coverage_covered": 51,
           "accuracy": 0.982456,
           "nll": 0.048395,
           "brier": 0.024335,
@@ -1079,10 +1305,20 @@
           "answered_accuracy": 1.0,
           "test_samples": 57,
           "seed": 1337,
-          "path": "runs/004-seed-sweep/wdbc/seed-1337/metrics.json"
+          "path": "runs/004-seed-sweep/wdbc/seed-1337/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.9070925082143229,
+            0.9968963353485918
+          ],
+          "coverage_wilson_ci95": [
+            0.7887718941661297,
+            0.9508553414762553
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 57,
+          "coverage_covered": 56,
           "accuracy": 1.0,
           "nll": 0.007537,
           "brier": 0.001159,
@@ -1104,10 +1340,20 @@
           "answered_accuracy": 1.0,
           "test_samples": 57,
           "seed": 1338,
-          "path": "runs/004-seed-sweep/wdbc/seed-1338/metrics.json"
+          "path": "runs/004-seed-sweep/wdbc/seed-1338/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.9368611651470209,
+            0.9999999999999998
+          ],
+          "coverage_wilson_ci95": [
+            0.9070925082143229,
+            0.9968963353485918
+          ]
         },
         {
           "selected_model": "mlp",
+          "accuracy_correct": 52,
+          "coverage_covered": 45,
           "accuracy": 0.912281,
           "nll": 0.348067,
           "brier": 0.139671,
@@ -1129,10 +1375,20 @@
           "answered_accuracy": 0.978261,
           "test_samples": 57,
           "seed": 1339,
-          "path": "runs/004-seed-sweep/wdbc/seed-1339/metrics.json"
+          "path": "runs/004-seed-sweep/wdbc/seed-1339/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.8105512290044132,
+            0.9619483282220778
+          ],
+          "coverage_wilson_ci95": [
+            0.6671387891680949,
+            0.8752545169696542
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 55,
+          "coverage_covered": 52,
           "accuracy": 0.964912,
           "nll": 0.112826,
           "brier": 0.060519,
@@ -1154,10 +1410,20 @@
           "answered_accuracy": 0.981132,
           "test_samples": 57,
           "seed": 1340,
-          "path": "runs/004-seed-sweep/wdbc/seed-1340/metrics.json"
+          "path": "runs/004-seed-sweep/wdbc/seed-1340/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.8807921863237419,
+            0.9903243356550672
+          ],
+          "coverage_wilson_ci95": [
+            0.8105512290044132,
+            0.9619483282220778
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 54,
+          "coverage_covered": 54,
           "accuracy": 0.947368,
           "nll": 0.185631,
           "brier": 0.092364,
@@ -1179,10 +1445,20 @@
           "answered_accuracy": 0.947368,
           "test_samples": 57,
           "seed": 1341,
-          "path": "runs/004-seed-sweep/wdbc/seed-1341/metrics.json"
+          "path": "runs/004-seed-sweep/wdbc/seed-1341/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.8563044960283646,
+            0.9819397043663383
+          ],
+          "coverage_wilson_ci95": [
+            0.8563044960283646,
+            0.9819397043663383
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 57,
+          "coverage_covered": 52,
           "accuracy": 1.0,
           "nll": 0.026733,
           "brier": 0.009218,
@@ -1204,10 +1480,20 @@
           "answered_accuracy": 1.0,
           "test_samples": 57,
           "seed": 1342,
-          "path": "runs/004-seed-sweep/wdbc/seed-1342/metrics.json"
+          "path": "runs/004-seed-sweep/wdbc/seed-1342/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.9368611651470209,
+            0.9999999999999998
+          ],
+          "coverage_wilson_ci95": [
+            0.8105512290044132,
+            0.9619483282220778
+          ]
         },
         {
           "selected_model": "mlp",
+          "accuracy_correct": 55,
+          "coverage_covered": 53,
           "accuracy": 0.964912,
           "nll": 0.19534,
           "brier": 0.069688,
@@ -1229,10 +1515,20 @@
           "answered_accuracy": 0.963636,
           "test_samples": 57,
           "seed": 1343,
-          "path": "runs/004-seed-sweep/wdbc/seed-1343/metrics.json"
+          "path": "runs/004-seed-sweep/wdbc/seed-1343/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.8807921863237419,
+            0.9903243356550672
+          ],
+          "coverage_wilson_ci95": [
+            0.832998299039663,
+            0.972373579770934
+          ]
         },
         {
           "selected_model": "mlp",
+          "accuracy_correct": 54,
+          "coverage_covered": 52,
           "accuracy": 0.947368,
           "nll": 0.153107,
           "brier": 0.061119,
@@ -1254,10 +1550,20 @@
           "answered_accuracy": 0.981132,
           "test_samples": 57,
           "seed": 1344,
-          "path": "runs/004-seed-sweep/wdbc/seed-1344/metrics.json"
+          "path": "runs/004-seed-sweep/wdbc/seed-1344/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.8563044960283646,
+            0.9819397043663383
+          ],
+          "coverage_wilson_ci95": [
+            0.8105512290044132,
+            0.9619483282220778
+          ]
         },
         {
           "selected_model": "mlp",
+          "accuracy_correct": 55,
+          "coverage_covered": 55,
           "accuracy": 0.964912,
           "nll": 0.19854,
           "brier": 0.066108,
@@ -1279,10 +1585,20 @@
           "answered_accuracy": 0.964912,
           "test_samples": 57,
           "seed": 1345,
-          "path": "runs/004-seed-sweep/wdbc/seed-1345/metrics.json"
+          "path": "runs/004-seed-sweep/wdbc/seed-1345/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.8807921863237419,
+            0.9903243356550672
+          ],
+          "coverage_wilson_ci95": [
+            0.8807921863237419,
+            0.9903243356550672
+          ]
         },
         {
           "selected_model": "logistic_regression",
+          "accuracy_correct": 56,
+          "coverage_covered": 52,
           "accuracy": 0.982456,
           "nll": 0.183175,
           "brier": 0.041238,
@@ -1304,7 +1620,15 @@
           "answered_accuracy": 0.981132,
           "test_samples": 57,
           "seed": 1346,
-          "path": "runs/004-seed-sweep/wdbc/seed-1346/metrics.json"
+          "path": "runs/004-seed-sweep/wdbc/seed-1346/metrics.json",
+          "accuracy_wilson_ci95": [
+            0.9070925082143229,
+            0.9968963353485918
+          ],
+          "coverage_wilson_ci95": [
+            0.8105512290044132,
+            0.9619483282220778
+          ]
         }
       ]
     }

@@ -6,7 +6,7 @@
 - Perintah: `./scripts/seed-sweep.sh` (seed `1337`–`1346`, 10 seed)
 - Bukti: `runs/004-seed-sweep/summary.json` dan
   `runs/004-seed-sweep/<tugas>/seed-<seed>/metrics.json` (20 berkas)
-- Agregasi: `train/seed_sweep.py` (stdlib saja)
+- Agregasi: `train/seed_sweep.py` (stdlib saja; bootstrap dan Wilson)
 
 ## Mengapa run ini ada
 
@@ -160,7 +160,7 @@ sementara covariate shift nyata dalam skema fitur yang sama hampir tidak.
 `train/seed_sweep.py` menulis `variance`, `std`, dan `stderr` (sd/√n) per
 metrik ke `summary.json`. Semua angka di sini adalah **varians populasi
 atas 10 seed yang dijalankan**, bukan estimasi populasi luas; `stderr`
-bukan interval kepercayaan.
+bukan interval kepercayaan — interval formal ada di bagian berikutnya.
 
 | Metrik (test) | Sintetis rata-rata | Varians | SD | WDBC rata-rata | Varians | SD |
 |---|---:|---:|---:|---:|---:|---:|
@@ -201,6 +201,61 @@ Yang bisa dan tidak bisa disimpulkan dari sebaran ini:
 dibedakan dari noise** (akurasi: 0,034 sintetis, 0,016 WDBC; coverage:
 0,020 dan 0,031). Ini alasan angka-angka di laporan ini ditulis sebagai
 rata-rata ± SD, bukan sebagai satu nilai.
+
+## Interval kepercayaan 95 %
+
+`train/seed_sweep.py` menulis blok `confidence_intervals` per tugas ke
+`summary.json`. Metodenya **percentile bootstrap atas 10 seed** (10.000
+resampel, PRNG dengan seed tetap sehingga hasilnya replayable), dengan
+**seed — yaitu split — sebagai unit resampling**: setiap seed mengulang
+seluruh pipeline, dan tidak ada sampel test yang independen antar-seed
+(split WDBC bahkan memakai ulang baris yang sama). Karena itu angka di
+bawah adalah CI untuk **rata-rata 10 seed**, bukan CI untuk satu sampel
+test.
+
+Wilson dipakai sebagai pemeriksaan untuk dua metrik yang memang proporsi,
+accuracy dan coverage. Interval Wilson per seed tersimpan di
+`per_seed[].accuracy_wilson_ci95` dan `per_seed[].coverage_wilson_ci95`,
+sedangkan versi pooled ada di `confidence_intervals.metrics.*.pooled_wilson`.
+Versi pooled hanya deskriptif karena mengabaikan tumpang tindih sampel
+antar-seed; angka yang dikutip tetap bootstrap.
+
+| Tugas | Metrik | Rata-rata | CI 95 % (bootstrap) | Rentang 10 seed |
+|---|---:|---:|---:|---:|
+| Sintetis | Accuracy | 0,7175 | 0,6850–0,7508 | 0,6250–0,8167 |
+| Sintetis | NLL | 0,6709 | 0,6240–0,7173 | 0,5497–0,7896 |
+| Sintetis | ECE sesudah kalibrasi | 0,1026 | 0,0927–0,1130 | 0,0745–0,1348 |
+| Sintetis | Coverage conformal | 0,8967 | 0,8758–0,9158 | 0,8333–0,9333 |
+| WDBC | Accuracy | 0,9667 | 0,9509–0,9807 | 0,9123–1,0000 |
+| WDBC | NLL | 0,1459 | 0,0881–0,2061 | 0,0075–0,3481 |
+| WDBC | ECE sesudah kalibrasi | 0,0386 | 0,0285–0,0478 | 0,0053–0,0660 |
+| WDBC | Coverage conformal | 0,9158 | 0,8825–0,9421 | 0,7895–0,9825 |
+
+ECE sebelum kalibrasi juga dihitung: sintetis 0,0986 (CI 0,0877–0,1089),
+WDBC 0,0365 (CI 0,0270–0,0469).
+
+Yang bisa dan tidak bisa disimpulkan dari interval ini:
+
+1. **Akurasi sintetis: selisih logistic–MLP masih sekelas noise.** Rata-rata
+   0,7175 vs 0,6833 adalah 3,4 poin, sedangkan setengah lebar CI akurasi
+   3,3 poin. CI tidak memberi bukti bahwa arsitektur terpilih lebih akurat
+   pada tugas ini; yang terpisah adalah NLL.
+2. **NLL WDBC tidak bisa dibandingkan lintas studi.** CI 0,088–0,206
+   sangat lebar karena NLL per seed membentang 0,008–0,348. Klaim yang sah
+   hanya perbandingan berpasangan pada split yang sama (logistic vs MLP),
+   bukan "NLL WDBC sekitar 0,15".
+3. **ECE: arah kalibrasi tidak terbukti.** CI ECE sesudah kalibrasi
+   (0,093–0,113 sintetis; 0,029–0,048 WDBC) dan sebelum kalibrasi saling
+   tumpang tindih, jadi 10 seed belum memisahkan efek temperature scaling
+   dari variasi split.
+4. **Coverage konsisten dengan nominal 0,90.** CI-nya memuat 0,90 di kedua
+   tugas (sintetis 0,876–0,916; WDBC 0,882–0,942), tetapi tetap ada 4/10
+   dan 2/10 seed di bawah nominal — variasi per split nyata, pergeseran
+   sistematis rata-rata tidak terbukti.
+5. **Batas metode.** Percentile bootstrap dengan n = 10 tidak bisa melihat
+   di luar 10 split yang dijalankan: CI-nya kondisional pada split ini dan
+   tidak menangkap varians rasio split. Jangan menafsirkan CI sebagai
+   jaminan populasi.
 
 ## Apa yang berubah dari kesimpulan run 001/002
 
@@ -250,15 +305,19 @@ rata-rata ± SD, bukan sebagai satu nilai.
       pada kohort eksternal nyata di 10 split; varians, SD, dan stderr
       antar-seed dilaporkan per metrik di `summary.json`, bukan hanya
       disebut sebagai kekurangan.
-- [ ] Belum: interval kepercayaan formal (bootstrap atau Wilson) dan
-      varians dari prosedur split berulang (repeated k-fold). Yang ada di
-      sini 10 split acak independen dengan varians populasi dan stderr,
-      bukan CI.
+- [x] Gate 2 (tambahan): interval kepercayaan 95 % untuk rata-rata
+      accuracy, NLL, ECE, dan coverage dihitung dengan percentile bootstrap
+      atas 10 seed, ditambah Wilson per seed untuk accuracy dan coverage;
+      hasilnya ada di `summary.json` dan bagian "Interval kepercayaan 95 %".
+- [ ] Belum: varians dari prosedur split berulang (repeated k-fold).
+      Bootstrap di sini meresampel 10 split yang ada, bukan mengulang
+      prosedur split, jadi varians rasio split tetap tidak terukur.
 
 ## Yang belum diukur
 
-- Interval kepercayaan formal; rentang min–maks bukan CI dan akan menyempit
-  atau melebar dengan jumlah seed lain.
+- Varians dari prosedur split berulang; CI bootstrap hanya meresampel 10
+  split yang ada, jadi tidak menangkap varians rasio split dan akan
+  menyempit atau melebar bila jumlah seed berubah.
 - Varians akibat rasio split (0,5/0,15/0,15/0,1/0,1 tetap) — hanya seed
   yang divariasikan.
 - Detektor OOD yang mampu menangkap pergeseran nyata: pada kohort
@@ -272,8 +331,8 @@ rata-rata ± SD, bukan sebagai satu nilai.
 - Bisa: menunjukkan bahwa angka run 001/002 adalah satu sampel, memberi
   rata-rata dan rentang 10 split, dan menandai klaim mana yang tidak
   bertahan (pemilihan model WDBC, arah temperature, perbaikan ECE).
-- Belum bisa: menyimpulkan performa pada domain nyata atau memberi jaminan
-  statistik formal.
+- Belum bisa: menyimpulkan performa pada domain nyata; CI bootstrap berlaku
+  untuk 10 split ini dan bukan jaminan populasi.
 - Jangan dipakai untuk: keputusan medis, keputusan high-stakes, atau uang
   nyata.
 

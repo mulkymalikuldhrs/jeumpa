@@ -23,6 +23,15 @@ setiap perubahan dokumentasi.
   Brier lebih buruk > 1 stderr, selective risk 0,2433/0,0382 versus
   0,2069/0,0202. Gate 4 tidak lulus dan NCM tidak dipromosikan; alasannya
   dicatat di `runs/009-ncm-baseline/REPORT.md` dan `docs/ncm-stage-b.md`.
+- `scripts/replay-cross.sh` dan `runs/010-replay-cross/`: replay NCM
+  diperluas ke luar satu mesin. rustc 1.88.0 dan 1.100.1 menghasilkan
+  tokenizer dan digest predictor identik byte demi byte pada target yang
+  sama; `wasm32-wasip1` di wasmtime menghasilkan tokenizer identik tetapi
+  digest probabilitas predictor bergeser karena `exp`/`ln`/`tanh` memakai
+  libm target. Medan keputusan tetap sama dan metrik agregat berbeda
+  ≤5e-5 pada seed 1337. Batas: target bytecode, bukan ARM native; tanpa
+  root/qemu target native lain tidak dijalankan. `tests/evidence.rs`
+  mengunci cakupan bukti (host, toolchain lain, target lain).
 - `crates/jeumpa-ncm/src/bin/tokenizer_evidence.rs` dan
   `runs/008-ncm-tokenizer/`: bukti terukur tahap A pada 1.024 vektor dengan
   codebook acak ber-seed tetap — mean MSE 2,116/1,700/1,554 untuk 1/2/4

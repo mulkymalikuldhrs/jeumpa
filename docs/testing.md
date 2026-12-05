@@ -52,6 +52,14 @@ dependent, jangan klaim jaminan standar tanpa metode yang sesuai.
 - Python/ONNX/Rust: tetapkan toleransi per operator/model; simpan fixture.
 - Replay: sama persis hanya pada mode deterministik yang dikonfigurasi;
   jika lintas perangkat memakai toleransi, nyatakan toleransinya.
+- Replay `jeumpa-ncm` lintas lingkungan diukur di
+  `runs/010-replay-cross/`: identik byte demi byte antar-versi rustc
+  (1.88.0 vs 1.100.1) pada target yang sama; lintas target
+  (`wasm32-wasip1` di wasmtime) tokenizer identik, tetapi digest
+  probabilitas predictor bergeser karena `exp`/`ln`/`tanh` berasal dari
+  libm masing-masing target. Pada seed 1337 sintetis, metrik agregat
+  berbeda ≤5e-5 dan keputusan (argmax, exit, set conformal, abstain)
+  sama. Jangan mengklaim bit-exact lintas arsitektur untuk predictor.
 
 ## Batas dan perintah
 
@@ -62,6 +70,7 @@ cargo test --all
 ./scripts/verify.sh
 ./scripts/parity.sh   # ONNX parity, linear dan MLP
 ./scripts/gate3.sh    # replay lintas proses, latency/RAM, offline
+./scripts/replay-cross.sh  # replay NCM lintas toolchain dan target
 ```
 
 ## Klaim yang dilarang

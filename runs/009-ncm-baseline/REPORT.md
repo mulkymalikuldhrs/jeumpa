@@ -157,3 +157,8 @@ OUT=runs/009-ncm-baseline ./scripts/ncm-sweep.sh
 Skrip juga menjalankan `--replay` pada dua proses terpisah untuk seed
 1337/sintetis dan membandingkan digest kode serta probabilitas; hasilnya
 tersimpan di `runs/009-ncm-baseline/replay.txt` (kedua baris identik).
+
+Replay lintas lingkungan ada di `runs/010-replay-cross/`: rustc 1.88.0
+menghasilkan baris replay yang sama persis dengan 1.100.1, sedangkan
+`wasm32-wasip1` mempertahankan kode dan medan keputusan tetapi menggeser
+digest probabilitas (libm berbeda; metrik agregat ≤5e-5 pada seed 1337).

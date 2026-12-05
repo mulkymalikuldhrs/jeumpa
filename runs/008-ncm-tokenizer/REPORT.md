@@ -97,6 +97,11 @@ bottleneck pada skala ini".
 
 ## Cara replay
 
+Selain dua proses di mesin yang sama (`tests/evidence.rs`), keluaran yang
+sama juga diperiksa pada rustc 1.88.0 dan pada target `wasm32-wasip1` di
+wasmtime; lihat `runs/010-replay-cross/` (tokenizer `match` di ketiga
+lingkungan).
+
 ```bash
 cargo run -q -p jeumpa-ncm --bin tokenizer_evidence > runs/008-ncm-tokenizer/metrics.json
 cargo run -q --release -p jeumpa-ncm --bin tokenizer_evidence -- --timing > /dev/null

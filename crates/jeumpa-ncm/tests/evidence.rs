@@ -42,3 +42,50 @@ fn two_processes_produce_the_same_evidence() {
     let second = run();
     assert_eq!(first, second, "two runs disagreed");
 }
+
+/// Bukti replay lintas lingkungan (`scripts/replay-cross.sh`) harus tetap
+/// menyertakan sumbu toolchain dan target, dan tidak boleh di-commit dalam
+/// keadaan ada pemeriksaan yang gagal.
+#[test]
+fn cross_environment_evidence_covers_two_axes() {
+    let report = include_str!("../../../runs/010-replay-cross/report.txt");
+    let environments: Vec<&str> = report
+        .lines()
+        .filter(|line| line.starts_with("environment: "))
+        .collect();
+
+    assert!(
+        environments.len() >= 3,
+        "expected host, another toolchain, and another target: {environments:?}"
+    );
+    for environment in &environments {
+        assert!(
+            environment.contains("tokenizer=match"),
+            "tokenizer is not identical: {environment}"
+        );
+        assert!(
+            !environment.contains("replay=mismatch") && !environment.contains("replay=run-failed"),
+            "a replay check failed: {environment}"
+        );
+    }
+    assert!(
+        environments
+            .iter()
+            .any(|line| line.contains("id=toolchain-")),
+        "no second compiler version in the evidence"
+    );
+    assert!(
+        environments
+            .iter()
+            .any(|line| line.contains("target=wasm32-wasip1")),
+        "no second target in the evidence"
+    );
+    assert!(
+        environments
+            .iter()
+            .filter(|line| line.contains("replay=match"))
+            .count()
+            >= 2,
+        "host and the second toolchain must match exactly"
+    );
+}

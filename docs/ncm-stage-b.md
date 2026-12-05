@@ -134,6 +134,10 @@ Hasil negatif yang terukur tetap sah dan tetap disimpan.
 - `runs/004-ncm-baseline/metrics.json` dan `REPORT.md`, termasuk hash
   codebook, config hash, `τ`/`m`, dan exit rate per seed.
 - Replay dua proses untuk satu konfigurasi, mengikuti pola Gate 3.
+- Replay lintas lingkungan (`runs/010-replay-cross/`): versi rustc lain
+  pada target yang sama harus identik; target lain (`wasm32-wasip1`)
+  harus identik untuk tokenizer, dan pergeseran probabilitas predictor
+  dilaporkan sebagai toleransi terukur, bukan diklaim bit-exact.
 - Perbandingan berdampingan dengan baseline Gate 1 pada tabel yang sama.
 - `USABLE.md` `jeumpa-ncm` diperbarui: apa yang terbukti dan apa yang
   tidak.

@@ -110,6 +110,11 @@ predictor, tes integrasi, dan 1 doctest:
 - bukti tahap A cocok byte demi byte dengan
   `runs/008-ncm-tokenizer/metrics.json`, dijalankan di dua proses
   terpisah (`tests/evidence.rs`);
+- replay lintas lingkungan (`runs/010-replay-cross/`): identik antar-versi
+  rustc (1.88.0 vs 1.100.1) pada target yang sama, dan tokenizer identik
+  di `wasm32-wasip1`. Probabilitas predictor lintas target **tidak**
+  bit-identik (libm berbeda; ≤5e-5 pada metrik agregat seed 1337), jadi
+  jangan klaim replay bit-exact lintas arsitektur untuk predictor;
 - predictor deterministik antar-fitting, aturan exit menghormati τ dan m,
   dan pemilihan τ/m selalu berada di grid yang ditetapkan
   (`predictor::tests`).

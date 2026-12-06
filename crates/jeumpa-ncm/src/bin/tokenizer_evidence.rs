@@ -63,20 +63,26 @@ fn corpus() -> Vec<Vec<f32>> {
     (0..CORPUS_VECTORS).map(|_| rng.next_vector()).collect()
 }
 
-/// FNV-1a 64-bit atas kode. Bukan hash kriptografi; tujuannya hanya
-/// membandingkan keluaran antar-jalan dan antar-mesin.
+const FNV_OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
+const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
+
+/// Satu langkah FNV-1a 64 untuk setiap byte. Bukan hash kriptografi;
+/// tujuannya hanya membandingkan keluaran antar-jalan dan antar-mesin.
+fn fnv1a64_update(hash: &mut u64, bytes: &[u8]) {
+    for &byte in bytes {
+        *hash ^= u64::from(byte);
+        *hash = hash.wrapping_mul(FNV_PRIME);
+    }
+}
+
 fn digest(codes: &[Vec<u32>]) -> u64 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut hash = FNV_OFFSET_BASIS;
     for row in codes {
         for &code in row {
-            for byte in code.to_le_bytes() {
-                hash ^= u64::from(byte);
-                hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-            }
+            fnv1a64_update(&mut hash, &code.to_le_bytes());
         }
         // Pemisah baris supaya (1, 0) dan (0, 1) tidak bertabrakan.
-        hash ^= 0xff;
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        fnv1a64_update(&mut hash, &[0xff]);
     }
     hash
 }
@@ -92,7 +98,7 @@ struct Report {
     median_mse: f32,
     p95_mse: f32,
     used_codes: Vec<usize>,
-    distinct_tuples: usize,
+    distinct_first_codes: usize,
     digest: u64,
 }
 
@@ -132,10 +138,10 @@ fn measure(levels: usize, codebooks: &[Vec<f32>], corpus: &[Vec<f32>]) -> Report
     let median = percentile(&sorted, 0.5);
     let p95 = percentile(&sorted, 0.95);
 
-    let mut tuples: Vec<u32> = codes.iter().map(|row| row[0]).collect();
+    let mut first_codes: Vec<u32> = codes.iter().map(|row| row[0]).collect();
     let mut distinct = 1usize;
-    tuples.sort_unstable();
-    for pair in tuples.windows(2) {
+    first_codes.sort_unstable();
+    for pair in first_codes.windows(2) {
         if pair[0] != pair[1] {
             distinct += 1;
         }
@@ -147,7 +153,7 @@ fn measure(levels: usize, codebooks: &[Vec<f32>], corpus: &[Vec<f32>]) -> Report
         median_mse: median,
         p95_mse: p95,
         used_codes: used,
-        distinct_tuples: distinct,
+        distinct_first_codes: distinct,
         digest: digest(&codes),
     }
 }
@@ -201,7 +207,7 @@ fn main() {
     json.push_str(
         "  \"codebook_source\": \"64 rows drawn from the same PRNG stream before the corpus; no training, no k-means\",\n",
     );
-    json.push_str("  \"codebook_sha256\": \"");
+    json.push_str("  \"codebook_digest\": \"");
     json.push_str(&codebook_digest(&codebooks));
     json.push_str("\",\n");
     json.push_str("  \"configs\": [\n");
@@ -221,7 +227,7 @@ fn main() {
         ));
         json.push_str(&format!(
             "      \"distinct_first_level_codes\": {},\n",
-            report.distinct_tuples
+            report.distinct_first_codes
         ));
         json.push_str(&format!(
             "      \"codes_digest_fnv1a64\": \"0x{:016x}\"\n",
@@ -255,17 +261,16 @@ fn main() {
     }
 }
 
-/// SHA-256 dari baris codebook yang diformat tetap, memakai implementasi
-/// yang sudah ada di `jeumpa-core`? Crate ini tidak bergantung padanya,
-/// jadi dipakai FNV-1a atas representasi bit yang sama.
+/// FNV-1a 64 atas bit `f32` codebook, dengan awalan algoritmanya.
+///
+/// Sengaja bukan SHA-256: crate ini tidak punya dependensi hash, dan
+/// tujuannya hanya memberi identitas isi yang bisa dibandingkan. Awalan
+/// `fnv1a64:` membuat pembaca tidak salah mengira ini SHA-256.
 fn codebook_digest(codebooks: &[Vec<f32>]) -> String {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut hash = FNV_OFFSET_BASIS;
     for row in codebooks {
         for &value in row {
-            for byte in value.to_bits().to_le_bytes() {
-                hash ^= u64::from(byte);
-                hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-            }
+            fnv1a64_update(&mut hash, &value.to_bits().to_le_bytes());
         }
     }
     format!("fnv1a64:0x{hash:016x}")

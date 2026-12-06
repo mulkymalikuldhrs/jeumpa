@@ -18,7 +18,10 @@ dipromosikan dan Gate 4 tetap `[ ]`. Belum ada generator.
   `ResidualVq::quantize`.
 - **Menolak** input non-finite, panjang input yang salah, codebook yang
   bentuknya rusak, bobot codebook non-finite, jumlah kode yang salah, dan
-  kode di luar jangkauan. Semua kegagalan adalah `VqError` yang menyebut
+  kode di luar jangkauan. Jarak kuadrat yang meluap menjadi tak hingga
+  (`VqError::DistanceOverflow`) dan penjumlahan vektor yang meluap
+  (`ReconstructionOverflow`) juga ditolak, bukan diganti indeks 0 atau
+  tak hingga. Semua kegagalan adalah `VqError` yang menyebut
   level/entri/indeks, bukan default diam-diam.
 - **Menyimpan dan memuat** tokenizer dalam format kanonik
   `jeumpa-residual-codebook` v1: `ResidualVq::to_text` dan `from_text`.
@@ -30,7 +33,13 @@ dipromosikan dan Gate 4 tetap `[ ]`. Belum ada generator.
 
 ## Determinisme
 
-Kode untuk input yang sama selalu sama, tanpa syarat lingkungan:
+Kode untuk input yang sama selalu sama, tanpa RNG, jam, atau iterasi hash.
+Yang perlu disebut sebagai syarat: operasi `f32` mengikuti IEEE-754 (tanpa
+presisi berlebih `x87`) dan jarak tidak meluap — luapan kini menjadi
+error, bukan kode 0. Bukti lintas lingkungan yang sudah diukur:
+`runs/010-replay-cross/` (host, rustc kedua, `wasm32-wasip1` di wasmtime,
+`aarch64-unknown-linux-gnu` di qemu-user) melaporkan tokenizer identik;
+target lain tidak diklaim.
 
 - tidak ada RNG, jam, atau iterasi hash di jalur encode/decode;
 - pencarian tetangga berjalan pada urutan indeks naik;
@@ -115,7 +124,10 @@ pekerjaan berhenti — bukan dilanjutkan dengan model lebih besar.
 predictor, tes integrasi, dan 1 doctest:
 
 - round-trip eksak ketika input adalah jumlah vektor codebook;
-- menambah level tidak pernah memperbesar error rekonstruksi;
+- menambah level menurunkan error pada fixture golden, tetapi **tidak
+  dijamin** secara umum: bila level tambahan tidak punya pusat dekat residu
+  nol, error bisa naik, dan ada tes kontraexample yang mengunci perilaku
+  itu;
 - kode stabil antar-panggilan, antar-thread, dan terhadap kode yang
   ditulis di tes (bukti antar-jalan);
 - jarak kembar memilih indeks terkecil;
@@ -127,7 +139,10 @@ predictor, tes integrasi, dan 1 doctest:
 - fixture golden cocok dengan encode di proses ini;
 - tiga proses terpisah menghasilkan kode yang identik satu sama lain dan
   dengan fixture;
-- decode lalu encode ulang mengembalikan kode yang sama.
+- decode lalu encode ulang mengembalikan kode yang sama;
+- input finite yang jarak kuadratnya meluap ditolak dengan
+  `DistanceOverflow` di debug maupun release, dan penjumlahan vektor yang
+  meluap ditolak dengan `ReconstructionOverflow`;
 
 - bukti tahap A cocok byte demi byte dengan
   `runs/008-ncm-tokenizer/metrics.json`, dijalankan di dua proses

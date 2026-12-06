@@ -7,7 +7,7 @@
   "corpus_vectors": 1024,
   "codebook_rows": 64,
   "codebook_source": "64 rows drawn from the same PRNG stream before the corpus; no training, no k-means",
-  "codebook_sha256": "fnv1a64:0x5628dbf9e9bbac60",
+  "codebook_digest": "fnv1a64:0x5628dbf9e9bbac60",
   "configs": [
     {
       "levels": 1,

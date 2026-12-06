@@ -80,8 +80,12 @@ bottleneck pada skala ini".
 - Tes yang sama membandingkan keluaran bin dengan
   `runs/008-ncm-tokenizer/metrics.json` yang di-commit, sehingga berkas
   bukti tidak bisa basi tanpa tes gagal.
+- Input finite yang jarak kuadratnya meluap ditolak
+  (`VqError::DistanceOverflow`), bukan dipetakan ke kode 0. Sebelum
+  diperbaiki, build debug panik pada `debug_assert` sementara build
+  release diam-diam mengembalikan kode 0 untuk input yang sama.
 - `tests/stability.rs` tetap mengunci kode pada fixture golden
-  `data/golden-tokenizer.txt` lewat tiga proses anak.
+  `crates/jeumpa-ncm/data/golden-tokenizer.txt` lewat tiga proses anak.
 
 ## Batas penggunaan
 

@@ -188,6 +188,25 @@ atribusi, definisi label) dan entri `configs/datasets.yaml`.
   `runs/001-probability-baseline/metrics.json`, `REPORT.md` keduanya,
   `USABLE.md` untuk kedua crate, dan `configs/prob_baseline.yaml`.
 
+### Fixed
+- `ResidualVq::encode` menerima input finite yang jarak kuadratnya meluap
+  menjadi tak hingga. Di build debug itu memicu `debug_assert`, di build
+  release semua entri tampak sama jauh sehingga indeks 0 dipilih — dua
+  hasil berbeda untuk input yang sama. Luapan kini menjadi
+  `VqError::DistanceOverflow` (level, entri) di kedua profil, dan
+  penjumlahan vektor saat decode yang meluap menjadi
+  `ReconstructionOverflow`, bukan tak hingga yang dikembalikan sebagai
+  rekonstruksi.
+- `runs/008-ncm-tokenizer/metrics.json` menamai digest FNV-1a 64 sebagai
+  `codebook_sha256`. Field-nya kini `codebook_digest` dengan awalan
+  `fnv1a64:`; angkanya tidak berubah, hanya namanya yang tidak lagi
+  mengklaim SHA-256.
+- Tes tahap A bernama `more_levels_never_increase_error` dan `USABLE.md`
+  menjanjikan error rekonstruksi tidak pernah naik saat level ditambah.
+  Untuk residual-VQ serakah itu tidak benar: bila level baru tidak punya
+  pusat dekat residu nol, rekonstruksi bisa menjauh. Nama tes diperbaiki
+  dan kontraexample 1D ditambahkan; kode tokenizer tidak berubah.
+
 ### Changed
 - Tahap B ADR-0006 diukur ulang pada path yang ditetapkan rancangan §7,
   `runs/004-ncm-baseline/`, memakai harness beku yang sama; angka per seed

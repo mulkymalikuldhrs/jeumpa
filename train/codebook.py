@@ -95,6 +95,11 @@ def squared_distance(left: list[float], right: list[float]) -> float:
     for a, b in zip(left, right):
         difference = f32_sub(a, b)
         total = f32_add(total, f32_mul(difference, difference))
+    if not math.isfinite(total):
+        # Rust menolak jarak yang meluap (VqError::DistanceOverflow); tanpa
+        # pemeriksaan ini Python diam-diam memilih indeks 0 dan parity
+        # encode tidak lagi sama untuk input ekstrem.
+        raise ValueError("squared distance overflowed f32; the Rust tokenizer rejects this input")
     return total
 
 

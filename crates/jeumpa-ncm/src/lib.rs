@@ -20,7 +20,10 @@
 //!
 //! Input non-finite ditolak sebelum menyentuh codebook, karena NaN akan
 //! membuat semua perbandingan jarak bernilai false dan diam-diam memilih
-//! kode nol.
+//! kode nol. Jarak kuadrat yang meluap menjadi tak hingga juga ditolak,
+//! bukan diterima sebagai "semua entri sama jauh": dulu build debug panik
+//! pada `debug_assert` sementara build release mengembalikan kode 0, dua
+//! perilaku berbeda untuk input yang sama.
 //!
 //! # Menyimpan tokenizer
 //!
@@ -84,6 +87,10 @@ pub enum VqError {
         entry: usize,
         index: usize,
     },
+    /// Jarak kuadrat ke entri ini meluap menjadi tak hingga pada `f32`.
+    DistanceOverflow { level: usize, entry: usize },
+    /// Penjumlahan vektor terpilih meluap menjadi tak hingga pada level ini.
+    ReconstructionOverflow { level: usize, index: usize },
     /// Jumlah kode tidak sama dengan jumlah level.
     CodeCount { expected: usize, got: usize },
     /// Kode menunjuk di luar codebook level itu.
@@ -124,6 +131,14 @@ impl fmt::Display for VqError {
             } => write!(
                 formatter,
                 "codebook level {level} entry {entry} value at index {index} is not finite"
+            ),
+            Self::DistanceOverflow { level, entry } => write!(
+                formatter,
+                "level {level} entry {entry}: squared distance is not finite (f32 overflow)"
+            ),
+            Self::ReconstructionOverflow { level, index } => write!(
+                formatter,
+                "level {level} value at index {index}: reconstruction is not finite (f32 overflow)"
             ),
             Self::CodeCount { expected, got } => {
                 write!(formatter, "expected {expected} codes, got {got}")
@@ -217,8 +232,8 @@ impl ResidualVq {
         self.check_input(input)?;
         let mut residual = input.to_vec();
         let mut codes = Vec::with_capacity(self.codebooks.len());
-        for entries in &self.codebooks {
-            let code = nearest(entries, &residual);
+        for (level, entries) in self.codebooks.iter().enumerate() {
+            let code = nearest(entries, &residual, level)?;
             let chosen = &entries[code];
             for (value, center) in residual.iter_mut().zip(chosen) {
                 *value -= center;
@@ -248,6 +263,11 @@ impl ResidualVq {
             }
             for (value, center) in output.iter_mut().zip(&entries[index]) {
                 *value += center;
+            }
+            // Penjumlahan nilai finite bisa meluap menjadi tak hingga; itu
+            // bukan rekonstruksi yang boleh dikembalikan sebagai hasil sah.
+            if let Some(at) = output.iter().position(|value| !value.is_finite()) {
+                return Err(VqError::ReconstructionOverflow { level, index: at });
             }
         }
         Ok(output)
@@ -279,7 +299,11 @@ impl ResidualVq {
 /// Urutan indeks naik dengan pembandingan `<` yang ketat membuat jarak
 /// kembar selalu dimenangkan indeks terkecil; itu yang membuat kode stabil
 /// dan bukan bergantung pada urutan iterasi yang kebetulan dipakai.
-fn nearest(entries: &[Vec<f32>], point: &[f32]) -> usize {
+///
+/// Jarak yang meluap menjadi tak hingga adalah kesalahan, bukan alasan
+/// memilih indeks 0: tanpa pemeriksaan ini perilakunya bergantung pada
+/// profil build (`debug_assert` panik di debug, kode 0 di release).
+fn nearest(entries: &[Vec<f32>], point: &[f32], level: usize) -> Result<usize, VqError> {
     let mut best = 0;
     let mut best_distance = f32::INFINITY;
     for (index, center) in entries.iter().enumerate() {
@@ -291,13 +315,18 @@ fn nearest(entries: &[Vec<f32>], point: &[f32]) -> usize {
                 difference * difference
             })
             .sum();
+        if !distance.is_finite() {
+            return Err(VqError::DistanceOverflow {
+                level,
+                entry: index,
+            });
+        }
         if distance < best_distance {
             best = index;
             best_distance = distance;
         }
     }
-    debug_assert!(best_distance.is_finite());
-    best
+    Ok(best)
 }
 
 #[cfg(test)]
@@ -327,7 +356,7 @@ mod tests {
     }
 
     #[test]
-    fn more_levels_never_increase_error() {
+    fn extra_level_reduces_error_on_this_fixture() {
         let one_level =
             ResidualVq::new(2, vec![vec![vec![0.0, 0.0], vec![1.0, 0.0]]]).expect("valid");
         let two_levels = fixture();
@@ -344,6 +373,23 @@ mod tests {
                 .sum::<f32>()
         };
         assert!(error(&fine) <= error(&coarse));
+    }
+
+    #[test]
+    fn extra_level_can_increase_error_without_a_centre_near_zero() {
+        // Residual-VQ serakah tidak menjamin error monoton turun: level baru
+        // hanya memilih pusat terdekat, dan bila tidak ada pusat dekat nol,
+        // level itu bisa menjauhkan rekonstruksi. Tes ini mengunci perilaku
+        // yang sebenarnya, supaya dokumen tidak menjanjikan monotonisitas.
+        let one_level = ResidualVq::new(1, vec![vec![vec![0.0]]]).expect("valid");
+        let two_levels =
+            ResidualVq::new(1, vec![vec![vec![0.0]], vec![vec![10.0]]]).expect("valid");
+        let input = [1.0];
+
+        let (_, coarse) = one_level.quantize(&input).expect("finite");
+        let (_, fine) = two_levels.quantize(&input).expect("finite");
+        assert_eq!(coarse, vec![0.0], "level 1 is exact");
+        assert_eq!(fine, vec![10.0], "level 2 can only pick 10");
     }
 
     #[test]
@@ -386,6 +432,41 @@ mod tests {
         let (codes, reconstruction) = tokenizer.quantize(&[9.0]).expect("finite");
         assert_eq!(codes, vec![1, 0]);
         assert_eq!(reconstruction, vec![10.0]);
+    }
+
+    #[test]
+    fn rejects_distance_overflow_instead_of_returning_index_zero() {
+        // Selisih dua nilai finite bisa meluap sebelum dikuadratkan.
+        let opposite = ResidualVq::new(1, vec![vec![vec![f32::MAX]]]).expect("centre is finite");
+        assert_eq!(
+            opposite.encode(&[-f32::MAX]),
+            Err(VqError::DistanceOverflow { level: 0, entry: 0 })
+        );
+        // Selisih yang finite pun bisa meluap saat dikuadratkan.
+        let zero = ResidualVq::new(1, vec![vec![vec![0.0]]]).expect("centre is finite");
+        assert_eq!(
+            zero.encode(&[f32::MAX]),
+            Err(VqError::DistanceOverflow { level: 0, entry: 0 })
+        );
+        // Pencocokan persis tidak menghitung jarak besar, jadi tetap sah.
+        assert_eq!(opposite.encode(&[f32::MAX]).expect("exact match"), vec![0]);
+    }
+
+    #[test]
+    fn rejects_reconstruction_overflow() {
+        let one_level = ResidualVq::new(1, vec![vec![vec![f32::MAX]]]).expect("centre is finite");
+        assert_eq!(
+            one_level.decode(&[0]),
+            Ok(vec![f32::MAX]),
+            "one level is still representable"
+        );
+
+        let tokenizer = ResidualVq::new(1, vec![vec![vec![f32::MAX]], vec![vec![f32::MAX]]])
+            .expect("centres are finite");
+        assert_eq!(
+            tokenizer.decode(&[0, 0]),
+            Err(VqError::ReconstructionOverflow { level: 1, index: 0 })
+        );
     }
 
     #[test]

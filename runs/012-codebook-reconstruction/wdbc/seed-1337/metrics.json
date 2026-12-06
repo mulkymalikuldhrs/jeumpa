@@ -1,0 +1,750 @@
+{
+  "session": "012-codebook-reconstruction",
+  "stage": "ADR-0006 tahap B, codebook residual k-means",
+  "date": "2026-12-06",
+  "task": "wdbc-binary",
+  "seed": 1337,
+  "dataset_csv_sha256": "d2b217a64772ce7bedbcc2cc39bbbc5d3ffe728e637cb25971cd945f208f3d1c",
+  "codebook_sha256": "2cf56de3bbf903c03023fb7907a450dda2b84e7459350d3f99c281f4ebe960af",
+  "codebook_file_sha256": "51bd0a93739c9751a355de75c89fd5ed6924ee262b3917fdffea02efbd6e55be",
+  "parameters": 1440,
+  "config": {
+    "levels": 3,
+    "entries": 16,
+    "iterations": 25,
+    "initialisation": "centre i is training row at index i * n / entries; no RNG",
+    "algorithm": "residual k-means (Lloyd), empty clusters keep their previous centre",
+    "arithmetic": "f32 with the same operation order as jeumpa_ncm::train_codebooks"
+  },
+  "split_counts": {
+    "train": 285,
+    "validation": 85,
+    "probability_calibration": 85,
+    "conformal_calibration": 57,
+    "test": 57
+  },
+  "metric_definition": "MSE is the sum of squared differences across the 30 dimensions for one row, averaged over rows; computed in f64 over the f32 values the pipeline produced. variance_explained is 1 - SSE/SST about the split's own mean vector.",
+  "splits": {
+    "train": {
+      "trained": {
+        "samples": 285,
+        "dimension": 30,
+        "total_sum_squares": 8550.000003,
+        "levels": [
+          {
+            "level": 1,
+            "mse_mean": 10.141975,
+            "mse_median": 6.975727,
+            "mse_p95": 26.0466,
+            "mse_max": 145.123413,
+            "rmse_per_component": 0.581434,
+            "variance_explained": 0.661934,
+            "used_entries_per_level": [
+              16
+            ],
+            "most_used_share_per_level": [
+              0.129825
+            ],
+            "unused_entries": [
+              0
+            ]
+          },
+          {
+            "level": 2,
+            "mse_mean": 5.706893,
+            "mse_median": 4.035744,
+            "mse_p95": 16.32028,
+            "mse_max": 42.038492,
+            "rmse_per_component": 0.436153,
+            "variance_explained": 0.80977,
+            "used_entries_per_level": [
+              16,
+              16
+            ],
+            "most_used_share_per_level": [
+              0.129825,
+              0.126316
+            ],
+            "unused_entries": [
+              0,
+              0
+            ]
+          },
+          {
+            "level": 3,
+            "mse_mean": 3.613702,
+            "mse_median": 2.641209,
+            "mse_p95": 10.510781,
+            "mse_max": 26.643429,
+            "rmse_per_component": 0.347069,
+            "variance_explained": 0.879543,
+            "used_entries_per_level": [
+              16,
+              16,
+              16
+            ],
+            "most_used_share_per_level": [
+              0.129825,
+              0.126316,
+              0.136842
+            ],
+            "unused_entries": [
+              0,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "random_control": {
+        "samples": 285,
+        "dimension": 30,
+        "total_sum_squares": 8550.000003,
+        "levels": [
+          {
+            "level": 1,
+            "mse_mean": 30.001725,
+            "mse_median": 19.850167,
+            "mse_p95": 78.36187,
+            "mse_max": 339.605632,
+            "rmse_per_component": 1.000029,
+            "variance_explained": -5.7e-05,
+            "used_entries_per_level": [
+              13
+            ],
+            "most_used_share_per_level": [
+              0.203509
+            ],
+            "unused_entries": [
+              3
+            ]
+          },
+          {
+            "level": 2,
+            "mse_mean": 29.248441,
+            "mse_median": 19.727397,
+            "mse_p95": 71.489658,
+            "mse_max": 312.522314,
+            "rmse_per_component": 0.987395,
+            "variance_explained": 0.025052,
+            "used_entries_per_level": [
+              13,
+              15
+            ],
+            "most_used_share_per_level": [
+              0.203509,
+              0.25614
+            ],
+            "unused_entries": [
+              3,
+              1
+            ]
+          },
+          {
+            "level": 3,
+            "mse_mean": 29.089997,
+            "mse_median": 20.627145,
+            "mse_p95": 68.03601,
+            "mse_max": 287.937243,
+            "rmse_per_component": 0.984716,
+            "variance_explained": 0.030333,
+            "used_entries_per_level": [
+              13,
+              15,
+              16
+            ],
+            "most_used_share_per_level": [
+              0.203509,
+              0.25614,
+              0.168421
+            ],
+            "unused_entries": [
+              3,
+              1,
+              0
+            ]
+          }
+        ]
+      },
+      "level3_improvement_over_random": 0.875775
+    },
+    "validation": {
+      "trained": {
+        "samples": 85,
+        "dimension": 30,
+        "total_sum_squares": 2120.991961,
+        "levels": [
+          {
+            "level": 1,
+            "mse_mean": 10.614125,
+            "mse_median": 7.845056,
+            "mse_p95": 30.08195,
+            "mse_max": 72.782423,
+            "rmse_per_component": 0.594814,
+            "variance_explained": 0.574633,
+            "used_entries_per_level": [
+              15
+            ],
+            "most_used_share_per_level": [
+              0.129412
+            ],
+            "unused_entries": [
+              1
+            ]
+          },
+          {
+            "level": 2,
+            "mse_mean": 7.374979,
+            "mse_median": 5.136996,
+            "mse_p95": 24.027445,
+            "mse_max": 34.226437,
+            "rmse_per_component": 0.495815,
+            "variance_explained": 0.704443,
+            "used_entries_per_level": [
+              15,
+              15
+            ],
+            "most_used_share_per_level": [
+              0.129412,
+              0.141176
+            ],
+            "unused_entries": [
+              1,
+              1
+            ]
+          },
+          {
+            "level": 3,
+            "mse_mean": 5.567826,
+            "mse_median": 3.563426,
+            "mse_p95": 20.127341,
+            "mse_max": 26.305957,
+            "rmse_per_component": 0.430806,
+            "variance_explained": 0.776866,
+            "used_entries_per_level": [
+              15,
+              15,
+              14
+            ],
+            "most_used_share_per_level": [
+              0.129412,
+              0.141176,
+              0.176471
+            ],
+            "unused_entries": [
+              1,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      "random_control": {
+        "samples": 85,
+        "dimension": 30,
+        "total_sum_squares": 2120.991961,
+        "levels": [
+          {
+            "level": 1,
+            "mse_mean": 25.642022,
+            "mse_median": 20.303444,
+            "mse_p95": 66.43418,
+            "mse_max": 97.351935,
+            "rmse_per_component": 0.924518,
+            "variance_explained": -0.027619,
+            "used_entries_per_level": [
+              12
+            ],
+            "most_used_share_per_level": [
+              0.282353
+            ],
+            "unused_entries": [
+              4
+            ]
+          },
+          {
+            "level": 2,
+            "mse_mean": 25.301099,
+            "mse_median": 21.417103,
+            "mse_p95": 57.046667,
+            "mse_max": 97.794118,
+            "rmse_per_component": 0.918352,
+            "variance_explained": -0.013956,
+            "used_entries_per_level": [
+              12,
+              14
+            ],
+            "most_used_share_per_level": [
+              0.282353,
+              0.2
+            ],
+            "unused_entries": [
+              4,
+              2
+            ]
+          },
+          {
+            "level": 3,
+            "mse_mean": 25.513061,
+            "mse_median": 21.2253,
+            "mse_p95": 53.286228,
+            "mse_max": 93.316337,
+            "rmse_per_component": 0.922191,
+            "variance_explained": -0.022451,
+            "used_entries_per_level": [
+              12,
+              14,
+              15
+            ],
+            "most_used_share_per_level": [
+              0.282353,
+              0.2,
+              0.176471
+            ],
+            "unused_entries": [
+              4,
+              2,
+              1
+            ]
+          }
+        ]
+      },
+      "level3_improvement_over_random": 0.781766
+    },
+    "probability_calibration": {
+      "trained": {
+        "samples": 85,
+        "dimension": 30,
+        "total_sum_squares": 2857.709418,
+        "levels": [
+          {
+            "level": 1,
+            "mse_mean": 13.666638,
+            "mse_median": 8.203206,
+            "mse_p95": 37.373519,
+            "mse_max": 240.883196,
+            "rmse_per_component": 0.674948,
+            "variance_explained": 0.593498,
+            "used_entries_per_level": [
+              14
+            ],
+            "most_used_share_per_level": [
+              0.164706
+            ],
+            "unused_entries": [
+              2
+            ]
+          },
+          {
+            "level": 2,
+            "mse_mean": 9.88332,
+            "mse_median": 5.335699,
+            "mse_p95": 22.956717,
+            "mse_max": 213.324699,
+            "rmse_per_component": 0.573972,
+            "variance_explained": 0.70603,
+            "used_entries_per_level": [
+              14,
+              15
+            ],
+            "most_used_share_per_level": [
+              0.164706,
+              0.152941
+            ],
+            "unused_entries": [
+              2,
+              1
+            ]
+          },
+          {
+            "level": 3,
+            "mse_mean": 7.763539,
+            "mse_median": 3.953745,
+            "mse_p95": 17.284794,
+            "mse_max": 187.995798,
+            "rmse_per_component": 0.508709,
+            "variance_explained": 0.769081,
+            "used_entries_per_level": [
+              14,
+              15,
+              15
+            ],
+            "most_used_share_per_level": [
+              0.164706,
+              0.152941,
+              0.164706
+            ],
+            "unused_entries": [
+              2,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "random_control": {
+        "samples": 85,
+        "dimension": 30,
+        "total_sum_squares": 2857.709418,
+        "levels": [
+          {
+            "level": 1,
+            "mse_mean": 33.222163,
+            "mse_median": 20.4107,
+            "mse_p95": 97.418708,
+            "mse_max": 437.140403,
+            "rmse_per_component": 1.052333,
+            "variance_explained": 0.011837,
+            "used_entries_per_level": [
+              12
+            ],
+            "most_used_share_per_level": [
+              0.258824
+            ],
+            "unused_entries": [
+              4
+            ]
+          },
+          {
+            "level": 2,
+            "mse_mean": 31.865013,
+            "mse_median": 20.89465,
+            "mse_p95": 89.280966,
+            "mse_max": 430.869297,
+            "rmse_per_component": 1.030615,
+            "variance_explained": 0.052204,
+            "used_entries_per_level": [
+              12,
+              15
+            ],
+            "most_used_share_per_level": [
+              0.258824,
+              0.247059
+            ],
+            "unused_entries": [
+              4,
+              1
+            ]
+          },
+          {
+            "level": 3,
+            "mse_mean": 31.664646,
+            "mse_median": 21.078437,
+            "mse_p95": 78.669002,
+            "mse_max": 410.864694,
+            "rmse_per_component": 1.02737,
+            "variance_explained": 0.058164,
+            "used_entries_per_level": [
+              12,
+              15,
+              15
+            ],
+            "most_used_share_per_level": [
+              0.258824,
+              0.247059,
+              0.211765
+            ],
+            "unused_entries": [
+              4,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "level3_improvement_over_random": 0.75482
+    },
+    "conformal_calibration": {
+      "trained": {
+        "samples": 57,
+        "dimension": 30,
+        "total_sum_squares": 1795.268719,
+        "levels": [
+          {
+            "level": 1,
+            "mse_mean": 13.213354,
+            "mse_median": 6.99511,
+            "mse_p95": 50.129369,
+            "mse_max": 111.837606,
+            "rmse_per_component": 0.66366,
+            "variance_explained": 0.580474,
+            "used_entries_per_level": [
+              14
+            ],
+            "most_used_share_per_level": [
+              0.192982
+            ],
+            "unused_entries": [
+              2
+            ]
+          },
+          {
+            "level": 2,
+            "mse_mean": 10.044682,
+            "mse_median": 4.926397,
+            "mse_p95": 34.834466,
+            "mse_max": 102.8955,
+            "rmse_per_component": 0.578639,
+            "variance_explained": 0.68108,
+            "used_entries_per_level": [
+              14,
+              12
+            ],
+            "most_used_share_per_level": [
+              0.192982,
+              0.175439
+            ],
+            "unused_entries": [
+              2,
+              4
+            ]
+          },
+          {
+            "level": 3,
+            "mse_mean": 7.646477,
+            "mse_median": 3.664922,
+            "mse_p95": 27.193079,
+            "mse_max": 87.823841,
+            "rmse_per_component": 0.504859,
+            "variance_explained": 0.757223,
+            "used_entries_per_level": [
+              14,
+              12,
+              15
+            ],
+            "most_used_share_per_level": [
+              0.192982,
+              0.175439,
+              0.140351
+            ],
+            "unused_entries": [
+              2,
+              4,
+              1
+            ]
+          }
+        ]
+      },
+      "random_control": {
+        "samples": 57,
+        "dimension": 30,
+        "total_sum_squares": 1795.268719,
+        "levels": [
+          {
+            "level": 1,
+            "mse_mean": 31.200581,
+            "mse_median": 20.327776,
+            "mse_p95": 95.640989,
+            "mse_max": 221.029792,
+            "rmse_per_component": 1.019813,
+            "variance_explained": 0.009378,
+            "used_entries_per_level": [
+              10
+            ],
+            "most_used_share_per_level": [
+              0.210526
+            ],
+            "unused_entries": [
+              6
+            ]
+          },
+          {
+            "level": 2,
+            "mse_mean": 30.017273,
+            "mse_median": 19.923558,
+            "mse_p95": 82.345327,
+            "mse_max": 192.39464,
+            "rmse_per_component": 1.000288,
+            "variance_explained": 0.046948,
+            "used_entries_per_level": [
+              10,
+              13
+            ],
+            "most_used_share_per_level": [
+              0.210526,
+              0.315789
+            ],
+            "unused_entries": [
+              6,
+              3
+            ]
+          },
+          {
+            "level": 3,
+            "mse_mean": 29.155138,
+            "mse_median": 20.827626,
+            "mse_p95": 82.913479,
+            "mse_max": 185.014566,
+            "rmse_per_component": 0.985818,
+            "variance_explained": 0.074321,
+            "used_entries_per_level": [
+              10,
+              13,
+              14
+            ],
+            "most_used_share_per_level": [
+              0.210526,
+              0.315789,
+              0.210526
+            ],
+            "unused_entries": [
+              6,
+              3,
+              2
+            ]
+          }
+        ]
+      },
+      "level3_improvement_over_random": 0.737731
+    },
+    "test": {
+      "trained": {
+        "samples": 57,
+        "dimension": 30,
+        "total_sum_squares": 1502.723611,
+        "levels": [
+          {
+            "level": 1,
+            "mse_mean": 11.750679,
+            "mse_median": 7.507601,
+            "mse_p95": 42.060829,
+            "mse_max": 70.019443,
+            "rmse_per_component": 0.625851,
+            "variance_explained": 0.554283,
+            "used_entries_per_level": [
+              15
+            ],
+            "most_used_share_per_level": [
+              0.140351
+            ],
+            "unused_entries": [
+              1
+            ]
+          },
+          {
+            "level": 2,
+            "mse_mean": 7.949375,
+            "mse_median": 5.155451,
+            "mse_p95": 32.072791,
+            "mse_max": 36.718019,
+            "rmse_per_component": 0.514761,
+            "variance_explained": 0.698471,
+            "used_entries_per_level": [
+              15,
+              15
+            ],
+            "most_used_share_per_level": [
+              0.140351,
+              0.140351
+            ],
+            "unused_entries": [
+              1,
+              1
+            ]
+          },
+          {
+            "level": 3,
+            "mse_mean": 5.857849,
+            "mse_median": 3.290571,
+            "mse_p95": 24.535925,
+            "mse_max": 27.748169,
+            "rmse_per_component": 0.441884,
+            "variance_explained": 0.777805,
+            "used_entries_per_level": [
+              15,
+              15,
+              13
+            ],
+            "most_used_share_per_level": [
+              0.140351,
+              0.140351,
+              0.122807
+            ],
+            "unused_entries": [
+              1,
+              1,
+              3
+            ]
+          }
+        ]
+      },
+      "random_control": {
+        "samples": 57,
+        "dimension": 30,
+        "total_sum_squares": 1502.723611,
+        "levels": [
+          {
+            "level": 1,
+            "mse_mean": 26.522356,
+            "mse_median": 18.748652,
+            "mse_p95": 73.046623,
+            "mse_max": 110.554249,
+            "rmse_per_component": 0.940254,
+            "variance_explained": -0.006023,
+            "used_entries_per_level": [
+              10
+            ],
+            "most_used_share_per_level": [
+              0.245614
+            ],
+            "unused_entries": [
+              6
+            ]
+          },
+          {
+            "level": 2,
+            "mse_mean": 26.100425,
+            "mse_median": 18.909707,
+            "mse_p95": 68.551849,
+            "mse_max": 103.871195,
+            "rmse_per_component": 0.932745,
+            "variance_explained": 0.009981,
+            "used_entries_per_level": [
+              10,
+              13
+            ],
+            "most_used_share_per_level": [
+              0.245614,
+              0.22807
+            ],
+            "unused_entries": [
+              6,
+              3
+            ]
+          },
+          {
+            "level": 3,
+            "mse_mean": 25.68634,
+            "mse_median": 19.127899,
+            "mse_p95": 64.278223,
+            "mse_max": 93.346324,
+            "rmse_per_component": 0.925317,
+            "variance_explained": 0.025688,
+            "used_entries_per_level": [
+              10,
+              13,
+              15
+            ],
+            "most_used_share_per_level": [
+              0.245614,
+              0.22807,
+              0.192982
+            ],
+            "unused_entries": [
+              6,
+              3,
+              1
+            ]
+          }
+        ]
+      },
+      "level3_improvement_over_random": 0.771947
+    }
+  },
+  "limits": [
+    "One dataset: WDBC (UCI 17), 569 rows; test split is 57 rows.",
+    "Codebooks are trained on the train split only; held-out splits are never used for fitting.",
+    "The random control is a shape-matched codebook drawn from SplitMix64, not a tuned VQ baseline.",
+    "Reconstruction error says nothing about class separability; it is a tokenizer property, not a model metric."
+  ]
+}

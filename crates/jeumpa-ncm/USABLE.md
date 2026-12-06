@@ -50,10 +50,13 @@ akan muncul sebagai keluaran yang berbeda dan menggagalkan tes.
 
 ## Belum bisa
 
-- **Kualitas codebook hasil latihan pada data nyata.** `train_codebooks`
-  ada dan dipakai tahap B (k-means residual deterministik pada train
-  split), tetapi angka di `runs/008-ncm-tokenizer/` memakai codebook acak
-  ber-seed tetap. Tidak ada klaim bahwa codebook itu bagus.
+- **Kualitas codebook hasil latihan pada data nyata — sudah diukur, bukan
+  lagi celah.** `runs/012-codebook-reconstruction/` melatih codebook yang
+  sama lewat `train/codebook.py` (bit-identik dengan `train_codebooks`,
+  dicek `codebook_parity`) dan mengukur rekonstruksi pada final test WDBC:
+  MSE 6,21 ± 1,15 (R² 0,777) versus 27,31 untuk codebook acak, 77,4 % lebih
+  rendah. Angka itu properti tokenizer, bukan model: belum ada bukti bahwa
+  rekonstruksi ini cukup untuk klasifikasi, dan hasil tahap B tetap negatif.
 - **Mengalahkan baseline Gate 1.** Sudah diukur dan **tidak**: NCM 10 seed
   memberi NLL 0,7507 (sintetis) dan 0,2277 (WDBC) versus 0,6709/0,1189
   untuk logistic pada split yang sama, dan Brier juga lebih buruk di luar

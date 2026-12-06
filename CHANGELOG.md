@@ -6,6 +6,15 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `train/codebook.py`, `scripts/codebook.sh`, dan
+  `runs/012-codebook-reconstruction/`: pipeline residual k-means tahap B di
+  `train/` yang menulis artetak `codebook.json` (dataset + hash, split,
+  z-score train, konfigurasi, codebook, digest) dan mengukur kualitas
+  rekonstruksinya pada final test WDBC. Hasil 10 seed: MSE 6,21 ± 1,15
+  (R² 0,777) versus 27,31 untuk codebook acak, dengan jarak overfit
+  train 3,66. `crates/jeumpa-ncm/examples/codebook_parity.rs` membuktikan
+  codebook Python bit-identik dengan `jeumpa_ncm::train_codebooks`
+  (`parity.json`, `"identical": true`). Status Gate 4 tidak berubah.
 - `jeumpa-ncm::predictor`: NCM-2 tahap B ADR-0006 — `train_codebooks`
   (k-means residual deterministik pada train split), `LinearHead`,
   `MlpHead` (16 unit `tanh`), dan `NcmPredictor` dengan aturan early exit

@@ -179,8 +179,16 @@ poin 5 tidak terpenuhi (latensi fine path hanya 1–4,5 µs/baris sehingga
 penghematan early exit tidak dibarengi metrik setara). **Keputusan:
 berhenti**; tidak ada lanjutan model yang lebih besar dari data ini.
 
-Batas tafsir yang dicatat: codebook dilatih hanya pada train split, tetapi
-kualitasnya tidak dipisahkan dari kegagalan arsitektur. Uji ini mengukur
+Batas tafsir yang dicatat: codebook dilatih hanya pada train split, dan
+kualitasnya dipisahkan pada run terpisah. `train/codebook.py` melatih
+codebook yang sama di luar Rust (terbukti bit-identik dengan
+`train_codebooks` lewat `crates/jeumpa-ncm/examples/codebook_parity.rs`) dan
+mengukur rekonstruksinya pada data nyata: final test WDBC MSE 6,21 ± 1,15
+(R² 0,777) versus 27,31 untuk kontrol acak, 77,4 % lebih rendah, dengan
+jarak overfit yang terlihat (train 3,66). Jadi kegagalan tahap B bukan
+kegagalan codebook merekonstruksi fitur; kegagalan itu ada di langkah
+berikutnya, memakai token untuk memisahkan kelas. Rincian:
+`runs/012-codebook-reconstruction/REPORT.md`. Uji ini tetap mengukur
 implementasi ini pada dua tugas ini, bukan "NCM secara umum".
 
 ## 9. Risiko yang sudah diketahui

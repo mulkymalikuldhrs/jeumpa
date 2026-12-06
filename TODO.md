@@ -158,6 +158,14 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   batas), ECE dan coverage di dalam toleransi, tetapi tidak ada manfaat
   pada poin 5 rancangan. Gate 4 tetap `[ ]`; tidak ada lanjutan model yang
   lebih besar dari data ini. Rincian: `runs/004-ncm-baseline/REPORT.md`.
+- [x] Pipeline codebook di luar predictor: `train/codebook.py` melatih
+  residual k-means pada train split, menulis artefak `codebook.json`, dan
+  mengukur rekonstruksi pada split held-out. 10 seed WDBC: final test MSE
+  6,21 ± 1,15 (R² 0,777) versus 27,31 untuk codebook acak; train 3,66
+  menunjukkan jarak overfit. Codebook Python bit-identik dengan
+  `train_codebooks` Rust (`parity.json`). Bukti:
+  `runs/012-codebook-reconstruction/`. Ini menutup celah "kualitas codebook
+  belum diukur", bukan celah "NCM bermanfaat".
 - [ ] Kembali ke predictor hanya jika ada rancangan baru: codebook yang
   lebih baik, tugas yang lebih besar, atau justifikasi biaya yang berbeda.
   Percobaan ulang dengan ambang yang dilonggarkan tidak sah.

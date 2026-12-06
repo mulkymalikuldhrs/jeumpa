@@ -22,6 +22,14 @@
 //! membuat semua perbandingan jarak bernilai false dan diam-diam memilih
 //! kode nol.
 //!
+//! # Menyimpan tokenizer
+//!
+//! `ResidualVq::to_text` dan `ResidualVq::from_text` (modul [`codec`])
+//! menyimpan codebook sebagai bit `f32` heksadesimal, bukan angka desimal,
+//! sehingga tokenizer yang dimuat di mesin lain menghasilkan kode yang sama
+//! persis. Berkas yang berubah satu bit ditolak lewat checksum, bukan dibaca
+//! sebagai codebook lain.
+//!
 //! # Contoh
 //!
 //! ```
@@ -43,8 +51,10 @@
 
 use std::fmt;
 
+pub mod codec;
 pub mod predictor;
 
+pub use codec::CodecError;
 pub use predictor::{train_codebooks, LinearHead, MlpHead, NcmConfig, NcmError, NcmPredictor};
 
 /// Kesalahan kontrak tokenizer. Semua varian menyebut nilai yang salah,

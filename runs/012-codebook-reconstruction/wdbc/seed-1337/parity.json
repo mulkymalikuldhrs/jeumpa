@@ -7,5 +7,16 @@
   "entries": 16,
   "iterations": 25,
   "identical": true,
+  "serialization": {
+    "format": "jeumpa-residual-codebook 1",
+    "file_sha256": "05fb6b04cc03385c3d512e883ac0b53483a912b15d28bbf9bc1c3cb52b88ec77",
+    "reloaded_codebook_sha256": "05fb6b04cc03385c3d512e883ac0b53483a912b15d28bbf9bc1c3cb52b88ec77",
+    "reloaded_codes_sha256": "706496a67e85035cc9c4b689d544ae469cf5a285c97346da4f430667864ba31f",
+    "checksum_fnv1a64": "b93dd04ad93b1ed8",
+    "text_identical": true,
+    "codes_identical": true,
+    "identical": true,
+    "note": "The Rust example loads codebook.vq with ResidualVq::from_text, writes it back with to_text, and re-encodes train_features.txt. Both hashes here are Rust's output; this block checks them against the files the Python pipeline wrote."
+  },
   "note": "Both digests are SHA-256 over the concatenated little-endian f32 bytes of the codebook, level by level, entry by entry. The Rust side trains jeumpa_ncm::train_codebooks on train_features.txt, the rows the Python pipeline used."
 }

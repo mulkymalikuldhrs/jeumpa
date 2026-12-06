@@ -19,6 +19,16 @@
     "entries": 16,
     "iterations": 25
   },
+  "serialization": {
+    "format": "jeumpa-residual-codebook 1",
+    "files_per_seed": [
+      "codebook.vq",
+      "train_codes.txt",
+      "serialization.json",
+      "parity.json"
+    ],
+    "checksum": "FNV-1a 64 over the same little-endian f32 payload as codebook_sha256; values are stored as f32 bits so loading is exact"
+  },
   "split_counts": {
     "train": 285,
     "validation": 85,

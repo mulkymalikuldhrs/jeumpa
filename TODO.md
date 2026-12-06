@@ -166,6 +166,13 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   `train_codebooks` Rust (`parity.json`). Bukti:
   `runs/012-codebook-reconstruction/`. Ini menutup celah "kualitas codebook
   belum diukur", bukan celah "NCM bermanfaat".
+- [x] Format simpan codebook yang stabil dan bisa dibaca ulang: `codebook.vq`
+  format `jeumpa-residual-codebook` v1 (bit `f32` heksadesimal + checksum
+  FNV-1a 64) ditulis `train/codebook.py`, dimuat
+  `ResidualVq::from_text`, dan diverifikasi ulang oleh
+  `examples/codebook_reload.rs`. Di 10 seed, teks yang ditulis ulang
+  byte-identik dan kode train yang dipulihkan sama
+  (`serialization.json`). Spesifikasi: `docs/codebook-format.md`.
 - [ ] Kembali ke predictor hanya jika ada rancangan baru: codebook yang
   lebih baik, tugas yang lebih besar, atau justifikasi biaya yang berbeda.
   Percobaan ulang dengan ambang yang dilonggarkan tidak sah.

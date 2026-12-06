@@ -6,6 +6,16 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `jeumpa-ncm::codec`: format kanonik `jeumpa-residual-codebook` v1 untuk
+  menyimpan codebook tokenizer tanpa dependensi baru — `ResidualVq::to_text`
+  dan `from_text`. Nilai disimpan sebagai bit `f32` heksadesimal sehingga
+  muat ulang tidak membulatkan ulang, dan checksum FNV-1a 64 menolak berkas
+  yang berubah, terpotong, atau beda versi. `train/codebook.py` menulis
+  `codebook.vq` + `train_codes.txt`, `examples/codebook_reload.rs` memuatnya
+  kembali dan mem-encode ulang baris train. Di 10 seed teks yang ditulis
+  ulang byte-identik dan semua kode train sama (`serialization.json`,
+  `parity.json`). Spesifikasi: `docs/codebook-format.md`; bukti:
+  `runs/012-codebook-reconstruction/`.
 - `train/codebook.py`, `scripts/codebook.sh`, dan
   `runs/012-codebook-reconstruction/`: pipeline residual k-means tahap B di
   `train/` yang menulis artetak `codebook.json` (dataset + hash, split,

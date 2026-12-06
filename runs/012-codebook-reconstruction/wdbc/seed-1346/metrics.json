@@ -6,7 +6,10 @@
   "seed": 1346,
   "dataset_csv_sha256": "d2b217a64772ce7bedbcc2cc39bbbc5d3ffe728e637cb25971cd945f208f3d1c",
   "codebook_sha256": "fc0ee022946060b0034642d25d1e3ed0abd82b71fd6ead34c04820425ef13684",
-  "codebook_file_sha256": "96c982092e55c14dce7e633583f0c4571a379265786d659cdca363e7c74fdb28",
+  "codebook_file_sha256": "9ab458080437e4be2e9742340faa67cdefd06c049a68a8326aaa75095f8608dd",
+  "canonical_file_sha256": "247c8b245100507fd147f3e29cacbdb465c01345e856fec2278ab2f7c475a138",
+  "canonical_checksum_fnv1a64": "1f03c98b85edb13e",
+  "train_codes_sha256": "d80b741d7a119d6808ce2601d80db4051e38385bd77715fbe286638b4e019dff",
   "parameters": 1440,
   "config": {
     "levels": 3,

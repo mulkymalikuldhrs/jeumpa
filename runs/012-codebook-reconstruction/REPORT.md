@@ -4,9 +4,11 @@
 - Tahap: ADR-0006 tahap B, komponen tokenizer (codebook)
 - Perintah: `./scripts/codebook.sh`
 - Bukti: `runs/012-codebook-reconstruction/summary.json`, 10 ×
-  `runs/012-codebook-reconstruction/wdbc/seed-<n>/{codebook.json,metrics.json,train_features.txt,parity.json}`
+  `runs/012-codebook-reconstruction/wdbc/seed-<n>/{codebook.json,codebook.vq,metrics.json,train_features.txt,train_codes.txt,serialization.json,parity.json}`
 - Kode: `train/codebook.py`, `scripts/codebook.sh`,
-  `crates/jeumpa-ncm/examples/codebook_parity.rs`
+  `crates/jeumpa-ncm/examples/codebook_parity.rs`,
+  `crates/jeumpa-ncm/examples/codebook_reload.rs`,
+  `crates/jeumpa-ncm/src/codec.rs`
 
 ## Mengapa run ini ada
 
@@ -36,7 +38,10 @@ Tidak ada klaim tentang akurasi model, dan status Gate 4 tidak berubah.
    Inisialisasi deterministik (pusat `i` = baris train ke-`i·n/16`), tanpa
    RNG; cluster kosong mempertahankan pusatnya. Aritmetika f32 dengan urutan
    operasi yang sama seperti `jeumpa_ncm::train_codebooks`.
-5. Tulis `codebook.json` (artefak) dan ukur rekonstruksi pada kelima split.
+5. Tulis `codebook.json` (artefak), `codebook.vq` (format kanonik
+   `jeumpa-residual-codebook` v1, lihat `docs/codebook-format.md`), dan
+   `train_codes.txt` berisi kode tiap baris train. Lalu ukur rekonstruksi
+   pada kelima split.
 
 Artefak `codebook.json` memuat format `jeumpa-residual-codebook` versi 1,
 dataset + hash CSV, split + indeks train, statistik z-score, konfigurasi,
@@ -57,6 +62,41 @@ Hasil seed 1337: kedua sisi menghasilkan
 `parity.json` mencatat `"identical": true`. Sepuluh seed memakai algoritma
 yang sama; yang diperiksa satu seed karena parity bersifat algoritmik, bukan
 per-seed.
+
+## Bukti simpan dan muat ulang codebook
+
+Codebook yang disimpan harus menghasilkan kode yang sama saat dimuat di
+mesin lain, jadi artefaknya bukan JSON berisi angka desimal: `codebook.vq`
+menyimpan **bit `f32`** sebagai 8 digit heksadesimal per nilai, ditutup
+checksum FNV-1a 64 atas payload bit yang sama dengan `codebook_sha256`.
+Spesifikasinya di `docs/codebook-format.md`.
+
+`codebook_reload` memuat `codebook.vq` dengan
+`jeumpa_ncm::ResidualVq::from_text`, menulisnya kembali dengan `to_text`,
+mem-encode ulang `train_features.txt`, dan membandingkan hasilnya dengan
+`train_codes.txt` yang ditulis Python. `train/codebook.py --parity`
+memeriksa hash kedua keluaran Rust terhadap hash berkas Python dan mencatat
+hasilnya di `parity.json`.
+
+Hasil untuk 10 seed (285 baris train × 3 level per seed):
+
+- `text_identical` dan `codes_identical` `true` di semua seed;
+- `serialization.json` setiap seed mencatat `file_sha256`,
+  `reloaded_codebook_sha256` (sama nilainya), dan `reloaded_codes_sha256`;
+- seed 1337: `file_sha256`
+  `05fb6b04cc03385c3d512e883ac0b53483a912b15d28bbf9bc1c3cb52b88ec77`,
+  checksum `b93dd04ad93b1ed8`, dan `parity.json` berisi blok
+  `serialization` dengan `"identical": true`.
+
+Checksum tiap seed berbeda karena isinya berbeda: `b93dd04a…` (1337),
+`82c5e13d…` (1338), `79225c05…` (1339), `0339ac01…` (1340),
+`2c5458f8…` (1341), `1eb771c3…` (1342), `7b1a16aa…` (1343),
+`91b242cc…` (1344), `6850f56f…` (1345), `1f03c98b…` (1346).
+
+Yang dibuktikan: berkas kanonik yang ditulis pipeline bisa dimuat tokenizer
+Rust, ditulis ulang byte-identik, dan memulihkan semua kode train tanpa
+perubahan. Yang tidak dibuktikan: codec lain, kompresi, atau kompatibilitas
+format versi selain ini.
 
 ## Metrik
 
@@ -111,7 +151,8 @@ jauh dari pusat mana pun.
   deterministik, bit-identik dengan `train_codebooks` Rust, dan bahwa
   codebook itu merekonstruksi data nyata yang tidak dipakai melatihnya jauh
   lebih baik daripada codebook acak. Artefaknya memuat semua yang dibutuhkan
-  `ResidualVq::new`.
+  `ResidualVq::new`, dan bentuk kanoniknya bisa disimpan lalu dimuat ulang
+  dengan kode yang sama (dibuktikan pada 10 seed).
 - **Belum bisa:** menyimpulkan bahwa tokenizer ini cukup untuk klasifikasi.
   Rekonstruksi yang baik tidak berarti kelas terpisah; tahap B tetap negatif
   karena alasan arsitektur dan metrik, bukan hanya tokenisasi. Pertanyaan itu

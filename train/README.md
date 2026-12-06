@@ -16,9 +16,12 @@ ke ONNX, lalu jalankan di Rust.
 - `codebook.py` — pipeline codebook residual k-means tahap B: latih pada
   train split WDBC (3 level × 16 entri, inisialisasi deterministik,
   aritmetika `f32` yang sama dengan `jeumpa_ncm::train_codebooks`), tulis
-  artefak `codebook.json`, lalu ukur MSE dan variance explained pada tiap
-  split termasuk final test dan terhadap kontrol codebook acak. Hanya
-  stdlib. Dijalankan lewat `./scripts/codebook.sh`; hasilnya di
+  artefak `codebook.json`, `codebook.vq` (format kanonik
+  `jeumpa-residual-codebook` v1, bit `f32` + checksum FNV-1a 64; lihat
+  `docs/codebook-format.md`), dan `train_codes.txt`, lalu ukur MSE dan
+  variance explained pada tiap split termasuk final test dan terhadap
+  kontrol codebook acak. Hanya stdlib. Dijalankan lewat
+  `./scripts/codebook.sh`; hasilnya di
   `runs/012-codebook-reconstruction/`.
 - `requirements.txt` — versi `numpy`, `onnx`, dan `onnxruntime` yang
   dipakai saat bukti parity dibuat.
@@ -41,6 +44,9 @@ bandingkan keluaran Python dan Rust. Hasilnya di
 ```
 
 Skrip itu juga menjalankan `crates/jeumpa-ncm/examples/codebook_parity.rs`
-untuk membuktikan codebook hasil Python bit-identik dengan trainer Rust.
+untuk membuktikan codebook hasil Python bit-identik dengan trainer Rust, dan
+`crates/jeumpa-ncm/examples/codebook_reload.rs` untuk membuktikan
+`codebook.vq` dimuat kembali menjadi tokenizer yang menulis berkas dan kode
+train yang sama (`serialization.json`, diperiksa `--parity`).
 
 Python tidak boleh dipakai untuk logika produk di luar `train/`.

@@ -19,6 +19,12 @@ Selain codebook hasil latihan, skrip yang sama mengukur kontrol berupa
 codebook acak ber-seed tetap dengan bentuk yang sama, supaya angka
 rekonstruksi punya pembanding dan bukan klaim kosong.
 
+Codebook juga ditulis sebagai `codebook.vq` dalam format kanonik
+`jeumpa-residual-codebook` v1 (bit `f32`, bukan angka desimal, plus
+checksum FNV-1a 64) dan `train_codes.txt` berisi kode tiap baris train.
+Keduanya bisa dimuat `jeumpa_ncm::ResidualVq::from_text`; spesifikasi dan
+syarat stabilitasnya ada di `docs/codebook-format.md`.
+
 Hanya stdlib. Jalankan lewat `./scripts/codebook.sh`, atau:
 
     python3 train/codebook.py --out runs/012-codebook-reconstruction
@@ -52,6 +58,14 @@ WDBC_PATH = Path("data/wdbc/wdbc.csv")
 WDBC_SHA256 = "d2b217a64772ce7bedbcc2cc39bbbc5d3ffe728e637cb25971cd945f208f3d1c"
 WDBC_FEATURES = 30
 CONTROL_SEED = 0x5EED_0A51_0000_0003
+
+# Format kanonik codebook (docs/codebook-format.md). Ditulis juga oleh
+# `ResidualVq::to_text` di crates/jeumpa-ncm/src/codec.rs; dua sisi harus
+# menghasilkan byte yang sama.
+CANONICAL_MAGIC = "jeumpa-residual-codebook"
+CANONICAL_VERSION = 1
+FNV_OFFSET_BASIS = 0xCBF29CE484222325
+FNV_PRIME = 0x100000001B3
 
 
 def f32(value: float) -> float:
@@ -356,14 +370,55 @@ def suite(rows: list[list[float]], codebooks: list[list[list[float]]], control: 
     }
 
 
-def codebook_digest(codebooks: list[list[list[float]]]) -> str:
-    payload = b"".join(
+def codebook_payload(codebooks: list[list[list[float]]]) -> bytes:
+    """Bit `f32` little-endian, level → entri → dimensi."""
+    return b"".join(
         struct.pack("<f", value)
         for level in codebooks
         for entry in level
         for value in entry
     )
-    return hashlib.sha256(payload).hexdigest()
+
+
+def codebook_digest(codebooks: list[list[list[float]]]) -> str:
+    return hashlib.sha256(codebook_payload(codebooks)).hexdigest()
+
+
+def fnv1a64(payload: bytes) -> int:
+    """FNV-1a 64, checksum yang tertulis di akhir berkas kanonik."""
+    digest = FNV_OFFSET_BASIS
+    for byte in payload:
+        digest ^= byte
+        digest = (digest * FNV_PRIME) & 0xFFFFFFFFFFFFFFFF
+    return digest
+
+
+def canonical_text(codebooks: list[list[list[float]]]) -> str:
+    """Teks kanonik format v1; bit `f32`, bukan angka desimal."""
+    dim = len(codebooks[0][0])
+    lines = [
+        f"{CANONICAL_MAGIC} {CANONICAL_VERSION}",
+        f"dim {dim}",
+        f"levels {len(codebooks)}",
+    ]
+    for index, level in enumerate(codebooks):
+        lines.append(f"level {index} entries {len(level)}")
+        for entry in level:
+            lines.append(
+                " ".join(
+                    f"{struct.unpack('<I', struct.pack('<f', value))[0]:08x}"
+                    for value in entry
+                )
+            )
+    lines.append(f"checksum {fnv1a64(codebook_payload(codebooks)):016x}")
+    return "\n".join(lines) + "\n"
+
+
+def codes_text(rows: list[list[float]], codebooks: list[list[list[float]]]) -> str:
+    """Satu baris kode per baris fitur, urutan yang sama dengan masukan."""
+    return "".join(
+        " ".join(str(code) for code in encode(row, codebooks)[0]) + "\n" for row in rows
+    )
 
 
 def file_digest(path: Path) -> str:
@@ -395,6 +450,11 @@ def train_seed(seed: int, out_root: Path) -> dict:
         "".join(" ".join(repr(value) for value in row) + "\n" for row in train_rows),
         encoding="utf-8",
     )
+
+    canonical_path = seed_dir / "codebook.vq"
+    canonical_path.write_bytes(canonical_text(codebooks).encode("ascii"))
+    codes_path = seed_dir / "train_codes.txt"
+    codes_path.write_bytes(codes_text(train_rows, codebooks).encode("ascii"))
 
     artifact_path = seed_dir / "codebook.json"
     artifact = {
@@ -436,6 +496,16 @@ def train_seed(seed: int, out_root: Path) -> dict:
         },
         "codebook_sha256": digest,
         "parameters": sum(len(level) * len(level[0]) for level in codebooks),
+        "canonical": {
+            "format": CANONICAL_MAGIC,
+            "format_version": CANONICAL_VERSION,
+            "file": canonical_path.name,
+            "file_sha256": file_digest(canonical_path),
+            "checksum_fnv1a64": f"{fnv1a64(codebook_payload(codebooks)):016x}",
+            "value_encoding": "IEEE-754 f32 bits as 8 lowercase hex digits",
+            "codes_file": codes_path.name,
+            "codes_sha256": file_digest(codes_path),
+        },
         "codebooks": codebooks,
     }
     artifact_path.write_text(json.dumps(artifact, indent=2) + "\n", encoding="utf-8")
@@ -458,6 +528,9 @@ def train_seed(seed: int, out_root: Path) -> dict:
         "dataset_csv_sha256": csv_digest,
         "codebook_sha256": digest,
         "codebook_file_sha256": file_digest(artifact_path),
+        "canonical_file_sha256": artifact["canonical"]["file_sha256"],
+        "canonical_checksum_fnv1a64": artifact["canonical"]["checksum_fnv1a64"],
+        "train_codes_sha256": artifact["canonical"]["codes_sha256"],
         "parameters": artifact["parameters"],
         "config": artifact["config"],
         "split_counts": artifact["split"]["counts"],
@@ -479,6 +552,9 @@ def train_seed(seed: int, out_root: Path) -> dict:
         "seed": seed,
         "codebook_sha256": digest,
         "codebook_file_sha256": metrics["codebook_file_sha256"],
+        "canonical_file_sha256": metrics["canonical_file_sha256"],
+        "canonical_checksum_fnv1a64": metrics["canonical_checksum_fnv1a64"],
+        "train_codes_sha256": metrics["train_codes_sha256"],
         "split_counts": metrics["split_counts"],
         "splits": splits,
     }
@@ -525,6 +601,19 @@ def summarise(runs: list[dict], out_root: Path) -> dict:
         "date": "2026-12-06",
         "seeds": [run["seed"] for run in runs],
         "config": {"levels": LEVELS, "entries": ENTRIES, "iterations": ITERATIONS},
+        "serialization": {
+            "format": f"{CANONICAL_MAGIC} {CANONICAL_VERSION}",
+            "files_per_seed": [
+                "codebook.vq",
+                "train_codes.txt",
+                "serialization.json",
+                "parity.json",
+            ],
+            "checksum": (
+                "FNV-1a 64 over the same little-endian f32 payload as codebook_sha256; "
+                "values are stored as f32 bits so loading is exact"
+            ),
+        },
         "split_counts": runs[0]["split_counts"],
         "levels": levels,
         "level3": {
@@ -555,16 +644,33 @@ def summarise(runs: list[dict], out_root: Path) -> dict:
 def write_parity(seed_dir: Path) -> int:
     artifact = json.loads((seed_dir / "codebook.json").read_text(encoding="utf-8"))
     rust_path = seed_dir / "rust_codebook.json"
-    if not rust_path.exists():
-        print(f"parity: {rust_path} is missing; run scripts/codebook.sh first", file=sys.stderr)
-        return 2
+    serialization_path = seed_dir / "serialization.json"
+    for missing in (rust_path, serialization_path):
+        if not missing.exists():
+            print(f"parity: {missing} is missing; run scripts/codebook.sh first", file=sys.stderr)
+            return 2
     rust = json.loads(rust_path.read_text(encoding="utf-8"))
+    serialization = json.loads(serialization_path.read_text(encoding="utf-8"))
+    canonical = artifact["canonical"]
+
     matched = (
         rust["codebook_sha256"] == artifact["codebook_sha256"]
         and rust["levels"] == artifact["config"]["levels"]
         and rust["entries"] == artifact["config"]["entries"]
         and rust["iterations"] == artifact["config"]["iterations"]
         and rust["dim"] == len(artifact["codebooks"][0][0])
+    )
+    reload_matched = (
+        serialization["text_identical"]
+        and serialization["codes_identical"]
+        and serialization["file_sha256"] == canonical["file_sha256"]
+        and serialization["reloaded_codebook_sha256"] == canonical["file_sha256"]
+        and serialization["reloaded_codes_sha256"] == canonical["codes_sha256"]
+        and serialization["checksum_fnv1a64"] == canonical["checksum_fnv1a64"]
+        and serialization["rows"] == len(artifact["split"]["train_indices"])
+        and serialization["dim"] == len(artifact["codebooks"][0][0])
+        and serialization["levels"] == artifact["config"]["levels"]
+        and serialization["entries"] == artifact["config"]["entries"]
     )
     payload = {
         "python_codebook_sha256": artifact["codebook_sha256"],
@@ -575,6 +681,21 @@ def write_parity(seed_dir: Path) -> int:
         "entries": rust["entries"],
         "iterations": rust["iterations"],
         "identical": matched,
+        "serialization": {
+            "format": f"{CANONICAL_MAGIC} {CANONICAL_VERSION}",
+            "file_sha256": serialization["file_sha256"],
+            "reloaded_codebook_sha256": serialization["reloaded_codebook_sha256"],
+            "reloaded_codes_sha256": serialization["reloaded_codes_sha256"],
+            "checksum_fnv1a64": serialization["checksum_fnv1a64"],
+            "text_identical": serialization["text_identical"],
+            "codes_identical": serialization["codes_identical"],
+            "identical": reload_matched,
+            "note": (
+                "The Rust example loads codebook.vq with ResidualVq::from_text, writes it back "
+                "with to_text, and re-encodes train_features.txt. Both hashes here are Rust's "
+                "output; this block checks them against the files the Python pipeline wrote."
+            ),
+        },
         "note": (
             "Both digests are SHA-256 over the concatenated little-endian f32 bytes of the "
             "codebook, level by level, entry by entry. The Rust side trains "
@@ -585,7 +706,14 @@ def write_parity(seed_dir: Path) -> int:
     if not matched:
         print("parity: Python and Rust codebooks differ", file=sys.stderr)
         return 1
+    if not reload_matched:
+        print("parity: reloaded codebook or codes differ", file=sys.stderr)
+        return 1
     print(f"parity: identical codebook {artifact['codebook_sha256'][:16]}...")
+    print(
+        "parity: codebook.vq reload reproduces the same file and the same "
+        f"{serialization['rows']} x {serialization['levels']} codes"
+    )
     return 0
 
 

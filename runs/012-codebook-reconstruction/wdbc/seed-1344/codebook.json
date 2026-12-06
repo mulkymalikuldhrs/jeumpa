@@ -403,6 +403,16 @@
   },
   "codebook_sha256": "094b6db2de026ead0286a7e2bdc4296f46a7a1742f645308cde14b1e60fb45d9",
   "parameters": 1440,
+  "canonical": {
+    "format": "jeumpa-residual-codebook",
+    "format_version": 1,
+    "file": "codebook.vq",
+    "file_sha256": "5090ec8b740b05fe608be549eeef0f63fa5d891dbd728309a8eb200330795970",
+    "checksum_fnv1a64": "91b242ccd6bde970",
+    "value_encoding": "IEEE-754 f32 bits as 8 lowercase hex digits",
+    "codes_file": "train_codes.txt",
+    "codes_sha256": "0af2f1964c1906698956dd69c240b9491b471df45121ac8c76d0ee38be48af54"
+  },
   "codebooks": [
     [
       [

@@ -191,11 +191,21 @@ berikutnya, memakai token untuk memisahkan kelas. Rincian:
 `runs/012-codebook-reconstruction/REPORT.md`. Uji ini tetap mengukur
 implementasi ini pada dua tugas ini, bukan "NCM secara umum".
 
+Codebook yang dilatih di `train/` juga ditulis dalam bentuk yang bisa
+dimuat tokenizer Rust: `codebook.vq`, format kanonik
+`jeumpa-residual-codebook` v1 (`docs/codebook-format.md`). Nilainya bit
+`f32`, bukan angka desimal, dan berkas diakhiri checksum FNV-1a 64, sehingga
+berkas yang berubah satu bit ditolak. Pada 10 seed, `ResidualVq::from_text`
+memulihkan berkas yang ditulis ulang byte-identik dan kode train yang sama
+(`serialization.json`); ini sifat pemuatan, bukan klaim bahwa tokenizer
+cukup untuk klasifikasi.
+
 ## 9. Risiko yang sudah diketahui
 
 - **Tokenisasi membuang informasi.** Predictor hanya melihat code
   residual-VQ; bila kodebook tidak menangkap struktur yang relevan,
-  NCM kalah bukan karena arsitekturnya.
+  NCM kalah bukan karena arsitekturnya. Format simpan kanonik menjamin
+  tokenizer yang sama setelah dimuat, bukan bahwa codebook-nya memadai.
 - **Bias seleksi early exit.** Path yang keluar lebih dulu cenderung
   lebih mudah; metrik gabungan bisa tampak lebih baik tanpa model yang
   lebih baik.

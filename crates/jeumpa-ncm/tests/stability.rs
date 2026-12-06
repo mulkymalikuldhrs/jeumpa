@@ -10,11 +10,14 @@
 //!    terpisah. Bin `ncm_codes` dijalankan beberapa kali sebagai proses anak,
 //!    sehingga RNG, jam, alamat memori, atau urutan iterasi hash yang berbeda
 //!    antar-jalan akan terlihat sebagai perbedaan keluaran.
+//! 3. `data/golden-codebook.vq` — bentuk kanonik yang disimpan — dimuat ulang
+//!    menjadi tokenizer yang bit dan kodenya sama dengan fixture desimal.
 
 use jeumpa_ncm::ResidualVq;
 use std::process::Command;
 
 const GOLDEN: &str = include_str!("../data/golden-tokenizer.txt");
+const GOLDEN_VQ: &str = include_str!("../data/golden-codebook.vq");
 
 struct Golden {
     dim: usize,
@@ -103,6 +106,43 @@ fn expected_stdout(golden: &Golden) -> String {
         output.push('\n');
     }
     output
+}
+
+#[test]
+fn canonical_file_loads_into_the_golden_tokenizer() {
+    let golden = parse(GOLDEN);
+    let tokenizer = ResidualVq::from_text(GOLDEN_VQ).expect("golden-codebook.vq loads");
+
+    // Teks yang ditulis kembali harus byte-identik: tidak ada normalisasi
+    // diam-diam yang membuat format bergeser antar-versi.
+    assert_eq!(tokenizer.to_text(), GOLDEN_VQ, "canonical text changed");
+    assert_eq!(tokenizer.dim(), golden.dim);
+    assert_eq!(tokenizer.levels(), golden.codebooks.len());
+
+    // Bit hasil muat harus sama dengan angka desimal di fixture, jadi hex
+    // di berkas kanonik bukan sekadar bisa dibaca, tetapi menamai nilai
+    // yang sama persis.
+    for (level, entries) in golden.codebooks.iter().enumerate() {
+        assert_eq!(tokenizer.entries(level), Some(entries.len()));
+        for (entry, expected) in entries.iter().enumerate() {
+            let actual: Vec<u32> = tokenizer
+                .codebook_entry(level, entry)
+                .expect("fixture entry exists")
+                .iter()
+                .map(|value| value.to_bits())
+                .collect();
+            let expected: Vec<u32> = expected.iter().map(|value| value.to_bits()).collect();
+            assert_eq!(actual, expected, "level {level} entry {entry}");
+        }
+    }
+
+    for (input, expected) in &golden.cases {
+        assert_eq!(
+            &tokenizer.encode(input).expect("golden input is finite"),
+            expected,
+            "input {input:?}"
+        );
+    }
 }
 
 #[test]

@@ -1,0 +1,1499 @@
+{
+  "session": "004-ncm-baseline",
+  "stage": "ADR-0006 tahap B aggregate",
+  "ci": {
+    "level": 0.95,
+    "method": "percentile bootstrap over seeds, 10 seeds as resampling unit",
+    "resamples": 10000
+  },
+  "tasks": {
+    "synthetic": {
+      "seeds": [
+        1337,
+        1338,
+        1339,
+        1340,
+        1341,
+        1342,
+        1343,
+        1344,
+        1345,
+        1346
+      ],
+      "samples": 1200,
+      "split_counts": {
+        "train": 600,
+        "validation": 180,
+        "probability_calibration": 180,
+        "conformal_calibration": 120,
+        "test": 120
+      },
+      "parameters": {
+        "codebook": 192,
+        "coarse_head": 15,
+        "fine_head": 323,
+        "temperatures": 2,
+        "total": 530
+      },
+      "exit_rule": {
+        "tau_values": [
+          0.5,
+          0.7,
+          0.6,
+          0.6,
+          0.5,
+          0.6,
+          0.5,
+          0.5,
+          0.5,
+          0.6
+        ],
+        "margin_values": [
+          0.3,
+          0.4,
+          0.2,
+          0.4,
+          0.1,
+          0.3,
+          0.2,
+          0.1,
+          0.3,
+          0.4
+        ],
+        "baseline_validation_risk": [
+          0.233333,
+          0.261111,
+          0.322222,
+          0.272222,
+          0.3,
+          0.294444,
+          0.277778,
+          0.3,
+          0.316667,
+          0.25
+        ]
+      },
+      "metrics": {
+        "coarse.accuracy": {
+          "mean": 0.670833,
+          "min": 0.616667,
+          "max": 0.733333,
+          "sd": 0.037314,
+          "stderr": 0.0118,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.648334,
+            "upper": 0.695
+          },
+          "values": [
+            0.683333,
+            0.641667,
+            0.733333,
+            0.633333,
+            0.725,
+            0.666667,
+            0.641667,
+            0.666667,
+            0.7,
+            0.616667
+          ]
+        },
+        "coarse.brier": {
+          "mean": 0.452135,
+          "min": 0.405896,
+          "max": 0.516141,
+          "sd": 0.032418,
+          "stderr": 0.010251,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.43238,
+            "upper": 0.472524
+          },
+          "values": [
+            0.444143,
+            0.461273,
+            0.405896,
+            0.443111,
+            0.414232,
+            0.458678,
+            0.516141,
+            0.470252,
+            0.420406,
+            0.487223
+          ]
+        },
+        "coarse.nll": {
+          "mean": 0.7778,
+          "min": 0.725296,
+          "max": 0.860745,
+          "sd": 0.042155,
+          "stderr": 0.013331,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.752109,
+            "upper": 0.804682
+          },
+          "values": [
+            0.769434,
+            0.78277,
+            0.727222,
+            0.759393,
+            0.729141,
+            0.805615,
+            0.860745,
+            0.813038,
+            0.725296,
+            0.80535
+          ]
+        },
+        "coarse.ece": {
+          "mean": 0.086881,
+          "min": 0.065154,
+          "max": 0.101868,
+          "sd": 0.01246,
+          "stderr": 0.00394,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.078975,
+            "upper": 0.09424
+          },
+          "values": [
+            0.075755,
+            0.065154,
+            0.087251,
+            0.101868,
+            0.096255,
+            0.068663,
+            0.101312,
+            0.09329,
+            0.09452,
+            0.084739
+          ]
+        },
+        "coarse.coverage": {
+          "mean": 0.921667,
+          "min": 0.858333,
+          "max": 0.975,
+          "sd": 0.032532,
+          "stderr": 0.010288,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.901666,
+            "upper": 0.940833
+          },
+          "values": [
+            0.916667,
+            0.933333,
+            0.858333,
+            0.95,
+            0.933333,
+            0.875,
+            0.916667,
+            0.916667,
+            0.975,
+            0.941667
+          ]
+        },
+        "coarse.average_set_size": {
+          "mean": 1.98,
+          "min": 1.683333,
+          "max": 2.241667,
+          "sd": 0.137447,
+          "stderr": 0.043465,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 1.8925,
+            "upper": 2.064167
+          },
+          "values": [
+            1.883333,
+            1.958333,
+            1.683333,
+            2.033333,
+            2.058333,
+            1.891667,
+            2.025,
+            1.983333,
+            2.241667,
+            2.041667
+          ]
+        },
+        "coarse.abstention_rate": {
+          "mean": 0.385833,
+          "min": 0.158333,
+          "max": 0.583333,
+          "sd": 0.126987,
+          "stderr": 0.040157,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.3075,
+            "upper": 0.464166
+          },
+          "values": [
+            0.366667,
+            0.458333,
+            0.25,
+            0.583333,
+            0.283333,
+            0.158333,
+            0.5,
+            0.358333,
+            0.366667,
+            0.533333
+          ]
+        },
+        "coarse.selective_risk": {
+          "mean": 0.227707,
+          "min": 0.12,
+          "max": 0.316667,
+          "sd": 0.053373,
+          "stderr": 0.016878,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.193886,
+            "upper": 0.260435
+          },
+          "values": [
+            0.197368,
+            0.261538,
+            0.211111,
+            0.12,
+            0.186047,
+            0.277228,
+            0.316667,
+            0.25974,
+            0.197368,
+            0.25
+          ]
+        },
+        "fine.accuracy": {
+          "mean": 0.706667,
+          "min": 0.633333,
+          "max": 0.766667,
+          "sd": 0.037969,
+          "stderr": 0.012007,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.683333,
+            "upper": 0.73
+          },
+          "values": [
+            0.7,
+            0.633333,
+            0.766667,
+            0.75,
+            0.716667,
+            0.708333,
+            0.666667,
+            0.683333,
+            0.741667,
+            0.7
+          ]
+        },
+        "fine.brier": {
+          "mean": 0.410622,
+          "min": 0.346655,
+          "max": 0.464245,
+          "sd": 0.035939,
+          "stderr": 0.011365,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.387798,
+            "upper": 0.432311
+          },
+          "values": [
+            0.435281,
+            0.439009,
+            0.371436,
+            0.378103,
+            0.383117,
+            0.435049,
+            0.464245,
+            0.420573,
+            0.346655,
+            0.432748
+          ]
+        },
+        "fine.nll": {
+          "mean": 0.70055,
+          "min": 0.590941,
+          "max": 0.772525,
+          "sd": 0.05616,
+          "stderr": 0.017759,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.664192,
+            "upper": 0.73378
+          },
+          "values": [
+            0.729389,
+            0.754033,
+            0.653467,
+            0.651316,
+            0.65556,
+            0.75646,
+            0.772525,
+            0.72499,
+            0.590941,
+            0.716821
+          ]
+        },
+        "fine.ece": {
+          "mean": 0.091354,
+          "min": 0.053628,
+          "max": 0.127384,
+          "sd": 0.022931,
+          "stderr": 0.007251,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.076643,
+            "upper": 0.105051
+          },
+          "values": [
+            0.081429,
+            0.127384,
+            0.08174,
+            0.113182,
+            0.053628,
+            0.087656,
+            0.086681,
+            0.110322,
+            0.059194,
+            0.112329
+          ]
+        },
+        "fine.coverage": {
+          "mean": 0.910833,
+          "min": 0.858333,
+          "max": 0.958333,
+          "sd": 0.032925,
+          "stderr": 0.010412,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.89,
+            "upper": 0.931667
+          },
+          "values": [
+            0.933333,
+            0.883333,
+            0.891667,
+            0.95,
+            0.958333,
+            0.858333,
+            0.883333,
+            0.883333,
+            0.941667,
+            0.925
+          ]
+        },
+        "fine.average_set_size": {
+          "mean": 1.7325,
+          "min": 1.533333,
+          "max": 1.908333,
+          "sd": 0.131098,
+          "stderr": 0.041457,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 1.6525,
+            "upper": 1.813333
+          },
+          "values": [
+            1.9,
+            1.616667,
+            1.533333,
+            1.791667,
+            1.908333,
+            1.55,
+            1.816667,
+            1.716667,
+            1.658333,
+            1.833333
+          ]
+        },
+        "fine.abstention_rate": {
+          "mean": 0.298333,
+          "min": 0.233333,
+          "max": 0.358333,
+          "sd": 0.038152,
+          "stderr": 0.012065,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.275,
+            "upper": 0.321667
+          },
+          "values": [
+            0.233333,
+            0.358333,
+            0.275,
+            0.325,
+            0.316667,
+            0.275,
+            0.325,
+            0.266667,
+            0.266667,
+            0.341667
+          ]
+        },
+        "fine.selective_risk": {
+          "mean": 0.226719,
+          "min": 0.172414,
+          "max": 0.283951,
+          "sd": 0.040661,
+          "stderr": 0.012858,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.201365,
+            "upper": 0.251936
+          },
+          "values": [
+            0.26087,
+            0.207792,
+            0.172414,
+            0.17284,
+            0.207317,
+            0.264368,
+            0.283951,
+            0.25,
+            0.181818,
+            0.265823
+          ]
+        },
+        "combined.accuracy": {
+          "mean": 0.7025,
+          "min": 0.633333,
+          "max": 0.75,
+          "sd": 0.039974,
+          "stderr": 0.012641,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.6775,
+            "upper": 0.725833
+          },
+          "values": [
+            0.683333,
+            0.633333,
+            0.75,
+            0.75,
+            0.733333,
+            0.708333,
+            0.633333,
+            0.708333,
+            0.725,
+            0.7
+          ]
+        },
+        "combined.brier": {
+          "mean": 0.434674,
+          "min": 0.394539,
+          "max": 0.506448,
+          "sd": 0.033272,
+          "stderr": 0.010521,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.41458,
+            "upper": 0.455871
+          },
+          "values": [
+            0.443537,
+            0.444194,
+            0.397418,
+            0.402021,
+            0.405179,
+            0.451671,
+            0.506448,
+            0.450197,
+            0.394539,
+            0.45154
+          ]
+        },
+        "combined.nll": {
+          "mean": 0.75073,
+          "min": 0.681966,
+          "max": 0.842598,
+          "sd": 0.047017,
+          "stderr": 0.014868,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.722327,
+            "upper": 0.780734
+          },
+          "values": [
+            0.762545,
+            0.760056,
+            0.706551,
+            0.705459,
+            0.711256,
+            0.796328,
+            0.842598,
+            0.782704,
+            0.681966,
+            0.757837
+          ]
+        },
+        "combined.ece": {
+          "mean": 0.095413,
+          "min": 0.055237,
+          "max": 0.144112,
+          "sd": 0.027677,
+          "stderr": 0.008752,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.07887,
+            "upper": 0.112602
+          },
+          "values": [
+            0.066338,
+            0.126955,
+            0.070355,
+            0.144112,
+            0.079191,
+            0.055237,
+            0.09073,
+            0.122927,
+            0.09088,
+            0.107407
+          ]
+        },
+        "combined.coverage": {
+          "mean": 0.911667,
+          "min": 0.866667,
+          "max": 0.958333,
+          "sd": 0.028674,
+          "stderr": 0.009068,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.894167,
+            "upper": 0.929167
+          },
+          "values": [
+            0.916667,
+            0.891667,
+            0.866667,
+            0.941667,
+            0.933333,
+            0.866667,
+            0.908333,
+            0.908333,
+            0.958333,
+            0.925
+          ]
+        },
+        "combined.average_set_size": {
+          "mean": 1.871667,
+          "min": 1.675,
+          "max": 2.116667,
+          "sd": 0.131297,
+          "stderr": 0.04152,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 1.793333,
+            "upper": 1.955833
+          },
+          "values": [
+            1.825,
+            1.675,
+            1.683333,
+            1.908333,
+            2.016667,
+            1.825,
+            1.95,
+            1.908333,
+            2.116667,
+            1.808333
+          ]
+        },
+        "combined.abstention_rate": {
+          "mean": 0.2825,
+          "min": 0.125,
+          "max": 0.45,
+          "sd": 0.095412,
+          "stderr": 0.030172,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.224167,
+            "upper": 0.340833
+          },
+          "values": [
+            0.316667,
+            0.325,
+            0.158333,
+            0.391667,
+            0.216667,
+            0.125,
+            0.45,
+            0.325,
+            0.241667,
+            0.275
+          ]
+        },
+        "combined.selective_risk": {
+          "mean": 0.243337,
+          "min": 0.150685,
+          "max": 0.333333,
+          "sd": 0.047764,
+          "stderr": 0.015104,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.214078,
+            "upper": 0.273266
+          },
+          "values": [
+            0.231707,
+            0.222222,
+            0.227723,
+            0.150685,
+            0.212766,
+            0.27619,
+            0.333333,
+            0.271605,
+            0.21978,
+            0.287356
+          ]
+        },
+        "exit_rate": {
+          "mean": 0.689167,
+          "min": 0.433333,
+          "max": 0.858333,
+          "sd": 0.153118,
+          "stderr": 0.04842,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.590833,
+            "upper": 0.778333
+          },
+          "values": [
+            0.825,
+            0.433333,
+            0.75,
+            0.5,
+            0.733333,
+            0.841667,
+            0.775,
+            0.858333,
+            0.708333,
+            0.466667
+          ]
+        }
+      },
+      "gate1_reference": {
+        "accuracy": 0.7175,
+        "brier": 0.395132,
+        "nll": 0.6708832,
+        "coverage": 0.8966664999999999
+      },
+      "gate4_probe": {
+        "deltas_vs_gate1": {
+          "brier": {
+            "mean_minus_reference": 0.039542,
+            "combined_stderr": 0.010521,
+            "within_one_stderr": false,
+            "better": false
+          },
+          "nll": {
+            "mean_minus_reference": 0.079847,
+            "combined_stderr": 0.014868,
+            "within_one_stderr": false,
+            "better": false
+          }
+        },
+        "ece_below_0_15": true,
+        "coverage_within_0_03": true,
+        "parameters_below_100k": true
+      }
+    },
+    "wdbc": {
+      "seeds": [
+        1337,
+        1338,
+        1339,
+        1340,
+        1341,
+        1342,
+        1343,
+        1344,
+        1345,
+        1346
+      ],
+      "samples": 569,
+      "split_counts": {
+        "train": 285,
+        "validation": 85,
+        "probability_calibration": 85,
+        "conformal_calibration": 57,
+        "test": 57
+      },
+      "parameters": {
+        "codebook": 1440,
+        "coarse_head": 62,
+        "fine_head": 1970,
+        "temperatures": 2,
+        "total": 3472
+      },
+      "exit_rule": {
+        "tau_values": [
+          1.0,
+          0.95,
+          0.95,
+          1.0,
+          1.0,
+          0.8,
+          1.0,
+          0.95,
+          0.9,
+          0.95
+        ],
+        "margin_values": [
+          1.0,
+          0.4,
+          0.4,
+          1.0,
+          1.0,
+          0.4,
+          1.0,
+          0.4,
+          0.4,
+          0.4
+        ],
+        "baseline_validation_risk": [
+          0.011765,
+          0.011765,
+          0.035294,
+          0.011765,
+          0.035294,
+          0.058824,
+          0.011765,
+          0.011765,
+          0.011765,
+          0.023529
+        ]
+      },
+      "metrics": {
+        "coarse.accuracy": {
+          "mean": 0.921053,
+          "min": 0.877193,
+          "max": 0.982456,
+          "sd": 0.030639,
+          "stderr": 0.009689,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.903509,
+            "upper": 0.940351
+          },
+          "values": [
+            0.929825,
+            0.982456,
+            0.894737,
+            0.929825,
+            0.912281,
+            0.947368,
+            0.894737,
+            0.877193,
+            0.894737,
+            0.947368
+          ]
+        },
+        "coarse.brier": {
+          "mean": 0.124507,
+          "min": 0.042701,
+          "max": 0.190878,
+          "sd": 0.04578,
+          "stderr": 0.014477,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.096471,
+            "upper": 0.152371
+          },
+          "values": [
+            0.116023,
+            0.042701,
+            0.1421,
+            0.09014,
+            0.16823,
+            0.088029,
+            0.160809,
+            0.190878,
+            0.166289,
+            0.079869
+          ]
+        },
+        "coarse.nll": {
+          "mean": 0.231646,
+          "min": 0.10762,
+          "max": 0.450208,
+          "sd": 0.105351,
+          "stderr": 0.033315,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.171204,
+            "upper": 0.299932
+          },
+          "values": [
+            0.168029,
+            0.10762,
+            0.244643,
+            0.151262,
+            0.347764,
+            0.158334,
+            0.255784,
+            0.450208,
+            0.309288,
+            0.123527
+          ]
+        },
+        "coarse.ece": {
+          "mean": 0.050126,
+          "min": 0.034416,
+          "max": 0.071286,
+          "sd": 0.01276,
+          "stderr": 0.004035,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.042526,
+            "upper": 0.058261
+          },
+          "values": [
+            0.071286,
+            0.061228,
+            0.036962,
+            0.069247,
+            0.057136,
+            0.044205,
+            0.042912,
+            0.041232,
+            0.042639,
+            0.034416
+          ]
+        },
+        "coarse.coverage": {
+          "mean": 0.931579,
+          "min": 0.894737,
+          "max": 0.982456,
+          "sd": 0.0337,
+          "stderr": 0.010657,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.910526,
+            "upper": 0.952632
+          },
+          "values": [
+            0.912281,
+            0.982456,
+            0.894737,
+            0.929825,
+            0.912281,
+            0.947368,
+            0.894737,
+            0.964912,
+            0.894737,
+            0.982456
+          ]
+        },
+        "coarse.average_set_size": {
+          "mean": 1.038597,
+          "min": 0.982456,
+          "max": 1.298246,
+          "sd": 0.094737,
+          "stderr": 0.029958,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.994737,
+            "upper": 1.107018
+          },
+          "values": [
+            0.982456,
+            1.0,
+            1.0,
+            0.982456,
+            1.0,
+            1.0,
+            1.0,
+            1.298246,
+            1.0,
+            1.122807
+          ]
+        },
+        "coarse.abstention_rate": {
+          "mean": 0.012281,
+          "min": 0.0,
+          "max": 0.087719,
+          "sd": 0.026081,
+          "stderr": 0.008247,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.0,
+            "upper": 0.029825
+          },
+          "values": [
+            0.017544,
+            0.0,
+            0.087719,
+            0.017544,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "coarse.selective_risk": {
+          "mean": 0.072655,
+          "min": 0.017544,
+          "max": 0.122807,
+          "sd": 0.030492,
+          "stderr": 0.009642,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.054386,
+            "upper": 0.091447
+          },
+          "values": [
+            0.071429,
+            0.017544,
+            0.057692,
+            0.053571,
+            0.087719,
+            0.052632,
+            0.105263,
+            0.122807,
+            0.105263,
+            0.052632
+          ]
+        },
+        "fine.accuracy": {
+          "mean": 0.954386,
+          "min": 0.912281,
+          "max": 1.0,
+          "sd": 0.026257,
+          "stderr": 0.008303,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.938597,
+            "upper": 0.970175
+          },
+          "values": [
+            0.964912,
+            1.0,
+            0.929825,
+            0.964912,
+            0.912281,
+            0.964912,
+            0.929825,
+            0.929825,
+            0.964912,
+            0.982456
+          ]
+        },
+        "fine.brier": {
+          "mean": 0.078996,
+          "min": 0.020641,
+          "max": 0.140051,
+          "sd": 0.036207,
+          "stderr": 0.01145,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.057389,
+            "upper": 0.101719
+          },
+          "values": [
+            0.061317,
+            0.020641,
+            0.123337,
+            0.067162,
+            0.140051,
+            0.038779,
+            0.078768,
+            0.114001,
+            0.090867,
+            0.055034
+          ]
+        },
+        "fine.nll": {
+          "mean": 0.23869,
+          "min": 0.053133,
+          "max": 1.029093,
+          "sd": 0.271132,
+          "stderr": 0.085739,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.121769,
+            "upper": 0.42707
+          },
+          "values": [
+            0.130449,
+            0.053133,
+            0.209181,
+            0.119582,
+            0.284833,
+            0.074001,
+            0.140663,
+            1.029093,
+            0.202013,
+            0.143948
+          ]
+        },
+        "fine.ece": {
+          "mean": 0.056071,
+          "min": 0.042236,
+          "max": 0.084192,
+          "sd": 0.01313,
+          "stderr": 0.004152,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.048521,
+            "upper": 0.064536
+          },
+          "values": [
+            0.042236,
+            0.046264,
+            0.068483,
+            0.047815,
+            0.084192,
+            0.044057,
+            0.050954,
+            0.061792,
+            0.067858,
+            0.047054
+          ]
+        },
+        "fine.coverage": {
+          "mean": 0.922807,
+          "min": 0.859649,
+          "max": 0.982456,
+          "sd": 0.033471,
+          "stderr": 0.010585,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.901755,
+            "upper": 0.94386
+          },
+          "values": [
+            0.929825,
+            0.947368,
+            0.859649,
+            0.912281,
+            0.894737,
+            0.912281,
+            0.912281,
+            0.964912,
+            0.912281,
+            0.982456
+          ]
+        },
+        "fine.average_set_size": {
+          "mean": 0.952632,
+          "min": 0.912281,
+          "max": 1.035088,
+          "sd": 0.036842,
+          "stderr": 0.01165,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.931579,
+            "upper": 0.977193
+          },
+          "values": [
+            0.947368,
+            0.947368,
+            0.912281,
+            0.929825,
+            0.964912,
+            0.912281,
+            0.929825,
+            1.035088,
+            0.947368,
+            1.0
+          ]
+        },
+        "fine.abstention_rate": {
+          "mean": 0.052632,
+          "min": 0.0,
+          "max": 0.087719,
+          "sd": 0.027179,
+          "stderr": 0.008595,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.035088,
+            "upper": 0.068421
+          },
+          "values": [
+            0.052632,
+            0.052632,
+            0.087719,
+            0.070175,
+            0.035088,
+            0.087719,
+            0.070175,
+            0.0,
+            0.052632,
+            0.017544
+          ]
+        },
+        "fine.selective_risk": {
+          "mean": 0.031174,
+          "min": 0.0,
+          "max": 0.072727,
+          "sd": 0.025631,
+          "stderr": 0.008105,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.016503,
+            "upper": 0.047723
+          },
+          "values": [
+            0.018519,
+            0.0,
+            0.057692,
+            0.018868,
+            0.072727,
+            0.0,
+            0.018868,
+            0.070175,
+            0.037037,
+            0.017857
+          ]
+        },
+        "combined.accuracy": {
+          "mean": 0.950877,
+          "min": 0.912281,
+          "max": 1.0,
+          "sd": 0.025784,
+          "stderr": 0.008154,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.935088,
+            "upper": 0.966667
+          },
+          "values": [
+            0.964912,
+            1.0,
+            0.929825,
+            0.964912,
+            0.912281,
+            0.947368,
+            0.929825,
+            0.929825,
+            0.947368,
+            0.982456
+          ]
+        },
+        "combined.brier": {
+          "mean": 0.086648,
+          "min": 0.020412,
+          "max": 0.140051,
+          "sd": 0.035712,
+          "stderr": 0.011293,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.064953,
+            "upper": 0.108474
+          },
+          "values": [
+            0.061317,
+            0.020412,
+            0.127172,
+            0.067162,
+            0.140051,
+            0.088029,
+            0.078768,
+            0.120848,
+            0.1093,
+            0.053422
+          ]
+        },
+        "combined.nll": {
+          "mean": 0.227704,
+          "min": 0.063608,
+          "max": 0.778048,
+          "sd": 0.193431,
+          "stderr": 0.061168,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.138031,
+            "upper": 0.362878
+          },
+          "values": [
+            0.130449,
+            0.063608,
+            0.228669,
+            0.119582,
+            0.284833,
+            0.158334,
+            0.140663,
+            0.778048,
+            0.23192,
+            0.140932
+          ]
+        },
+        "combined.ece": {
+          "mean": 0.054172,
+          "min": 0.038301,
+          "max": 0.084192,
+          "sd": 0.014128,
+          "stderr": 0.004468,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.046008,
+            "upper": 0.063567
+          },
+          "values": [
+            0.042236,
+            0.056922,
+            0.071719,
+            0.047815,
+            0.084192,
+            0.044205,
+            0.050954,
+            0.063422,
+            0.038301,
+            0.041955
+          ]
+        },
+        "combined.coverage": {
+          "mean": 0.926316,
+          "min": 0.859649,
+          "max": 0.982456,
+          "sd": 0.034019,
+          "stderr": 0.010758,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.905263,
+            "upper": 0.947368
+          },
+          "values": [
+            0.929825,
+            0.964912,
+            0.859649,
+            0.912281,
+            0.894737,
+            0.947368,
+            0.912281,
+            0.947368,
+            0.912281,
+            0.982456
+          ]
+        },
+        "combined.average_set_size": {
+          "mean": 0.963158,
+          "min": 0.912281,
+          "max": 1.017544,
+          "sd": 0.032775,
+          "stderr": 0.010364,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.942105,
+            "upper": 0.98421
+          },
+          "values": [
+            0.947368,
+            0.964912,
+            0.912281,
+            0.929825,
+            0.964912,
+            1.0,
+            0.929825,
+            1.017544,
+            0.964912,
+            1.0
+          ]
+        },
+        "combined.abstention_rate": {
+          "mean": 0.040351,
+          "min": 0.0,
+          "max": 0.087719,
+          "sd": 0.028343,
+          "stderr": 0.008963,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.022807,
+            "upper": 0.057895
+          },
+          "values": [
+            0.052632,
+            0.035088,
+            0.087719,
+            0.070175,
+            0.035088,
+            0.0,
+            0.070175,
+            0.0,
+            0.035088,
+            0.017544
+          ]
+        },
+        "combined.selective_risk": {
+          "mean": 0.038188,
+          "min": 0.0,
+          "max": 0.072727,
+          "sd": 0.024653,
+          "stderr": 0.007796,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.023653,
+            "upper": 0.052919
+          },
+          "values": [
+            0.018519,
+            0.0,
+            0.057692,
+            0.018868,
+            0.072727,
+            0.052632,
+            0.018868,
+            0.070175,
+            0.054545,
+            0.017857
+          ]
+        },
+        "exit_rate": {
+          "mean": 0.473684,
+          "min": 0.0,
+          "max": 1.0,
+          "sd": 0.395341,
+          "stderr": 0.125018,
+          "ci95": {
+            "level": 0.95,
+            "method": "percentile bootstrap over seeds",
+            "resamples": 10000,
+            "lower": 0.222807,
+            "upper": 0.714035
+          },
+          "values": [
+            0.0,
+            0.684211,
+            0.824561,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.701754,
+            0.789474,
+            0.736842
+          ]
+        }
+      },
+      "gate1_reference": {
+        "accuracy": 0.9649120999999999,
+        "brier": 0.0565419,
+        "nll": 0.1188868,
+        "coverage": 0.9157896000000001
+      },
+      "gate4_probe": {
+        "deltas_vs_gate1": {
+          "brier": {
+            "mean_minus_reference": 0.030106,
+            "combined_stderr": 0.011293,
+            "within_one_stderr": false,
+            "better": false
+          },
+          "nll": {
+            "mean_minus_reference": 0.108817,
+            "combined_stderr": 0.061168,
+            "within_one_stderr": false,
+            "better": false
+          }
+        },
+        "ece_below_0_15": true,
+        "coverage_within_0_03": true,
+        "parameters_below_100k": true
+      }
+    }
+  }
+}

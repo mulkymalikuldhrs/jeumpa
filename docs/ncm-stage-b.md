@@ -153,6 +153,9 @@ Tanpa berkas itu, Gate 4 tetap `[ ]` di `docs/criteria.md`.
 Bukti: `runs/009-ncm-baseline/` (20 run, 10 seed × 2 tugas) dan
 `runs/008-ncm-tokenizer/` untuk tahap A. Direktori memakai nomor 009/008
 karena 004 sudah dipakai sweep Gate 1/2; isi rancangan tidak berubah.
+Pada 2026-12-06 harness beku yang sama dijalankan ulang ke
+`runs/004-ncm-baseline/` sesuai §7; angka per seed identik dengan run 009,
+hanya latensi dan metadata sesi yang berbeda.
 
 Implementasi ada di `crates/jeumpa-ncm/src/predictor.rs`:
 `train_codebooks` (k-means residual deterministik), `LinearHead`,

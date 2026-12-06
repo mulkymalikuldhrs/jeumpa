@@ -363,6 +363,14 @@ fn main() {
         .next()
         .unwrap_or_else(|| "runs/009-ncm-baseline/synthetic/seed-1337".to_string());
     let task = args.next().unwrap_or_else(|| "synthetic".to_string());
+    // Directory names the evidence; `runs/<session>/<task>/seed-<n>`.
+    let session = Path::new(&out_dir)
+        .components()
+        .collect::<Vec<_>>()
+        .windows(2)
+        .find(|pair| pair[0].as_os_str() == std::ffi::OsStr::new("runs"))
+        .map(|pair| pair[1].as_os_str().to_string_lossy().into_owned())
+        .unwrap_or_else(|| "009-ncm-baseline".to_string());
 
     let mut dataset = match task.as_str() {
         "synthetic" => synthetic(seed),
@@ -613,9 +621,9 @@ fn main() {
     let json = format!(
         concat!(
             "{{\n",
-            "  \"session\": \"009-ncm-baseline\",\n",
+            "  \"session\": \"{}\",\n",
             "  \"stage\": \"ADR-0006 tahap B (NCM-2 coarse-to-fine)\",\n",
-            "  \"date\": \"2026-12-05\",\n",
+            "  \"date\": \"2026-12-06\",\n",
             "  \"task\": \"{}\",\n",
             "  \"seed\": {},\n",
             "  \"dataset\": {},\n",
@@ -635,12 +643,13 @@ fn main() {
             "  \"latency\": {{\"host\": \"cloud VM, release build, this run only\", \"coarse\": {{\"mean_us_per_row\": {:.3}, \"p95_us_per_row\": {:.3}}}, \"fine\": {{\"mean_us_per_row\": {:.3}, \"p95_us_per_row\": {:.3}}}}},\n",
             "  \"limits\": [\n",
             "    \"Synthetic and WDBC only; no claim about real deployment domains.\",\n",
-            "    \"One seed per file; aggregate variance lives in runs/009-ncm-baseline/summary.json.\",\n",
+            "    \"One seed per file; aggregate variance lives in runs/{}/summary.json.\",\n",
             "    \"Conformal coverage assumes exchangeability of calibration and test samples.\",\n",
             "    \"Latency is measured on this host only and is not a Gate 3 replay claim.\"\n",
             "  ]\n",
             "}}\n"
         ),
+        session,
         dataset.task,
         seed,
         dataset.dataset_json,
@@ -690,7 +699,8 @@ fn main() {
         coarse_mean,
         coarse_p95,
         fine_mean,
-        fine_p95
+        fine_p95,
+        session
     );
 
     let out_path = format!("{out_dir}/metrics.json");

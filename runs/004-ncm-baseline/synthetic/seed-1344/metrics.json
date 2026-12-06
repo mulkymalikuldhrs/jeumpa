@@ -1,0 +1,28 @@
+{
+  "session": "004-ncm-baseline",
+  "stage": "ADR-0006 tahap B (NCM-2 coarse-to-fine)",
+  "date": "2026-12-06",
+  "task": "synthetic-gaussian-blobs-3class",
+  "seed": 1344,
+  "dataset": {"name": "synthetic-gaussian-blobs-v1", "revision": "generator-v1", "sha256": "ef6f09599f6c2ce5e898c9773a101dc8a82ff0aeeb4653a7b85801d1780d6f2a", "license": "CC0-1.0 (generated, no third-party data)", "samples": 1200, "features": 4, "classes": 3},
+  "split_ratios": [0.5, 0.15, 0.15, 0.1, 0.1],
+  "split_counts": {"train": 600, "validation": 180, "probability_calibration": 180, "conformal_calibration": 120, "test": 120},
+  "preprocessing": "z-score standardisation; mean and standard deviation computed on the train split only",
+  "config": "ncm levels=3 entries=16 hidden=16 kmeans_iterations=25 coarse_epochs=600 fine_epochs=400 l2=0.001",
+  "config_sha256": "76902e6695d7df66d525ef955843f8a0fcb1f90230d56b9bfe7ddf2ac1ed85a9",
+  "exit_rule": {"selected_on": "validation", "criterion": "highest exit rate with coarse selective risk <= baseline validation risk", "tau": 0.500000, "margin": 0.100000, "baseline_validation_risk": 0.300000, "validation_exit_rate": 0.794444, "test_exit_rate": 0.858333},
+  "parameters": {"codebook": 192, "coarse_head": 15, "fine_head": 323, "temperatures": 2, "total": 530},
+  "temperature": {"coarse": 1.146879, "fine": 1.043422, "fit_split": "probability_calibration"},
+  "paths": {
+    "coarse": {"metrics": {"accuracy": 0.666667, "brier": 0.470252, "nll": 0.813038, "confusion_actual_rows": [[34, 2, 9], [3, 23, 9], [9, 8, 23]]}, "ece": 0.093290, "conformal": {"nominal_coverage": 0.90, "empirical_coverage": 0.916667, "average_set_size": 1.983333, "empty_sets": 0, "singleton_sets": 34, "samples": 120}, "abstain": {"threshold": 0.60, "abstention_rate": 0.358333, "selective_risk": 0.259740, "answered_accuracy": 0.740260, "answered": 77, "abstained_empty_set": 0, "abstained_low_confidence": 43, "samples": 120, "max_prob_only": {"abstention_rate": 0.358333, "selective_risk": 0.259740, "answered_accuracy": 0.740260, "answered": 77}}},
+    "fine": {"metrics": {"accuracy": 0.683333, "brier": 0.420573, "nll": 0.724990, "confusion_actual_rows": [[34, 3, 8], [1, 25, 9], [10, 7, 23]]}, "ece": 0.110322, "conformal": {"nominal_coverage": 0.90, "empirical_coverage": 0.883333, "average_set_size": 1.716667, "empty_sets": 0, "singleton_sets": 48, "samples": 120}, "abstain": {"threshold": 0.60, "abstention_rate": 0.266667, "selective_risk": 0.250000, "answered_accuracy": 0.750000, "answered": 88, "abstained_empty_set": 0, "abstained_low_confidence": 32, "samples": 120, "max_prob_only": {"abstention_rate": 0.266667, "selective_risk": 0.250000, "answered_accuracy": 0.750000, "answered": 88}}},
+    "combined": {"metrics": {"accuracy": 0.708333, "brier": 0.450197, "nll": 0.782704, "confusion_actual_rows": [[36, 0, 9], [3, 24, 8], [10, 5, 25]]}, "ece": 0.122927, "conformal": {"nominal_coverage": 0.90, "empirical_coverage": 0.908333, "average_set_size": 1.908333, "empty_sets": 0, "singleton_sets": 34, "samples": 120, "note": "set per sample comes from the calibrator of the path that produced its distribution"}, "abstain": {"threshold": 0.60, "abstention_rate": 0.325000, "selective_risk": 0.271605, "answered_accuracy": 0.728395, "answered": 81, "abstained_empty_set": 0, "abstained_low_confidence": 39, "samples": 120, "max_prob_only": {"abstention_rate": 0.325000, "selective_risk": 0.271605, "answered_accuracy": 0.728395, "answered": 81}}}
+  },
+  "latency": {"host": "cloud VM, release build, this run only", "coarse": {"mean_us_per_row": 0.334, "p95_us_per_row": 0.417}, "fine": {"mean_us_per_row": 0.815, "p95_us_per_row": 1.039}},
+  "limits": [
+    "Synthetic and WDBC only; no claim about real deployment domains.",
+    "One seed per file; aggregate variance lives in runs/004-ncm-baseline/summary.json.",
+    "Conformal coverage assumes exchangeability of calibration and test samples.",
+    "Latency is measured on this host only and is not a Gate 3 replay claim."
+  ]
+}

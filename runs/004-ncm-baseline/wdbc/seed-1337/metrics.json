@@ -1,0 +1,28 @@
+{
+  "session": "004-ncm-baseline",
+  "stage": "ADR-0006 tahap B (NCM-2 coarse-to-fine)",
+  "date": "2026-12-06",
+  "task": "wdbc-binary",
+  "seed": 1337,
+  "dataset": {"name": "breast-cancer-wisconsin-diagnostic", "source": "UCI ML Repository dataset 17", "csv": "data/wdbc/wdbc.csv", "csv_sha256": "d2b217a64772ce7bedbcc2cc39bbbc5d3ffe728e637cb25971cd945f208f3d1c", "parsed_sha256": "b2e6d37f48e08dd22f9b42d4c915e23fa454b71e6791efbe946f7cdb2b374395", "license": "CC BY 4.0", "samples": 569, "features": 30, "classes": 2},
+  "split_ratios": [0.5, 0.15, 0.15, 0.1, 0.1],
+  "split_counts": {"train": 285, "validation": 85, "probability_calibration": 85, "conformal_calibration": 57, "test": 57},
+  "preprocessing": "z-score standardisation; mean and standard deviation computed on the train split only",
+  "config": "ncm levels=3 entries=16 hidden=16 kmeans_iterations=25 coarse_epochs=600 fine_epochs=400 l2=0.001",
+  "config_sha256": "c9f006682bebd0f9f8e8501b1ad2e2bcc964364fe8c8f0b061cf14c9bb5f9ad5",
+  "exit_rule": {"selected_on": "validation", "criterion": "highest exit rate with coarse selective risk <= baseline validation risk", "tau": 1.000000, "margin": 1.000000, "baseline_validation_risk": 0.011765, "validation_exit_rate": 0.000000, "test_exit_rate": 0.000000},
+  "parameters": {"codebook": 1440, "coarse_head": 62, "fine_head": 1970, "temperatures": 2, "total": 3472},
+  "temperature": {"coarse": 0.770504, "fine": 0.497468, "fit_split": "probability_calibration"},
+  "paths": {
+    "coarse": {"metrics": {"accuracy": 0.929825, "brier": 0.116023, "nll": 0.168029, "confusion_actual_rows": [[33, 1], [3, 20]]}, "ece": 0.071286, "conformal": {"nominal_coverage": 0.90, "empirical_coverage": 0.912281, "average_set_size": 0.982456, "empty_sets": 1, "singleton_sets": 56, "samples": 57}, "abstain": {"threshold": 0.60, "abstention_rate": 0.017544, "selective_risk": 0.071429, "answered_accuracy": 0.928571, "answered": 56, "abstained_empty_set": 1, "abstained_low_confidence": 0, "samples": 57, "max_prob_only": {"abstention_rate": 0.017544, "selective_risk": 0.071429, "answered_accuracy": 0.928571, "answered": 56}}},
+    "fine": {"metrics": {"accuracy": 0.964912, "brier": 0.061317, "nll": 0.130449, "confusion_actual_rows": [[33, 1], [1, 22]]}, "ece": 0.042236, "conformal": {"nominal_coverage": 0.90, "empirical_coverage": 0.929825, "average_set_size": 0.947368, "empty_sets": 3, "singleton_sets": 54, "samples": 57}, "abstain": {"threshold": 0.60, "abstention_rate": 0.052632, "selective_risk": 0.018519, "answered_accuracy": 0.981481, "answered": 54, "abstained_empty_set": 3, "abstained_low_confidence": 0, "samples": 57, "max_prob_only": {"abstention_rate": 0.017544, "selective_risk": 0.035714, "answered_accuracy": 0.964286, "answered": 56}}},
+    "combined": {"metrics": {"accuracy": 0.964912, "brier": 0.061317, "nll": 0.130449, "confusion_actual_rows": [[33, 1], [1, 22]]}, "ece": 0.042236, "conformal": {"nominal_coverage": 0.90, "empirical_coverage": 0.929825, "average_set_size": 0.947368, "empty_sets": 3, "singleton_sets": 54, "samples": 57, "note": "set per sample comes from the calibrator of the path that produced its distribution"}, "abstain": {"threshold": 0.60, "abstention_rate": 0.052632, "selective_risk": 0.018519, "answered_accuracy": 0.981481, "answered": 54, "abstained_empty_set": 3, "abstained_low_confidence": 0, "samples": 57, "max_prob_only": {"abstention_rate": 0.017544, "selective_risk": 0.035714, "answered_accuracy": 0.964286, "answered": 56}}}
+  },
+  "latency": {"host": "cloud VM, release build, this run only", "coarse": {"mean_us_per_row": 1.096, "p95_us_per_row": 1.390}, "fine": {"mean_us_per_row": 2.717, "p95_us_per_row": 3.045}},
+  "limits": [
+    "Synthetic and WDBC only; no claim about real deployment domains.",
+    "One seed per file; aggregate variance lives in runs/004-ncm-baseline/summary.json.",
+    "Conformal coverage assumes exchangeability of calibration and test samples.",
+    "Latency is measured on this host only and is not a Gate 3 replay claim."
+  ]
+}

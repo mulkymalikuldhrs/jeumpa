@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ringkas sweep 10 seed tahap B ADR-0006 menjadi summary.json.
 
-Membaca `runs/009-ncm-baseline/<tugas>/seed-*/metrics.json` yang ditulis
+Membaca `runs/<sesi>/<tugas>/seed-*/metrics.json` yang ditulis
 contoh `ncm_baseline`, lalu menghitung rata-rata, min, maks, SD, stderr,
 dan interval kepercayaan bootstrap untuk coarse path, fine path, dan
 gabungan. Pembanding Gate 1 dibaca dari `runs/004-seed-sweep/summary.json`
@@ -147,7 +147,7 @@ def baseline_reference(root: Path, task: str) -> dict:
 def main() -> int:
     root = Path(sys.argv[1] if len(sys.argv) > 1 else "runs/009-ncm-baseline")
     payload = {
-        "session": "009-ncm-baseline",
+        "session": root.name,
         "stage": "ADR-0006 tahap B aggregate",
         "ci": {
             "level": CI_LEVEL,

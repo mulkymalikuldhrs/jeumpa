@@ -1,9 +1,10 @@
 # Replay lintas lingkungan — NCM tahap A/B
 
-Status: **sebagian bit-exact, sebagian bertoleransi** (diukur 2026-12-05).
-Replay yang sudah ada hanya membandingkan dua proses di mesin yang sama.
-Direktori ini menambahkan dua sumbu: versi compiler dan target/arsitektur
-lain. Golden-nya tetap artefak yang sudah di-commit:
+Status: **sebagian bit-exact, sebagian bertoleransi** (diukur 2026-12-05,
+diperluas 2026-12-06 dengan biner aarch64 native). Replay yang sudah ada
+hanya membandingkan dua proses di mesin yang sama. Direktori ini
+menambahkan tiga sumbu: versi compiler, target bytecode, dan ISA native.
+Golden-nya tetap artefak yang sudah di-commit:
 
 - tokenizer: `runs/008-ncm-tokenizer/metrics.json` (byte demi byte),
 - predictor: baris replay seed 1337 sintetis di
@@ -23,9 +24,12 @@ menjadi kegagalan, bukan `skip`.
 | host | `x86_64-unknown-linux-gnu` | 1.100.1 | native | match | match |
 | toolchain-1.88.0 | `x86_64-unknown-linux-gnu` | 1.88.0 | native | match | match |
 | wasm32-wasip1 | `wasm32-wasip1` | 1.100.1 | wasmtime 48.0.11 | match | **drift** |
+| aarch64-unknown-linux-gnu | `aarch64-unknown-linux-gnu` | 1.100.1 | qemu-aarch64-static 7.2.0 (user-mode) | match | **drift** |
 
-Bukti mentah: `runs/010-replay-cross/report.txt` dan
-`runs/010-replay-cross/wasm32-wasip1/synthetic-seed-1337/metrics.json`.
+Bukti mentah: `runs/010-replay-cross/report.txt`, metrik wasm di
+`wasm32-wasip1/synthetic-seed-1337/metrics.json`, dan metrik aarch64 di
+`aarch64-unknown-linux-gnu/synthetic-seed-1337/metrics.json`.
+Pengukuran 10 seed ada di `runs/011-replay-drift/`.
 
 Hasil per sumbu:
 
@@ -40,6 +44,13 @@ Hasil per sumbu:
    digest probabilitas predictor berbeda. Medan keputusan pada baris
    replay (`task`, `seed`, `tau`, `margin`, `exit=0.825000`, `params=530`,
    `codes`) tetap sama; hanya `probs` dan `coarse` yang berbeda.
+3. **Lintas ISA — biner aarch64 native, bukan bytecode.**
+   `aarch64-unknown-linux-gnu` dikompilasi sebagai ELF ARM 64-bit dan
+   dijalankan dengan qemu-aarch64-static (emulasi user-mode). Tokenizer
+   identik byte demi byte. Digest replay seed 1337: `codes` dan `coarse`
+   **sama persis** dengan host (`0xe75bdfa5df6b5fb1` dan
+   `0x101234a9968c688d`), hanya `probs` yang berbeda. Jadi drift aarch64
+   terbatas pada fine path (`tanh`), bukan pada seluruh model.
 
 ## Seberapa besar pergeseran lintas target
 
@@ -75,15 +86,19 @@ tokenizer tidak berubah.
 
 ## Batas klaim
 
-- Yang diuji **bukan** ARM/x86-32 native. `wasm32-wasip1` adalah target
-  bytecode: ia membuktikan aritmetika dan libm yang berbeda, bukan ISA
-  fisik yang berbeda. Host ini tidak punya root, `qemu-user`, atau cross
-  linker, jadi `aarch64`/`i686` native tidak bisa dijalankan di sini.
+- aarch64 dijalankan sebagai **biner native ARM 64-bit** (ELF), tetapi
+  lewat emulasi user-mode qemu di host x86-64. Ia membuktikan ISA, ABI,
+  dan libm aarch64 yang berbeda, bukan perangkat keras ARM fisik, dan
+  tidak mengukur latency ARM.
+- `wasm32-wasip1` adalah target bytecode: ia membuktikan aritmetika dan
+  libm yang berbeda, bukan ISA fisik.
 - Versi compiler tertua yang dicoba adalah 1.88.0. 1.85.0 gagal build
   karena `slice::as_chunks` masih unstable di versi itu; jadi MSRV
   efektif proyek ini ≥ 1,88, bukan angka yang diklaim di dokumen lain.
-- Hanya satu seed (1337) dan satu tugas (sintetis). Toleransi 5e-5 di
-  atas adalah **hasil terukur untuk kasus ini**, bukan jaminan.
+- Direktori ini mengukur satu seed (1337) dan satu tugas (sintetis).
+  Toleransi 5e-5 di atas adalah **hasil terukur untuk kasus ini**, bukan
+  jaminan; perluasan 10 seed ada di `runs/011-replay-drift/` dengan
+  selisih maksimum 3,78e-4 pada temperature dan ≤1,7e-5 pada NLL agregat.
 - Digest FNV-1a/SHA-256 membuktikan ketidaksamaan, bukan kebenaran
   numerik. Tidak ada latency yang dibandingkan; latency memang berbeda
   antar-mesin.
@@ -95,21 +110,26 @@ tokenizer tidak berubah.
 
 ```bash
 rustup toolchain install 1.88.0 --profile minimal
-rustup target add wasm32-wasip1
+rustup target add wasm32-wasip1 aarch64-unknown-linux-gnu
 
 # wasmtime: unduh rilis resmi, taruh di PATH
 # https://github.com/bytecodealliance/wasmtime/releases
+# zig: https://ziglang.org/download (dipakai scripts/replay-aarch64-linker.sh)
+# qemu-user-static: https://github.com/multiarch/qemu-user-static/releases
+# rootfs aarch64: https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/
 
+export JEJUMA_REPLAY_AARCH64_SYSROOT=/path/ke/rootfs
 ./scripts/replay-cross.sh
 JEJUMA_REPLAY_REQUIRE=1 JEJUMA_REPLAY_TOOLCHAINS="1.88.0" ./scripts/replay-cross.sh
 ```
 
 ## Tindak lanjut bila bit-exact lintas arsitektur dibutuhkan
 
-Ganti `exp`/`ln`/`tanh` di jalur keputusan dengan implementasi
-deterministik sendiri (polinomial dengan pembulatan tetap) atau bawa
-libm yang dipin ke dalam build. Itu perubahan produk yang mengubah semua
-angka di `runs/`, jadi harus diputuskan lewat ADR, bukan lewat skrip uji
-ini. Sampai itu ada, klaim yang sah adalah: **identik lintas versi
-compiler pada target yang sama; lintas target hanya untuk tokenizer,
-sedangkan predictor bergeser di bawah 4e-4 pada satu seed.**
+Ganti `exp`/`ln`/`tanh` di jalur keputusan dengan libm Rust murni yang
+dipin, atau implementasi deterministik sendiri. Usulannya sudah dicatat
+di `docs/adr/0008-libm-deterministik.md`; itu perubahan produk yang
+mengubah semua angka di `runs/`, jadi harus diputuskan lewat ADR, bukan
+lewat skrip uji ini. Sampai itu ada, klaim yang sah adalah: **identik
+lintas versi compiler pada target yang sama; lintas ISA untuk tokenizer,
+sedangkan predictor mempertahankan keputusan dan bergeser di bawah 4e-4
+pada besaran (10 seed: `runs/011-replay-drift/`).**

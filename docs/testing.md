@@ -54,12 +54,24 @@ dependent, jangan klaim jaminan standar tanpa metode yang sesuai.
   jika lintas perangkat memakai toleransi, nyatakan toleransinya.
 - Replay `jeumpa-ncm` lintas lingkungan diukur di
   `runs/010-replay-cross/`: identik byte demi byte antar-versi rustc
-  (1.88.0 vs 1.100.1) pada target yang sama; lintas target
-  (`wasm32-wasip1` di wasmtime) tokenizer identik, tetapi digest
-  probabilitas predictor bergeser karena `exp`/`ln`/`tanh` berasal dari
-  libm masing-masing target. Pada seed 1337 sintetis, metrik agregat
-  berbeda ≤5e-5 dan keputusan (argmax, exit, set conformal, abstain)
-  sama. Jangan mengklaim bit-exact lintas arsitektur untuk predictor.
+  (1.88.0 vs 1.100.1) pada target yang sama; tokenizer identik di
+  `wasm32-wasip1` (wasmtime) dan `aarch64-unknown-linux-gnu` (ELF ARM
+  native di qemu-user). Digest probabilitas predictor bergeser karena
+  `exp`/`ln`/`tanh` berasal dari libm masing-masing target. Pada aarch64
+  hanya fine path (`tanh`) yang bergeser; `coarse` dan digest dataset
+  tetap sama. Pada 10 seed sintetis (`runs/011-replay-drift/`) seluruh
+  medan keputusan (argmax, exit, set conformal, abstain, confusion)
+  identik; selisih numerik maksimum 3,78e-4 pada temperature dan
+  ≤1,7e-5 pada NLL/Brier agregat. Jangan mengklaim bit-exact lintas
+  arsitektur untuk predictor; usulan perbaikannya ada di ADR-0008.
+
+## MSRV
+
+`rust-version = "1.88"` di `Cargo.toml` adalah versi terendah yang
+benar-benar bisa membangun workspace. rustc 1.85.0 gagal karena
+`slice::as_chunks` masih unstable di versi itu. `./scripts/verify.sh`
+menjalankan `cargo +1.88.0 check --workspace --all-targets` bila
+toolchain 1.88.0 terpasang, dan melewatinya dengan pesan bila tidak.
 
 ## Batas dan perintah
 
@@ -70,7 +82,8 @@ cargo test --all
 ./scripts/verify.sh
 ./scripts/parity.sh   # ONNX parity, linear dan MLP
 ./scripts/gate3.sh    # replay lintas proses, latency/RAM, offline
-./scripts/replay-cross.sh  # replay NCM lintas toolchain dan target
+./scripts/replay-cross.sh  # replay NCM lintas toolchain, target, dan aarch64
+./scripts/replay-drift.sh  # geseran metrik 10 seed lintas lingkungan
 ```
 
 ## Klaim yang dilarang

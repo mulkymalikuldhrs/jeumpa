@@ -135,9 +135,13 @@ Hasil negatif yang terukur tetap sah dan tetap disimpan.
   codebook, config hash, `τ`/`m`, dan exit rate per seed.
 - Replay dua proses untuk satu konfigurasi, mengikuti pola Gate 3.
 - Replay lintas lingkungan (`runs/010-replay-cross/`): versi rustc lain
-  pada target yang sama harus identik; target lain (`wasm32-wasip1`)
-  harus identik untuk tokenizer, dan pergeseran probabilitas predictor
-  dilaporkan sebagai toleransi terukur, bukan diklaim bit-exact.
+  pada target yang sama harus identik; target lain (`wasm32-wasip1`) dan
+  ISA lain (`aarch64-unknown-linux-gnu` lewat qemu-user) harus identik
+  untuk tokenizer, dan pergeseran probabilitas predictor dilaporkan
+  sebagai toleransi terukur, bukan diklaim bit-exact. Pengukuran 10 seed
+  ada di `runs/011-replay-drift/`: keputusan identik di semua seed,
+  selisih besaran <4e-4. Usulan libm deterministik:
+  `docs/adr/0008-libm-deterministik.md`.
 - Perbandingan berdampingan dengan baseline Gate 1 pada tabel yang sama.
 - `USABLE.md` `jeumpa-ncm` diperbarui: apa yang terbukti dan apa yang
   tidak.

@@ -10,4 +10,7 @@ drift detail: wasm32-wasip1 probs=fnv1a64:0x1d15e17ff8cb3150 coarse=fnv1a64:0xb9
 drift detail: host probs=fnv1a64:0x517cd6ecad86e827 coarse=fnv1a64:0x101234a9968c688d
 drift explanation: exp/ln/tanh come from each target's libm; decision fields and tokenizer codes are unchanged
 metrics artifact: runs/010-replay-cross/wasm32-wasip1/synthetic-seed-1337/metrics.json
-result: exact on every native environment; 1 environment(s) drift on probability digests only (see drift detail)
+environment: id=target-aarch64-unknown-linux-gnu target=aarch64-unknown-linux-gnu rustc=1.100.1 runner=qemu-aarch64-static (user-mode) tokenizer=match replay=drift
+drift detail: aarch64-unknown-linux-gnu probs=fnv1a64:0x6feb84ec0eabd35a coarse=fnv1a64:0x101234a9968c688d
+metrics artifact: runs/010-replay-cross/aarch64-unknown-linux-gnu/synthetic-seed-1337/metrics.json
+result: exact on the host and the second toolchain; 2 environment(s) drift on probability digests only (see drift detail)

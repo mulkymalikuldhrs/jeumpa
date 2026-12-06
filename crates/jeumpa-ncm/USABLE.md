@@ -112,8 +112,10 @@ predictor, tes integrasi, dan 1 doctest:
   terpisah (`tests/evidence.rs`);
 - replay lintas lingkungan (`runs/010-replay-cross/`): identik antar-versi
   rustc (1.88.0 vs 1.100.1) pada target yang sama, dan tokenizer identik
-  di `wasm32-wasip1`. Probabilitas predictor lintas target **tidak**
-  bit-identik (libm berbeda; ≤5e-5 pada metrik agregat seed 1337), jadi
+  di `wasm32-wasip1` maupun biner native `aarch64-unknown-linux-gnu`
+  (qemu-user). Probabilitas predictor lintas target **tidak** bit-identik
+  (libm berbeda; pada 10 seed di `runs/011-replay-drift/` semua medan
+  keputusan tetap sama dengan selisih besaran maksimum 3,78e-4), jadi
   jangan klaim replay bit-exact lintas arsitektur untuk predictor;
 - predictor deterministik antar-fitting, aturan exit menghormati τ dan m,
   dan pemilihan τ/m selalu berada di grid yang ditetapkan

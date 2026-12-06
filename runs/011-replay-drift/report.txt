@@ -1,0 +1,41 @@
+session: 011-replay-drift
+task: synthetic-gaussian-blobs-3class
+seeds: 1337 1338 1339 1340 1341 1342 1343 1344 1345 1346
+comparison: each environment against host on the same seed; latency fields excluded
+host rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+environment: id=wasm32-wasip1 runner=wasmtime 48.0.11
+environment: id=aarch64-unknown-linux-gnu runner=qemu-aarch64-static (user-mode)
+replay seed=1337 env=host task=synthetic-gaussian-blobs-3class seed=1337 tau=0.50 margin=0.30 exit=0.825000 params=530 codes=fnv1a64:0xe75bdfa5df6b5fb1 probs=fnv1a64:0x517cd6ecad86e827 coarse=fnv1a64:0x101234a9968c688d
+replay seed=1337 env=wasm32-wasip1 task=synthetic-gaussian-blobs-3class seed=1337 tau=0.50 margin=0.30 exit=0.825000 params=530 codes=fnv1a64:0xe75bdfa5df6b5fb1 probs=fnv1a64:0x1d15e17ff8cb3150 coarse=fnv1a64:0xb97a3e015ab15817
+replay seed=1337 env=aarch64-unknown-linux-gnu task=synthetic-gaussian-blobs-3class seed=1337 tau=0.50 margin=0.30 exit=0.825000 params=530 codes=fnv1a64:0xe75bdfa5df6b5fb1 probs=fnv1a64:0x6feb84ec0eabd35a coarse=fnv1a64:0x101234a9968c688d
+replay seed=1338 env=host task=synthetic-gaussian-blobs-3class seed=1338 tau=0.70 margin=0.40 exit=0.433333 params=530 codes=fnv1a64:0x8ce22ce08530f0db probs=fnv1a64:0x3f4ad735986433f6 coarse=fnv1a64:0x7b7c75004645817f
+replay seed=1338 env=wasm32-wasip1 task=synthetic-gaussian-blobs-3class seed=1338 tau=0.70 margin=0.40 exit=0.433333 params=530 codes=fnv1a64:0x8ce22ce08530f0db probs=fnv1a64:0x43f22da4a0c7d96b coarse=fnv1a64:0x25bc5ffe606b25ce
+replay seed=1338 env=aarch64-unknown-linux-gnu task=synthetic-gaussian-blobs-3class seed=1338 tau=0.70 margin=0.40 exit=0.433333 params=530 codes=fnv1a64:0x8ce22ce08530f0db probs=fnv1a64:0x105c175fda63ec0c coarse=fnv1a64:0x7b7c75004645817f
+replay seed=1339 env=host task=synthetic-gaussian-blobs-3class seed=1339 tau=0.60 margin=0.20 exit=0.750000 params=530 codes=fnv1a64:0xfef244d76f571e37 probs=fnv1a64:0x09fd95e8baf2809a coarse=fnv1a64:0x2a0baec77af7f8cd
+replay seed=1339 env=wasm32-wasip1 task=synthetic-gaussian-blobs-3class seed=1339 tau=0.60 margin=0.20 exit=0.750000 params=530 codes=fnv1a64:0xfef244d76f571e37 probs=fnv1a64:0x419c7e22d83cba6c coarse=fnv1a64:0x44b3d6adac50aaf1
+replay seed=1339 env=aarch64-unknown-linux-gnu task=synthetic-gaussian-blobs-3class seed=1339 tau=0.60 margin=0.20 exit=0.750000 params=530 codes=fnv1a64:0xfef244d76f571e37 probs=fnv1a64:0xf0d064d234352b74 coarse=fnv1a64:0x2a0baec77af7f8cd
+replay seed=1340 env=host task=synthetic-gaussian-blobs-3class seed=1340 tau=0.60 margin=0.40 exit=0.500000 params=530 codes=fnv1a64:0x1b8564eca47891c2 probs=fnv1a64:0xc303d54b3577aca0 coarse=fnv1a64:0xf98dd54ad28e99e9
+replay seed=1340 env=wasm32-wasip1 task=synthetic-gaussian-blobs-3class seed=1340 tau=0.60 margin=0.40 exit=0.500000 params=530 codes=fnv1a64:0x1b8564eca47891c2 probs=fnv1a64:0x153506ecf72430bd coarse=fnv1a64:0xc4a3fd0715acc323
+replay seed=1340 env=aarch64-unknown-linux-gnu task=synthetic-gaussian-blobs-3class seed=1340 tau=0.60 margin=0.40 exit=0.500000 params=530 codes=fnv1a64:0x1b8564eca47891c2 probs=fnv1a64:0x38d60e1c22c37135 coarse=fnv1a64:0xf98dd54ad28e99e9
+replay seed=1341 env=host task=synthetic-gaussian-blobs-3class seed=1341 tau=0.50 margin=0.10 exit=0.733333 params=530 codes=fnv1a64:0xce8fbf142c4dfba7 probs=fnv1a64:0xfc08d9118bd43466 coarse=fnv1a64:0x05cde12f5e99470b
+replay seed=1341 env=wasm32-wasip1 task=synthetic-gaussian-blobs-3class seed=1341 tau=0.50 margin=0.10 exit=0.733333 params=530 codes=fnv1a64:0xce8fbf142c4dfba7 probs=fnv1a64:0xce1562dec3665e1b coarse=fnv1a64:0x608e2303f82d40cc
+replay seed=1341 env=aarch64-unknown-linux-gnu task=synthetic-gaussian-blobs-3class seed=1341 tau=0.50 margin=0.10 exit=0.733333 params=530 codes=fnv1a64:0xce8fbf142c4dfba7 probs=fnv1a64:0x2f95f342c97d5487 coarse=fnv1a64:0x05cde12f5e99470b
+replay seed=1342 env=host task=synthetic-gaussian-blobs-3class seed=1342 tau=0.60 margin=0.30 exit=0.841667 params=530 codes=fnv1a64:0x101eda989e8e8715 probs=fnv1a64:0xb2028bd0553994cf coarse=fnv1a64:0x66e41756f9d6be9c
+replay seed=1342 env=wasm32-wasip1 task=synthetic-gaussian-blobs-3class seed=1342 tau=0.60 margin=0.30 exit=0.841667 params=530 codes=fnv1a64:0x101eda989e8e8715 probs=fnv1a64:0x1da2924ecc011601 coarse=fnv1a64:0x66e41756f9d6be9c
+replay seed=1342 env=aarch64-unknown-linux-gnu task=synthetic-gaussian-blobs-3class seed=1342 tau=0.60 margin=0.30 exit=0.841667 params=530 codes=fnv1a64:0x101eda989e8e8715 probs=fnv1a64:0x46bf8c3b9cbce74c coarse=fnv1a64:0x66e41756f9d6be9c
+replay seed=1343 env=host task=synthetic-gaussian-blobs-3class seed=1343 tau=0.50 margin=0.20 exit=0.775000 params=530 codes=fnv1a64:0x61ea12caab980fee probs=fnv1a64:0x3e12e5c427dda5ad coarse=fnv1a64:0x9cfb21f5a492bfa2
+replay seed=1343 env=wasm32-wasip1 task=synthetic-gaussian-blobs-3class seed=1343 tau=0.50 margin=0.20 exit=0.775000 params=530 codes=fnv1a64:0x61ea12caab980fee probs=fnv1a64:0xe3b519c58c6079f2 coarse=fnv1a64:0xd8eb922be504d7fc
+replay seed=1343 env=aarch64-unknown-linux-gnu task=synthetic-gaussian-blobs-3class seed=1343 tau=0.50 margin=0.20 exit=0.775000 params=530 codes=fnv1a64:0x61ea12caab980fee probs=fnv1a64:0xbe6f1457dfe10881 coarse=fnv1a64:0x9cfb21f5a492bfa2
+replay seed=1344 env=host task=synthetic-gaussian-blobs-3class seed=1344 tau=0.50 margin=0.10 exit=0.858333 params=530 codes=fnv1a64:0xe8b037c040868542 probs=fnv1a64:0xa0535603b9ef2c3e coarse=fnv1a64:0x5be605e19d059ef1
+replay seed=1344 env=wasm32-wasip1 task=synthetic-gaussian-blobs-3class seed=1344 tau=0.50 margin=0.10 exit=0.858333 params=530 codes=fnv1a64:0xe8b037c040868542 probs=fnv1a64:0x66c497847809230d coarse=fnv1a64:0xc7d6a95f4695bb4a
+replay seed=1344 env=aarch64-unknown-linux-gnu task=synthetic-gaussian-blobs-3class seed=1344 tau=0.50 margin=0.10 exit=0.858333 params=530 codes=fnv1a64:0xe8b037c040868542 probs=fnv1a64:0xb6f57639d7485ff3 coarse=fnv1a64:0x5be605e19d059ef1
+replay seed=1345 env=host task=synthetic-gaussian-blobs-3class seed=1345 tau=0.50 margin=0.30 exit=0.708333 params=530 codes=fnv1a64:0xb2418e963bdb17af probs=fnv1a64:0x264ef5b7fa6907cc coarse=fnv1a64:0xf7ee8a0f4094b86d
+replay seed=1345 env=wasm32-wasip1 task=synthetic-gaussian-blobs-3class seed=1345 tau=0.50 margin=0.30 exit=0.708333 params=530 codes=fnv1a64:0xb2418e963bdb17af probs=fnv1a64:0xb2a7f793ed9e93f2 coarse=fnv1a64:0xe93d80b28820917f
+replay seed=1345 env=aarch64-unknown-linux-gnu task=synthetic-gaussian-blobs-3class seed=1345 tau=0.50 margin=0.30 exit=0.708333 params=530 codes=fnv1a64:0xb2418e963bdb17af probs=fnv1a64:0xf1da62b86d9e1a8f coarse=fnv1a64:0xf7ee8a0f4094b86d
+replay seed=1346 env=host task=synthetic-gaussian-blobs-3class seed=1346 tau=0.60 margin=0.40 exit=0.466667 params=530 codes=fnv1a64:0xe37eab0793003949 probs=fnv1a64:0x2fe3caf92b561b23 coarse=fnv1a64:0x8bd05d8eb2875f7d
+replay seed=1346 env=wasm32-wasip1 task=synthetic-gaussian-blobs-3class seed=1346 tau=0.60 margin=0.40 exit=0.466667 params=530 codes=fnv1a64:0xe37eab0793003949 probs=fnv1a64:0x7c73711c6009442b coarse=fnv1a64:0xb6518edee32c1bcc
+replay seed=1346 env=aarch64-unknown-linux-gnu task=synthetic-gaussian-blobs-3class seed=1346 tau=0.60 margin=0.40 exit=0.466667 params=530 codes=fnv1a64:0xe37eab0793003949 probs=fnv1a64:0x2f8009e47dcec453 coarse=fnv1a64:0x8bd05d8eb2875f7d
+== drift summary ==
+aarch64-unknown-linux-gnu: seeds=10/10 decision-identical=10 replay exact/drift/mismatch=0/10/0 numeric differing=31/1190 max|delta|=3.760e-04 (temperature.fine)
+wasm32-wasip1: seeds=10/10 decision-identical=10 replay exact/drift/mismatch=0/10/0 numeric differing=79/1190 max|delta|=3.780e-04 (temperature.coarse)
+summary: runs/011-replay-drift/summary.json

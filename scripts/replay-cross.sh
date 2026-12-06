@@ -12,11 +12,18 @@
 #                  ln, dan tanh berasal dari libm target masing-masing.
 #                  Selisih digest probabilitas dilaporkan sebagai `drift`,
 #                  bukan disembunyikan sebagai `match`.
+#   4. ISA       — aarch64-unknown-linux-gnu (ELF ARM 64-bit) dijalankan
+#                  lewat qemu-aarch64-static. Ini biner native ARM yang
+#                  benar-benar dieksekusi, bukan bytecode; tetap bukan
+#                  perangkat keras ARM, jadi hasilnya dilaporkan sebagai
+#                  emulasi user-mode.
 #
 # Usage:
 #   ./scripts/replay-cross.sh
 #   JEJUMA_REPLAY_TOOLCHAINS="1.88.0 1.90.0" ./scripts/replay-cross.sh
 #   JEJUMA_REPLAY_REQUIRE=1 ./scripts/replay-cross.sh   # skip = gagal
+#   JEJUMA_REPLAY_AARCH64_LINKER=/path/aarch64-linux-gnu-gcc \
+#     JEJUMA_REPLAY_AARCH64_SYSROOT=/path/rootfs ./scripts/replay-cross.sh
 #
 # Menulis runs/010-replay-cross/report.txt dan keluar non-zero bila ada
 # pemeriksaan yang dijalankan tetapi tidak cocok.
@@ -28,6 +35,10 @@ export PATH="$HOME/.cargo/bin:$PATH"
 OUT="${OUT:-runs/010-replay-cross}"
 TOOLCHAINS="${JEJUMA_REPLAY_TOOLCHAINS:-1.88.0}"
 WASM_TARGET="${JEJUMA_REPLAY_WASM_TARGET:-wasm32-wasip1}"
+AARCH64_TARGET="${JEJUMA_REPLAY_AARCH64_TARGET:-aarch64-unknown-linux-gnu}"
+AARCH64_RUNNER="${JEJUMA_REPLAY_AARCH64_RUNNER:-qemu-aarch64-static}"
+AARCH64_SYSROOT="${JEJUMA_REPLAY_AARCH64_SYSROOT:-}"
+AARCH64_LINKER="${JEJUMA_REPLAY_AARCH64_LINKER:-}"
 REQUIRE="${JEJUMA_REPLAY_REQUIRE:-0}"
 
 TOKENIZER_GOLDEN=runs/008-ncm-tokenizer/metrics.json
@@ -182,11 +193,66 @@ else
   fi
 fi
 
+# --- 4. ISA: aarch64 native (emulasi user-mode) -------------------------
+if [ -z "$AARCH64_LINKER" ]; then
+  if [ -x scripts/replay-aarch64-linker.sh ] && command -v zig >/dev/null 2>&1; then
+    AARCH64_LINKER="$PWD/scripts/replay-aarch64-linker.sh"
+  elif command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then
+    AARCH64_LINKER=aarch64-linux-gnu-gcc
+  fi
+fi
+
+run_aarch64() {
+  if [ -n "$AARCH64_SYSROOT" ]; then
+    "$AARCH64_RUNNER" -L "$AARCH64_SYSROOT" "$@"
+  else
+    "$AARCH64_RUNNER" "$@"
+  fi
+}
+
+if ! command -v rustup >/dev/null 2>&1 ||
+  ! rustup target list --installed --toolchain "stable-$HOST_TARGET" 2>/dev/null | grep -qx "$AARCH64_TARGET"; then
+  skip "target $AARCH64_TARGET not installed (rustup target add $AARCH64_TARGET)"
+elif ! command -v "$AARCH64_RUNNER" >/dev/null 2>&1; then
+  skip "$AARCH64_RUNNER not found in PATH; cannot run $AARCH64_TARGET"
+elif [ -z "$AARCH64_LINKER" ]; then
+  skip "no aarch64 cross linker (install zig, or set JEJUMA_REPLAY_AARCH64_LINKER)"
+else
+  linker_var="CARGO_TARGET_$(printf '%s' "$AARCH64_TARGET" | tr 'a-z-' 'A-Z_')_LINKER"
+  if ! env "$linker_var=$AARCH64_LINKER" cargo build -q --release \
+    -p jeumpa-ncm --bin tokenizer_evidence --target "$AARCH64_TARGET" 2>"$TMP/aarch64-build.err" ||
+    ! env "$linker_var=$AARCH64_LINKER" cargo build -q --release \
+      -p jeumpa-ncm --example ncm_baseline --target "$AARCH64_TARGET" 2>>"$TMP/aarch64-build.err"; then
+    skip "$AARCH64_TARGET could not build the harness: $(tail -1 "$TMP/aarch64-build.err")"
+  else
+    A64_BIN="target/$AARCH64_TARGET/release"
+    A64_RUNNER_LABEL="$(basename "$AARCH64_RUNNER")"
+    a64_tok=$(check_tokenizer run_aarch64 "$A64_BIN/tokenizer_evidence")
+    a64_replay=$(check_replay run_aarch64 "$A64_BIN/examples/ncm_baseline" \
+      1337 "$TMP/aarch64" synthetic --replay)
+    report_env "target-$AARCH64_TARGET" "$AARCH64_TARGET" "$HOST_RUSTC" \
+      "$A64_RUNNER_LABEL (user-mode)" "$a64_tok" "$a64_replay"
+    if [ "$a64_replay" = drift ]; then
+      a64_line=$(run_aarch64 "$A64_BIN/examples/ncm_baseline" \
+        1337 "$TMP/aarch64" synthetic --replay 2>/dev/null)
+      note "drift detail: $AARCH64_TARGET probs=$(printf '%s\n' "$a64_line" | sed -nE 's/.* probs=([^ ]+).*/\1/p') coarse=$(printf '%s\n' "$a64_line" | sed -nE 's/.* coarse=([^ ]+).*/\1/p')"
+    fi
+    A64_METRICS_DIR="$OUT/$AARCH64_TARGET/synthetic-seed-1337"
+    mkdir -p "$A64_METRICS_DIR"
+    if run_aarch64 "$A64_BIN/examples/ncm_baseline" 1337 "$A64_METRICS_DIR" synthetic \
+      >/dev/null 2>"$TMP/aarch64-metrics.err"; then
+      note "metrics artifact: $A64_METRICS_DIR/metrics.json"
+    else
+      fail "metrics run on $AARCH64_TARGET failed: $(tail -1 "$TMP/aarch64-metrics.err")"
+    fi
+  fi
+fi
+
 drifts=$(grep -c 'replay=drift' "$REPORT" || true)
 if [ "$FAILED" -ne 0 ]; then
   note "result: FAILED (see lines above)"
 elif [ "${drifts:-0}" -gt 0 ]; then
-  note "result: exact on every native environment; $drifts environment(s) drift on probability digests only (see drift detail)"
+  note "result: exact on the host and the second toolchain; $drifts environment(s) drift on probability digests only (see drift detail)"
 else
   note "result: identical across all executed environments"
 fi

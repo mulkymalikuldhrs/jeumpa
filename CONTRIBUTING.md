@@ -48,7 +48,9 @@ kode, format massal, dan perubahan desain yang tidak berkaitan.
 
 ## Standar teknis
 
-- Rust untuk core, inference, dan serving.
+- Rust untuk core, inference, dan serving. MSRV dikunci `1.88`
+  (`rust-version` di `Cargo.toml`); `./scripts/verify.sh` mengompilasi
+  seluruh target dengan toolchain itu bila terpasang.
 - Python hanya di `train/` untuk training/evaluasi.
 - ONNX sebagai kontrak model.
 - Total parameter neural yang dimuat bersama tidak boleh melebihi 40M.

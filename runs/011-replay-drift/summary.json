@@ -1,0 +1,141 @@
+{
+  "session": "011-replay-drift",
+  "task": "synthetic-gaussian-blobs-3class",
+  "seeds": [
+    1337,
+    1338,
+    1339,
+    1340,
+    1341,
+    1342,
+    1343,
+    1344,
+    1345,
+    1346
+  ],
+  "note": "Each environment is compared with host on the same seed; latency fields are excluded.",
+  "environments": {
+    "aarch64-unknown-linux-gnu": {
+      "seeds_compared": 10,
+      "missing_seeds": [],
+      "replay_exact_seeds": 0,
+      "replay_digest_drift_seeds": 10,
+      "replay_mismatch_seeds": 0,
+      "decision_fields_identical_seeds": 10,
+      "numeric_fields_compared": 1190,
+      "numeric_fields_differing": 31,
+      "max_abs_delta": 0.000376,
+      "max_abs_delta_field": "temperature.fine",
+      "non_numeric_differences": [],
+      "per_field": {
+        "temperature.fine": {
+          "seeds": 10,
+          "max_abs_delta": 0.000376,
+          "mean_abs_delta": 5.32e-05
+        },
+        "paths.fine.ece": {
+          "seeds": 5,
+          "max_abs_delta": 4.7e-05,
+          "mean_abs_delta": 1.18e-05
+        },
+        "paths.fine.metrics.nll": {
+          "seeds": 6,
+          "max_abs_delta": 1.5e-05,
+          "mean_abs_delta": 3.333333e-06
+        },
+        "paths.fine.metrics.brier": {
+          "seeds": 4,
+          "max_abs_delta": 1.1e-05,
+          "mean_abs_delta": 3.5e-06
+        },
+        "paths.combined.metrics.nll": {
+          "seeds": 2,
+          "max_abs_delta": 9e-06,
+          "mean_abs_delta": 5e-06
+        },
+        "paths.combined.metrics.brier": {
+          "seeds": 1,
+          "max_abs_delta": 7e-06,
+          "mean_abs_delta": 7e-06
+        },
+        "paths.combined.ece": {
+          "seeds": 3,
+          "max_abs_delta": 2e-06,
+          "mean_abs_delta": 1.333333e-06
+        }
+      }
+    },
+    "wasm32-wasip1": {
+      "seeds_compared": 10,
+      "missing_seeds": [],
+      "replay_exact_seeds": 0,
+      "replay_digest_drift_seeds": 10,
+      "replay_mismatch_seeds": 0,
+      "decision_fields_identical_seeds": 10,
+      "numeric_fields_compared": 1190,
+      "numeric_fields_differing": 79,
+      "max_abs_delta": 0.000378,
+      "max_abs_delta_field": "temperature.coarse",
+      "non_numeric_differences": [
+        "dataset.sha256"
+      ],
+      "per_field": {
+        "temperature.coarse": {
+          "seeds": 8,
+          "max_abs_delta": 0.000378,
+          "mean_abs_delta": 0.000152875
+        },
+        "temperature.fine": {
+          "seeds": 9,
+          "max_abs_delta": 0.000376,
+          "mean_abs_delta": 6.4666667e-05
+        },
+        "paths.fine.ece": {
+          "seeds": 8,
+          "max_abs_delta": 4.7e-05,
+          "mean_abs_delta": 8.75e-06
+        },
+        "paths.coarse.ece": {
+          "seeds": 8,
+          "max_abs_delta": 4e-05,
+          "mean_abs_delta": 6.875e-06
+        },
+        "paths.combined.metrics.nll": {
+          "seeds": 9,
+          "max_abs_delta": 1.7e-05,
+          "mean_abs_delta": 4.111111e-06
+        },
+        "paths.coarse.metrics.nll": {
+          "seeds": 7,
+          "max_abs_delta": 1.6e-05,
+          "mean_abs_delta": 4.142857e-06
+        },
+        "paths.fine.metrics.nll": {
+          "seeds": 5,
+          "max_abs_delta": 1.5e-05,
+          "mean_abs_delta": 4.2e-06
+        },
+        "paths.combined.ece": {
+          "seeds": 8,
+          "max_abs_delta": 1.4e-05,
+          "mean_abs_delta": 4.25e-06
+        },
+        "paths.fine.metrics.brier": {
+          "seeds": 3,
+          "max_abs_delta": 1.1e-05,
+          "mean_abs_delta": 4.333333e-06
+        },
+        "paths.combined.metrics.brier": {
+          "seeds": 7,
+          "max_abs_delta": 9e-06,
+          "mean_abs_delta": 4.142857e-06
+        },
+        "paths.coarse.metrics.brier": {
+          "seeds": 7,
+          "max_abs_delta": 7e-06,
+          "mean_abs_delta": 2.714286e-06
+        }
+      }
+    }
+  }
+}

@@ -26,12 +26,25 @@ setiap perubahan dokumentasi.
 - `scripts/replay-cross.sh` dan `runs/010-replay-cross/`: replay NCM
   diperluas ke luar satu mesin. rustc 1.88.0 dan 1.100.1 menghasilkan
   tokenizer dan digest predictor identik byte demi byte pada target yang
-  sama; `wasm32-wasip1` di wasmtime menghasilkan tokenizer identik tetapi
-  digest probabilitas predictor bergeser karena `exp`/`ln`/`tanh` memakai
-  libm target. Medan keputusan tetap sama dan metrik agregat berbeda
-  ≤5e-5 pada seed 1337. Batas: target bytecode, bukan ARM native; tanpa
-  root/qemu target native lain tidak dijalankan. `tests/evidence.rs`
-  mengunci cakupan bukti (host, toolchain lain, target lain).
+  sama; `wasm32-wasip1` di wasmtime dan biner native
+  `aarch64-unknown-linux-gnu` di qemu-user menghasilkan tokenizer identik
+  tetapi digest probabilitas predictor bergeser karena `exp`/`ln`/`tanh`
+  memakai libm target. Pada aarch64 hanya fine path (`tanh`) yang
+  bergeser; `coarse` dan digest dataset identik. Medan keputusan tetap
+  sama pada seed 1337. `tests/evidence.rs` mengunci cakupan bukti (host,
+  toolchain lain, target bytecode, ISA ARM).
+- `scripts/replay-drift.sh`, `train/ncm_drift.py`, dan
+  `runs/011-replay-drift/`: geseran lintas lingkungan diukur pada 10 seed
+  sintetis. Semua medan keputusan identik di 10/10 seed untuk aarch64 dan
+  wasm32; hanya besaran probabilitas/kalibrasi bergeser, maksimum 3,78e-4
+  (temperature) dan ≤1,7e-5 pada NLL/Brier agregat.
+- `docs/adr/0008-libm-deterministik.md`: usulan mengganti `exp`/`ln`/`tanh`
+  jalur keputusan dengan `libm` Rust murni yang dipin (MIT OR Apache-2.0)
+  agar replay lintas arsitektur bisa diklaim bit-exact. Belum diterapkan;
+  konsekuensinya semua angka `runs/` harus diregenerasi.
+- MSRV dikunci di `1.88` (`rust-version` workspace dan semua crate).
+  rustc 1.85.0 gagal build karena `slice::as_chunks` masih unstable;
+  `scripts/verify.sh` memeriksa build dengan 1.88.0 bila terpasang.
 - `crates/jeumpa-ncm/src/bin/tokenizer_evidence.rs` dan
   `runs/008-ncm-tokenizer/`: bukti terukur tahap A pada 1.024 vektor dengan
   codebook acak ber-seed tetap — mean MSE 2,116/1,700/1,554 untuk 1/2/4

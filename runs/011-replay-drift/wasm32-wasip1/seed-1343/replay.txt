@@ -1,0 +1,1 @@
+task=synthetic-gaussian-blobs-3class seed=1343 tau=0.50 margin=0.20 exit=0.775000 params=530 codes=fnv1a64:0x61ea12caab980fee probs=fnv1a64:0xe3b519c58c6079f2 coarse=fnv1a64:0xd8eb922be504d7fc

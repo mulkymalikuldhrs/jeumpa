@@ -44,10 +44,10 @@ fn two_processes_produce_the_same_evidence() {
 }
 
 /// Bukti replay lintas lingkungan (`scripts/replay-cross.sh`) harus tetap
-/// menyertakan sumbu toolchain dan target, dan tidak boleh di-commit dalam
-/// keadaan ada pemeriksaan yang gagal.
+/// menyertakan sumbu toolchain, target bytecode, dan ISA native, dan tidak
+/// boleh di-commit dalam keadaan ada pemeriksaan yang gagal.
 #[test]
-fn cross_environment_evidence_covers_two_axes() {
+fn cross_environment_evidence_covers_three_axes() {
     let report = include_str!("../../../runs/010-replay-cross/report.txt");
     let environments: Vec<&str> = report
         .lines()
@@ -78,7 +78,13 @@ fn cross_environment_evidence_covers_two_axes() {
         environments
             .iter()
             .any(|line| line.contains("target=wasm32-wasip1")),
-        "no second target in the evidence"
+        "no bytecode target in the evidence"
+    );
+    assert!(
+        environments
+            .iter()
+            .any(|line| line.contains("target=aarch64-unknown-linux-gnu")),
+        "no native ARM ISA in the evidence"
     );
     assert!(
         environments
@@ -87,5 +93,61 @@ fn cross_environment_evidence_covers_two_axes() {
             .count()
             >= 2,
         "host and the second toolchain must match exactly"
+    );
+}
+
+/// Bukti drift 10 seed (`scripts/replay-drift.sh`): setiap lingkungan harus
+/// mempertahankan seluruh medan keputusan pada 10/10 seed, dan geseran
+/// besaran harus tetap di bawah toleransi yang dilaporkan (<1e-3).
+#[test]
+fn ten_seed_drift_keeps_decisions_within_tolerance() {
+    let summary = include_str!("../../../runs/011-replay-drift/summary.json");
+    for seed in 1337..=1346 {
+        assert!(
+            summary.contains(&format!("\n    {seed}")),
+            "seed {seed} is missing from the drift evidence"
+        );
+    }
+    for environment in ["aarch64-unknown-linux-gnu", "wasm32-wasip1"] {
+        assert!(
+            summary.contains(&format!("\"{environment}\": {{")),
+            "environment {environment} is missing from the drift evidence"
+        );
+    }
+    assert_eq!(
+        summary
+            .matches("\"decision_fields_identical_seeds\": 10")
+            .count(),
+        2,
+        "every environment must keep every decision field on all 10 seeds"
+    );
+    assert_eq!(
+        summary.matches("\"replay_mismatch_seeds\": 0").count(),
+        2,
+        "a replay line disagreed on fields other than the probability digests"
+    );
+    assert!(
+        summary.contains("\"replay_digest_drift_seeds\": 10"),
+        "the drift evidence no longer records digest-only drift"
+    );
+
+    let mut maxima = 0usize;
+    for (index, _) in summary.match_indices("\"max_abs_delta\": ") {
+        let rest = &summary[index + "\"max_abs_delta\": ".len()..];
+        let value = rest
+            .split([',', '\n'])
+            .next()
+            .expect("a value after max_abs_delta")
+            .parse::<f64>()
+            .expect("max_abs_delta must be numeric");
+        assert!(
+            value < 1e-3,
+            "measured drift {value} exceeds the reported tolerance"
+        );
+        maxima += 1;
+    }
+    assert!(
+        maxima >= 2,
+        "expected per-environment max_abs_delta entries"
     );
 }

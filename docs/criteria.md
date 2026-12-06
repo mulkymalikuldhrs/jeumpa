@@ -124,7 +124,9 @@ berhenti sampai ada rancangan baru.
 ## Gate 5 · Time-series/market
 
 Dataset, target, horizon, split, dan asumsi biaya ditetapkan lebih dulu
-di ADR-0007. Data belum diunduh, jadi belum ada angka yang diklaim.
+di ADR-0007. Data sudah diunduh dan dipin di `configs/datasets.yaml`
+(versi 802, SHA256 `1ad97b18…`), tetapi belum ada angka model yang
+diklaim.
 
 - [ ] Split kronologis dan anti-lookahead tests hijau.
 - [ ] Target/horizon/unit didefinisikan.

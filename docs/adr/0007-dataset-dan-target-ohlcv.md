@@ -1,7 +1,7 @@
 # ADR-0007 — Dataset OHLCV dan definisi target Fase 5
 
-- Status: diterima sebagai rancangan; data belum diunduh dan belum ada
-  angka yang diklaim
+- Status: diterima; data sudah diunduh dan dipin (versi 802, 2026-12-06),
+  tetapi belum ada angka model yang diklaim
 - Tanggal: 2026-12-04
 - Prinsip: #1, #5, #6, #7, #9
 - Terkait: ADR-0005 (bukti di `runs/`), ADR-0006 (Kronos hanya pembanding,

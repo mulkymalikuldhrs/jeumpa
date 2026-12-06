@@ -179,10 +179,12 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
 ## Fase 5 · Domain extension: time-series/market
 
 Dataset, target, horizon, dan aturan pembanding ditetapkan di ADR-0007
-(Bitstamp BTC/USD 1 menit via Kaggle, CC BY-SA 4.0). Data belum diunduh.
+(Bitstamp BTC/USD 1 menit via Kaggle, CC BY-SA 4.0). Data sudah diunduh
+(versi 802) dan dipin di `configs/datasets.yaml`.
 
-- [ ] Unduh dataset ADR-0007, pin versi dan SHA256 di
-  `configs/datasets.yaml`, lalu catat baris yang dibuang.
+- [x] Unduh dataset ADR-0007, pin versi dan SHA256 di
+  `configs/datasets.yaml`, lalu catat baris yang dibuang: 7.852.603 baris,
+  1.312.419 dibuang (volume 0 dan OHLC identik), 6.540.184 dipertahankan.
 - [ ] Tahap D · Kronos: data OHLCV berlisensi, split kronologis,
   anti-lookahead, baseline per horizon, lalu Kronos varian terkecil sebagai
   pembanding. Bobot tidak disimpan di repo; catat nama, versi, hash, dan

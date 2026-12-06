@@ -109,7 +109,8 @@ sama, belum lintas arsitektur.
 
 ## Gate 4 · Hierarchical/NCM — opsional
 
-Diukur 2026-12-05 (`runs/009-ncm-baseline/`): baseline ada, parameter 530/
+Diukur 2026-12-05 (`runs/009-ncm-baseline/`) dan diulang 2026-12-06 di
+`runs/004-ncm-baseline/` dengan angka per seed identik: baseline ada, parameter 530/
 3.472, metrik dibandingkan pada 10 seed di dua tugas, tetapi NLL dan Brier
 lebih buruk di luar satu stderr dan selective risk lebih buruk, sehingga
 tidak ada manfaat yang terukur. Semua kotak di bawah tetap terbuka; NCM

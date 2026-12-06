@@ -100,7 +100,7 @@ One phase, one gate. A gate passes only when all five exist: green tests, metric
 | 1 · Probability baseline | binary/multiclass distributions, logistic baseline, small MLP, Brier/NLL | **passed (synthetic + real WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **passed with stated limits**: all measured; OOD measured on a real external cohort, where both detectors have high false-negative rates |
 | 3 · Rust inference | ONNX contract/export/load, Python↔Rust parity, replay, latency/RAM | **passed with stated limits**: contract/export/parity for linear and MLP, cross-process replay identical, p95 0.014/0.070 ms and ~6 MB resident RAM, offline replay identical. Measured on a 2 vCPU/4 GiB host, small graphs only |
-| 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research: Stage A measured (`runs/008-ncm-tokenizer/`); Stage B coarse-to-fine and early exit measured on 10 seeds and **stopped** — NLL 0.751/0.228 vs 0.671/0.119 for the Gate 1 baseline, so Gate 4 stays open (`runs/009-ncm-baseline/`) |
+| 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research: Stage A measured (`runs/008-ncm-tokenizer/`); Stage B coarse-to-fine and early exit measured on 10 seeds and **stopped** — NLL 0.751/0.228 vs 0.671/0.119 for the Gate 1 baseline, so Gate 4 stays open (`runs/004-ncm-baseline/`; first run in `runs/009-ncm-baseline/`) |
 | 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | planned |
 | 6 · Serving | structured API, CLI; WASM after runtime stability | planned |
 | 7 · Agent tools | sandbox, diff review, audit log | deferred |

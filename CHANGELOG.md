@@ -170,6 +170,20 @@ atribusi, definisi label) dan entri `configs/datasets.yaml`.
   `USABLE.md` untuk kedua crate, dan `configs/prob_baseline.yaml`.
 
 ### Changed
+- Tahap B ADR-0006 diukur ulang pada path yang ditetapkan rancangan §7,
+  `runs/004-ncm-baseline/`, memakai harness beku yang sama; angka per seed
+  identik dengan `runs/009-ncm-baseline/` selain latensi dan metadata sesi,
+  dan run pertama itu dibiarkan utuh. Rujukan bukti NCM di README, TODO,
+  `docs/criteria.md`, `docs/architecture.md`, dan `USABLE.md` crate kini
+  menunjuk path 004.
+- Dokumentasi diselaraskan dengan isi repository: klaim attention dan
+  modul Bahasa Aceh di ADR-0005 dikoreksi dengan catatan bertanggal
+  (keputusan tidak berubah), kalimat rencana attention di
+  `docs/blueprint.md` tidak lagi menyatakan komponen itu sudah ada,
+  status crate di `docs/architecture.md`
+  diperbarui (`jeumpa-onnx` dan `jeumpa-ncm` terisi, predictor
+  coarse-to-fine ada), nama direktori `runs/` di ADR-0008 ditulis lengkap,
+  dan checkbox tahap B di TODO ditutup sesuai bukti.
 - `train/seed_sweep.py` kini juga menulis blok `confidence_intervals`
   (percentile bootstrap 10.000 resampel atas 10 seed, dengan seed/split
   sebagai unit resampling, PRNG seed tetap sehingga replayable; plus

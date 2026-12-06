@@ -75,8 +75,10 @@ disembunyikan oleh "toleransi" yang berbeda-beda.
 
 Buruk: menambah satu dependensi; `exp`/`ln`/`tanh` Rust murni bisa lebih
 lambat dari glibc dan harus diukur ulang terhadap target <500 ms; semua
-angka di `runs/008`, `runs/009`, `runs/010`, dan `runs/011` berubah dan
-harus ditulis sebagai sesi baru, bukan ditimpa diam-diam.
+angka di `runs/008-ncm-tokenizer`, `runs/009-ncm-baseline`,
+`runs/010-replay-cross`, `runs/011-replay-drift`, dan
+`runs/004-ncm-baseline` berubah dan harus ditulis sebagai sesi baru, bukan
+ditimpa diam-diam.
 
 Yang harus diubah bila diterapkan: `Cargo.toml` workspace dan crate
 `jeumpa-core`/`jeumpa-decide`/`jeumpa-ncm`; tes yang mengunci nilai

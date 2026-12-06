@@ -85,5 +85,5 @@ keduanya tidak masuk jalur keputusan (ADR-0006).
 
 ## Optimisasi setelah baseline
 - Q4/ternary quantization hanya setelah bottleneck terukur.
-- Attention yang sudah ada boleh dipakai sebagai eksperimen encoder.
+- Attention, bila kelak diimplementasikan, boleh dipakai sebagai eksperimen encoder; snapshot ini belum memuatnya (lihat ADR-0005 dan `docs/architecture.md`).
 - Tidak ada training LLM/char-LM sebagai prasyarat probability engine.

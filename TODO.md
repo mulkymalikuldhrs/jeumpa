@@ -150,13 +150,14 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   belum dilatih.
 - [x] Tahap B · NCM-2 diukur dan **dihentikan**: predictor coarse-to-fine
   dan early exit sudah ada (`jeumpa-ncm::predictor`) dan diuji pada 10 seed
-  sintetis + WDBC di `runs/009-ncm-baseline/` (nomor 004 sudah dipakai
-  sweep Gate 1/2). Hasil: NLL gabungan 0,7507/0,2277 versus logistic
+  sintetis + WDBC di `runs/004-ncm-baseline/`, path yang ditetapkan §7
+  rancangan (run pertama 2026-12-05 ada di `runs/009-ncm-baseline/`; angka
+  per seed identik, hanya latensi dan metadata sesi berbeda). Hasil: NLL gabungan 0,7507/0,2277 versus logistic
   0,6709/0,1189, Brier lebih buruk > 1 stderr di kedua tugas, selective
   risk 0,2433/0,0382 versus 0,2069/0,0202. Parameter 530/3.472 (lulus
   batas), ECE dan coverage di dalam toleransi, tetapi tidak ada manfaat
   pada poin 5 rancangan. Gate 4 tetap `[ ]`; tidak ada lanjutan model yang
-  lebih besar dari data ini. Rincian: `runs/009-ncm-baseline/REPORT.md`.
+  lebih besar dari data ini. Rincian: `runs/004-ncm-baseline/REPORT.md`.
 - [ ] Kembali ke predictor hanya jika ada rancangan baru: codebook yang
   lebih baik, tugas yang lebih besar, atau justifikasi biaya yang berbeda.
   Percobaan ulang dengan ambang yang dilonggarkan tidak sah.
@@ -167,8 +168,10 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   render teks, hasil di `runs/007-laya-comparison/`. Laya mengembalikan
   satu kelas untuk semua 57 baris (akurasi 0,4035 = mayoritas) dan lebih
   buruk dari baseline; dicatat sebagai kolaps, bukan kemampuan Laya.
-- [ ] Tetapkan baseline pembanding dari Fase 1–3.
-- [ ] Implementasikan residual VQ/tokenizer hanya jika sesuai dengan tugas.
+- [x] Tetapkan baseline pembanding dari Fase 1–3: `runs/004-seed-sweep/`
+  (10 seed sintetis + WDBC) dipakai sebagai pembanding Gate 1 oleh tahap B.
+- [x] Implementasikan residual VQ/tokenizer hanya jika sesuai dengan tugas:
+  dipakai sebagai codec NCM tahap A, bukti di `runs/008-ncm-tokenizer/`.
 - [x] Uji hierarchical predictor dan coarse-to-fine inference.
 - [x] Uji early exit; laporkan trade-off latency vs Brier/NLL/ECE/coverage.
 - [x] Buktikan manfaat pada held-out data sebelum menambah kompleksitas —

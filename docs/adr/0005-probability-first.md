@@ -18,6 +18,13 @@ probabilitas dasar dapat dibuktikan. Repository juga memiliki
 implementasi attention dan modul Bahasa Aceh; keberadaan komponen itu
 tidak mengubah prioritas produk.
 
+> **Koreksi (2026-12-06).** Kalimat di atas keliru secara faktual dan
+> dicatat di sini, bukan dihapus, agar jejak ADR tetap utuh. Snapshot
+> repository tidak pernah memuat implementasi attention maupun modul/crate
+> Bahasa Aceh; yang ada adalah rencana modul offline yang belum
+> diimplementasikan (lihat `docs/architecture.md`). Koreksi ini tidak
+> mengubah keputusan probability-first.
+
 ## Keputusan
 
 Jeumpa menggunakan **probability-first development strategy**.

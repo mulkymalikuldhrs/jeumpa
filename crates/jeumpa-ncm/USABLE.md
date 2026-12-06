@@ -3,7 +3,8 @@
 Tahap A dan B ADR-0006 sudah diukur. Tahap A: tokenizer residual-VQ
 deterministik, dengan bukti di `runs/008-ncm-tokenizer/`. Tahap B:
 predictor coarse-to-fine dengan early exit, diukur pada 10 seed sintetis
-dan WDBC di `runs/009-ncm-baseline/` — hasilnya **negatif**, jadi NCM tidak
+dan WDBC di `runs/004-ncm-baseline/` (run pertama di
+`runs/009-ncm-baseline/`) — hasilnya **negatif**, jadi NCM tidak
 dipromosikan dan Gate 4 tetap `[ ]`. Belum ada generator.
 
 ## Bisa
@@ -56,7 +57,7 @@ akan muncul sebagai keluaran yang berbeda dan menggagalkan tes.
 - **Mengalahkan baseline Gate 1.** Sudah diukur dan **tidak**: NCM 10 seed
   memberi NLL 0,7507 (sintetis) dan 0,2277 (WDBC) versus 0,6709/0,1189
   untuk logistic pada split yang sama, dan Brier juga lebih buruk di luar
-  satu stderr. Rincian dan keputusan berhenti: `runs/009-ncm-baseline/`.
+  satu stderr. Rincian dan keputusan berhenti: `runs/004-ncm-baseline/`.
 - **Manfaat early exit.** Exit rate 0,689 (sintetis) dan 0,474 (WDBC),
   tetapi latensi fine path hanya 1–4,5 µs/baris, jadi penghematannya
   mikro dan tidak dibarengi metrik yang setara.
@@ -122,4 +123,4 @@ predictor, tes integrasi, dan 1 doctest:
   (`predictor::tests`).
 
 Metrik tahap A ada di `runs/008-ncm-tokenizer/` dan tahap B di
-`runs/009-ncm-baseline/`.
+`runs/004-ncm-baseline/` (run pertama: `runs/009-ncm-baseline/`).

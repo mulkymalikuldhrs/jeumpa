@@ -43,7 +43,8 @@ Structured output + audit metadata
 ## Kontrak konseptual
 
 Kontrak trait berikut adalah rencana, bukan modul yang sudah ada.
-Hanya `jeumpa-core` dan `jeumpa-decide` yang terisi pada snapshot ini.
+`jeumpa-core`, `jeumpa-decide`, `jeumpa-onnx`, dan `jeumpa-ncm` sudah
+terisi; `jeumpa-market` dan `jeumpa-serve` masih kerangka kosong.
 
 ```rust
 trait Codec {
@@ -81,8 +82,10 @@ dengan tes kontrak; jangan mengklaim modul tersebut sudah ada.
   tokenizer residual-VQ deterministik (encode/decode/quantize, penolakan
   input non-finite), dikunci oleh fixture golden di
   `crates/jeumpa-ncm/data/golden-tokenizer.txt` dan dibuktikan sama di
-  proses terpisah lewat bin `ncm_codes`. Predictor coarse-to-fine belum
-  ada.
+  proses terpisah lewat bin `ncm_codes`. Tahap B juga selesai: predictor
+  coarse-to-fine dengan early exit ada di `jeumpa-ncm::predictor` dan
+  diukur pada 10 seed sintetis + WDBC di `runs/004-ncm-baseline/`; hasilnya
+  negatif terhadap baseline Gate 1, jadi Gate 4 tetap terbuka.
 - `jeumpa-market`: adapter time-series, backtest, dan risk gate domain.
 - `jeumpa-serve`: CLI dan API structured inference.
 

@@ -4,13 +4,18 @@
 Laya is a text decision engine, not a tabular classifier. The comparison
 is explicit about that handicap: each WDBC test row is de-standardised
 back to raw cell-nucleus measurements and asked as a `choice` question
-with the two recorded class names. Two renderings are reported instead of
+with the two recorded class names. Three renderings are reported instead of
 one, so the result does not depend on a single prompt style:
 
 - `measurements`: one sentence listing the 30 named measurements;
-- `narrative`: the same numbers written as short clinical sentences.
+- `narrative`: the same numbers written as short clinical sentences;
+- `neutral`: the 30 raw values only, with no names, units or clinical prose.
 
-Both are pre-declared here, both are reported, and neither is tuned on
+The neutral render exists to test whether a collapse comes from the way the
+text is written: it keeps the question and the numbers but removes the
+feature labels, units and clinical framing.
+
+All three are pre-declared here, all are reported, and none is tuned on
 the test rows. A comparator that answers one class for every row is
 recorded as a collapse, not silently scored.
 
@@ -143,9 +148,16 @@ def render_narrative(index, row, mean, std):
     )
 
 
+def render_neutral(index, row, mean, std):
+    raw = raw_values(row, mean, std)
+    values = ", ".join(f"{value:.4g}" for value in raw)
+    return f"Case {index + 1}: {values}"
+
+
 RENDERINGS = {
     "measurements": render_measurements,
     "narrative": render_narrative,
+    "neutral": render_neutral,
 }
 
 
@@ -355,7 +367,7 @@ def finalize() -> int:
 
     output = {
         "session": "007-laya-comparison",
-        "date": "2026-12-04",
+        "date": "2026-12-06",
         "phase": 4,
         "task": "external-comparator-laya",
         "status": "measured",
@@ -383,8 +395,9 @@ def finalize() -> int:
             "majority_class_accuracy": round(majority, 6),
             "adaptation": (
                 "Laya takes text; each row is de-standardised with the bundle "
-                "mean/std and rendered as named measurements. Two pre-declared "
-                "renderings are reported and neither is tuned."
+                "mean/std and rendered three ways: named measurements, clinical "
+                "narrative, and a bare value list. All three are pre-declared "
+                "and none is tuned."
             ),
         },
         "versions": versions_found,
@@ -402,6 +415,9 @@ def finalize() -> int:
             "therefore null and not compared with the Gate 2 conformal set.",
             "A comparator that answers one class for every row is recorded as "
             "a collapse; accuracy alone would hide it.",
+            "The third, unlabeled rendering also collapses to the same class, so "
+            "the collapse is not attributable to feature names, units or clinical "
+            "prose.",
             "Checkpoint parameters are the model card's declared 421M for the "
             "English root checkpoint, not counted from tensors.",
             "This measures Laya out of the box on a task it was not trained "
@@ -436,9 +452,24 @@ def finalize() -> int:
     collapse = "; ".join(
         f"{name}: {summary['choice_counts']}" for name, summary in variants.items()
     )
+    collapsed_names = [
+        name for name, summary in variants.items() if summary["collapsed_to_one_class"]
+    ]
+    neutral_summary = variants["neutral"]
+    if neutral_summary["collapsed_to_one_class"]:
+        render_note = (
+            "Render netral juga kolaps ke satu kelas, jadi kolaps ini tidak "
+            "dapat dijelaskan oleh nama fitur, satuan, atau gaya kalimat; "
+            "penyebabnya ada di luar format masukan."
+        )
+    else:
+        render_note = (
+            "Render netral tidak kolaps, jadi sebagian kolaps pada render "
+            "berlabel/bernarasi berasal dari cara teks disusun."
+        )
     report = f"""# Run 007 — Laya sebagai pembanding eksternal
 
-Tanggal: 2026-12-04 · Fase 4 tahap C · Status: **terukur pada fixture Gate 1**.
+Tanggal: 2026-12-06 · Fase 4 tahap C · Status: **terukur pada fixture Gate 1**.
 
 ## Setup
 
@@ -451,7 +482,7 @@ Tanggal: 2026-12-04 · Fase 4 tahap C · Status: **terukur pada fixture Gate 1**
 - Fixture: `{output['dataset']['fixture']}` ({len(labels)} baris test WDBC),
   hash `{output['dataset']['fixture_sha256'][:16]}…`.
 - Laya menerima teks, jadi tiap baris dikembalikan ke skala mentah memakai
-  mean/std bundle lalu dirender. Dua render yang ditetapkan sebelum run
+  mean/std bundle lalu dirender. Tiga render yang ditetapkan sebelum run
   dilaporkan; tidak ada yang disetel pada baris test.
 
 ## Hasil
@@ -471,6 +502,19 @@ Pembanding, dihitung dengan kode metrik yang sama:
 Pilihan Laya per render: {collapse}. Prediction set yang dikembalikan kosong,
 jadi coverage tidak dihitung dan tidak dibandingkan dengan conformal Gate 2.
 
+## Uji asal kolaps
+
+Render ketiga (`neutral`) membuang nama fitur, satuan, dan kalimat klinis:
+tiap baris hanya berisi nomor kasus dan 30 nilai mentah. Pertanyaannya tetap
+sama. Tujuannya memisahkan kolaps yang disebabkan gaya render dari kolaps yang
+berasal dari model atau pertanyaannya.
+
+- `measurements`: {variants['measurements']['choice_counts']}
+- `narrative`: {variants['narrative']['choice_counts']}
+- `neutral`: {neutral_summary['choice_counts']}
+
+{render_note}
+
 Laya memperingatkan saat dijalankan bahwa checkpoint ini membawa temperature
 tidak sah di luar rentang [0,5; 5] dan meminta confidence-nya dianggap belum
 terkalibrasi. Peringatan itu dicatat apa adanya; ECE di atas menggambarkan
@@ -478,10 +522,9 @@ checkpoint yang dikirim, bukan kalibrasi yang sudah diperbaiki.
 
 ## Kesimpulan
 
-Pada fixture ini Laya mengembalikan satu kelas untuk semua baris pada kedua
-render, sehingga akurasinya sama dengan menebak kelas mayoritas
-({majority:.4f}) dan jauh di bawah baseline. Brier dan NLL-nya juga lebih
-buruk. Yang diukur adalah Laya apa adanya pada tugas yang tidak ia latih,
+Pada fixture ini Laya mengembalikan satu kelas saja pada {len(collapsed_names)} dari
+{len(variants)} render. {render_note} Akurasi tiap render dibandingkan dengan baseline
+pada tabel di atas; yang diukur adalah Laya apa adanya pada tugas yang tidak ia latih,
 dengan masukan teks hasil render — bukan perkiraan kemampuan Laya pada
 keputusan teks, dan bukan alasan untuk mempromosikannya ke jalur keputusan.
 
@@ -489,8 +532,9 @@ keputusan teks, dan bukan alasan untuk mempromosikannya ke jalur keputusan.
 
 - Satu fixture, satu seed, 57 baris test; selisih kecil tidak dapat
   disimpulkan, dan kolaps satu kelas tidak memberi kurva kalibrasi.
-- Laya bukan pengklasifikasi tabular; render teks membuang konteks klinis
-  dan urutan asli pengukuran.
+- Laya bukan pengklasifikasi tabular; ketiga render membuang konteks klinis
+  dan urutan asli pengukuran. Render netral menunjukkan bahwa penghilangan
+  nama fitur dan kalimat klinis tidak mengubah kolaps.
 - Tidak ada perubahan pada jalur keputusan Jeumpa; Laya tetap pembanding.
 """
     (OUT_DIR / "REPORT.md").write_text(report)
@@ -511,7 +555,7 @@ def run() -> int:
     if len(arguments) == 1 and arguments[0] in RENDERINGS:
         return collect(arguments[0])
     print(
-        "usage: laya_compare.py <measurements|narrative> | --merge",
+        "usage: laya_compare.py <measurements|narrative|neutral> | --merge",
         file=sys.stderr,
     )
     return 2

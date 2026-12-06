@@ -1488,6 +1488,749 @@
         "unbound": null,
         "reported_confidence": 0.7932
       }
+    ],
+    "neutral": [
+      {
+        "row": 0,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.1313,
+          0.8687
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.4391
+      },
+      {
+        "row": 1,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.3597,
+          0.6403
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0576
+      },
+      {
+        "row": 2,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.3729,
+          0.6271
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0471
+      },
+      {
+        "row": 3,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.1314,
+          0.8686
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.4387
+      },
+      {
+        "row": 4,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.3778,
+          0.6222
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0435
+      },
+      {
+        "row": 5,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.26,
+          0.74
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1732
+      },
+      {
+        "row": 6,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2465,
+          0.7535
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1944
+      },
+      {
+        "row": 7,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2264,
+          0.7736
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2283
+      },
+      {
+        "row": 8,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.2936,
+          0.7064
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1266
+      },
+      {
+        "row": 9,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.2165,
+          0.7835
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2464
+      },
+      {
+        "row": 10,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2671,
+          0.7329
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1627
+      },
+      {
+        "row": 11,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.2596,
+          0.7404
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1739
+      },
+      {
+        "row": 12,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.2815,
+          0.7185
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1425
+      },
+      {
+        "row": 13,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.3419,
+          0.6581
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0733
+      },
+      {
+        "row": 14,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.3637,
+          0.6363
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0543
+      },
+      {
+        "row": 15,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2385,
+          0.7615
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2074
+      },
+      {
+        "row": 16,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.2773,
+          0.7227
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1483
+      },
+      {
+        "row": 17,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.3279,
+          0.6721
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0872
+      },
+      {
+        "row": 18,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.426,
+          0.574
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0159
+      },
+      {
+        "row": 19,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.331,
+          0.669
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.084
+      },
+      {
+        "row": 20,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2507,
+          0.7493
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1876
+      },
+      {
+        "row": 21,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.4286,
+          0.5714
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0148
+      },
+      {
+        "row": 22,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.3136,
+          0.6864
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1028
+      },
+      {
+        "row": 23,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.1894,
+          0.8106
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2998
+      },
+      {
+        "row": 24,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.2376,
+          0.7624
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2089
+      },
+      {
+        "row": 25,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.4088,
+          0.5912
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0241
+      },
+      {
+        "row": 26,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.3995,
+          0.6005
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0293
+      },
+      {
+        "row": 27,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.1888,
+          0.8112
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.3011
+      },
+      {
+        "row": 28,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2915,
+          0.7085
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1294
+      },
+      {
+        "row": 29,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.1982,
+          0.8018
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2817
+      },
+      {
+        "row": 30,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2518,
+          0.7482
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1859
+      },
+      {
+        "row": 31,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.323,
+          0.677
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0923
+      },
+      {
+        "row": 32,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2364,
+          0.7636
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2111
+      },
+      {
+        "row": 33,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2964,
+          0.7036
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1231
+      },
+      {
+        "row": 34,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2822,
+          0.7178
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1416
+      },
+      {
+        "row": 35,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.1971,
+          0.8029
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.284
+      },
+      {
+        "row": 36,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.3158,
+          0.6842
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1002
+      },
+      {
+        "row": 37,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.2357,
+          0.7643
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2122
+      },
+      {
+        "row": 38,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.2142,
+          0.7858
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2505
+      },
+      {
+        "row": 39,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.1443,
+          0.8557
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.4045
+      },
+      {
+        "row": 40,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.1775,
+          0.8225
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.3255
+      },
+      {
+        "row": 41,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.302,
+          0.698
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1163
+      },
+      {
+        "row": 42,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.1721,
+          0.8279
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.3375
+      },
+      {
+        "row": 43,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.3756,
+          0.6244
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0451
+      },
+      {
+        "row": 44,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.4692,
+          0.5308
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0027
+      },
+      {
+        "row": 45,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.227,
+          0.773
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2273
+      },
+      {
+        "row": 46,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.3306,
+          0.6694
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0845
+      },
+      {
+        "row": 47,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.0926,
+          0.9074
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.555
+      },
+      {
+        "row": 48,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.214,
+          0.786
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2509
+      },
+      {
+        "row": 49,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.306,
+          0.694
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1116
+      },
+      {
+        "row": 50,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2162,
+          0.7838
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2468
+      },
+      {
+        "row": 51,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2603,
+          0.7397
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1729
+      },
+      {
+        "row": 52,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.2555,
+          0.7445
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.1801
+      },
+      {
+        "row": 53,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.192,
+          0.808
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2944
+      },
+      {
+        "row": 54,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.1962,
+          0.8038
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2858
+      },
+      {
+        "row": 55,
+        "label": 0,
+        "choice": "malignant",
+        "probabilities": [
+          0.381,
+          0.619
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.0413
+      },
+      {
+        "row": 56,
+        "label": 1,
+        "choice": "malignant",
+        "probabilities": [
+          0.2029,
+          0.7971
+        ],
+        "prediction_set": [],
+        "abstain": null,
+        "unbound": null,
+        "reported_confidence": 0.2723
+      }
     ]
   }
 }

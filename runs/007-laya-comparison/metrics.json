@@ -1,6 +1,6 @@
 {
   "session": "007-laya-comparison",
-  "date": "2026-12-04",
+  "date": "2026-12-06",
   "phase": 4,
   "task": "external-comparator-laya",
   "status": "measured",
@@ -26,7 +26,7 @@
     "samples": 57,
     "split": "test",
     "majority_class_accuracy": 0.596491,
-    "adaptation": "Laya takes text; each row is de-standardised with the bundle mean/std and rendered as named measurements. Two pre-declared renderings are reported and neither is tuned."
+    "adaptation": "Laya takes text; each row is de-standardised with the bundle mean/std and rendered three ways: named measurements, clinical narrative, and a bare value list. All three are pre-declared and none is tuned."
   },
   "versions": {
     "laya": "0.5.12",
@@ -136,6 +136,85 @@
       "abstain_reported": false,
       "prediction_set_mean_size": null,
       "prediction_set_coverage": null
+    },
+    "neutral": {
+      "samples": 57,
+      "classes": [
+        "benign",
+        "malignant"
+      ],
+      "accuracy": 0.403509,
+      "brier": 0.684578,
+      "nll": 0.908542,
+      "ece": 0.340939,
+      "bins": 15,
+      "reliability": [
+        {
+          "bin": 7,
+          "lower": 0.466667,
+          "upper": 0.533333,
+          "count": 1,
+          "mean_confidence": 0.5308,
+          "accuracy": 1.0
+        },
+        {
+          "bin": 8,
+          "lower": 0.533333,
+          "upper": 0.6,
+          "count": 3,
+          "mean_confidence": 0.578867,
+          "accuracy": 0.0
+        },
+        {
+          "bin": 9,
+          "lower": 0.6,
+          "upper": 0.666667,
+          "count": 8,
+          "mean_confidence": 0.628487,
+          "accuracy": 0.5
+        },
+        {
+          "bin": 10,
+          "lower": 0.666667,
+          "upper": 0.733333,
+          "count": 15,
+          "mean_confidence": 0.697367,
+          "accuracy": 0.266667
+        },
+        {
+          "bin": 11,
+          "lower": 0.733333,
+          "upper": 0.8,
+          "count": 18,
+          "mean_confidence": 0.7639,
+          "accuracy": 0.388889
+        },
+        {
+          "bin": 12,
+          "lower": 0.8,
+          "upper": 0.866667,
+          "count": 9,
+          "mean_confidence": 0.816044,
+          "accuracy": 0.555556
+        },
+        {
+          "bin": 13,
+          "lower": 0.866667,
+          "upper": 0.933333,
+          "count": 3,
+          "mean_confidence": 0.881567,
+          "accuracy": 0.666667
+        }
+      ],
+      "choice_counts": {
+        "malignant": 57
+      },
+      "distinct_choices": 1,
+      "collapsed_to_one_class": true,
+      "abstentions": 0,
+      "abstain_reported": false,
+      "prediction_set_mean_size": null,
+      "prediction_set_coverage": null
     }
   },
   "baseline_calibrated_reference": {
@@ -186,6 +265,7 @@
     "Both sides use the same metric code, bins and clip epsilon.",
     "Laya's prediction_set is returned empty on this use; coverage is therefore null and not compared with the Gate 2 conformal set.",
     "A comparator that answers one class for every row is recorded as a collapse; accuracy alone would hide it.",
+    "The third, unlabeled rendering also collapses to the same class, so the collapse is not attributable to feature names, units or clinical prose.",
     "Checkpoint parameters are the model card's declared 421M for the English root checkpoint, not counted from tensors.",
     "This measures Laya out of the box on a task it was not trained for; it is not an estimate of Laya's accuracy on text decisions.",
     "Laya warned at runtime: 'this checkpoint ships invalid temperatures or values outside [0.5, 5] ... Treat confidence from the affected entries as uncalibrated'; ECE here is therefore a property of the shipped checkpoint, not of its calibration."

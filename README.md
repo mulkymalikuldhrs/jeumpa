@@ -48,7 +48,7 @@ Attention and hierarchical models remain research options. Neither is a prerequi
 |---|---:|---|
 | Combined deployed neural model | ≤ 40M parameters | hard design limit; enforce with tests |
 | Fast inference path | < 500 ms on 8 GB CPU | target, not yet measured |
-| Calibration | ECE < 0.15 | measured 10-seed mean 0.103 (synthetic) and 0.039 (WDBC) on test, 15 equal-width bins; seed 1337 alone gave 0.101/0.018 |
+| Calibration | ECE < 0.15 | measured 10-seed mean 0.103 (synthetic) and 0.039 (WDBC) on test, 15 equal-width bins |
 | Peak RAM | < 1.5 GB | target, not yet measured |
 | Network inside `jeumpa-core` | zero | enforced by architecture/review |
 | `unsafe` | none in v1 | project rule |

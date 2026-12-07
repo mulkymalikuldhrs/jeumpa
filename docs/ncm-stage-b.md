@@ -179,6 +179,13 @@ poin 5 tidak terpenuhi (latensi fine path hanya 1–4,5 µs/baris sehingga
 penghematan early exit tidak dibarengi metrik setara). **Keputusan:
 berhenti**; tidak ada lanjutan model yang lebih besar dari data ini.
 
+Pada 2026-12-07 §4 butir 4 diukur ulang dengan bentuk harness Gate 3
+(p50/p95 batch dan satu baris) dan baseline Gate 1 diukur di harness yang
+sama: `runs/013-ncm-latency/`. NCM routed 0,94/8,92 µs per baris versus
+0,047/0,078 µs untuk logistic (20× dan 114× lebih lambat), jadi early
+exit tidak pernah membuat NCM lebih murah daripada baseline. Ini
+menguatkan poin 5 yang tidak terpenuhi, bukan mengubah keputusan.
+
 Batas tafsir yang dicatat: codebook dilatih hanya pada train split, dan
 kualitasnya dipisahkan pada run terpisah. `train/codebook.py` melatih
 codebook yang sama di luar Rust (terbukti bit-identik dengan

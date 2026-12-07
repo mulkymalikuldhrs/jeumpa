@@ -321,22 +321,67 @@ fn path_json(report: &PathReport) -> String {
     )
 }
 
-fn latency_us<F: FnMut(&[f32])>(features: &[Vec<f32>], mut call: F) -> (f64, f64) {
+const LATENCY_REPEATS: usize = 50;
+
+/// `(mean, p50, p95)` dari sampel yang sudah dikumpulkan.
+fn summary(samples: &mut [f64]) -> (f64, f64, f64) {
+    samples.sort_by(|a, b| a.partial_cmp(b).expect("finite"));
+    let mean = samples.iter().sum::<f64>() / samples.len() as f64;
+    let pick = |fraction: f64| {
+        let rank = ((samples.len() as f64 * fraction).ceil() as usize).clamp(1, samples.len());
+        samples[rank - 1]
+    };
+    (mean, pick(0.50), pick(0.95))
+}
+
+/// Waktu per baris saat seluruh test split dipanggil berulang kali.
+fn per_row_latency<F: FnMut(&[f32]) -> f32>(features: &[Vec<f32>], mut call: F) -> (f64, f64, f64) {
     for row in features {
-        call(row);
+        std::hint::black_box(call(row));
     }
-    let mut samples = Vec::with_capacity(50);
-    for _ in 0..50 {
+    let mut samples = Vec::with_capacity(LATENCY_REPEATS);
+    for _ in 0..LATENCY_REPEATS {
         let start = std::time::Instant::now();
         for row in features {
-            call(row);
+            std::hint::black_box(call(row));
         }
         samples.push(start.elapsed().as_secs_f64() * 1e6 / features.len() as f64);
     }
-    samples.sort_by(|a, b| a.partial_cmp(b).expect("finite"));
-    let mean = samples.iter().sum::<f64>() / samples.len() as f64;
-    let rank = ((samples.len() as f64 * 0.95).ceil() as usize).clamp(1, samples.len());
-    (mean, samples[rank - 1])
+    summary(&mut samples)
+}
+
+/// Waktu satu panggilan batch penuh, dalam mikrodetik.
+fn batch_latency<F: FnMut(&[Vec<f32>]) -> f32>(
+    features: &[Vec<f32>],
+    mut call: F,
+) -> (f64, f64, f64) {
+    std::hint::black_box(call(features));
+    let mut samples = Vec::with_capacity(LATENCY_REPEATS);
+    for _ in 0..LATENCY_REPEATS {
+        let start = std::time::Instant::now();
+        std::hint::black_box(call(features));
+        samples.push(start.elapsed().as_secs_f64() * 1e6);
+    }
+    summary(&mut samples)
+}
+
+/// Waktu satu baris dipanggil sendirian, diulang untuk setiap baris.
+fn single_row_latency<F: FnMut(&[f32]) -> f32>(
+    features: &[Vec<f32>],
+    mut call: F,
+) -> (f64, f64, f64) {
+    for row in features {
+        std::hint::black_box(call(row));
+    }
+    let mut samples = Vec::with_capacity(features.len() * LATENCY_REPEATS);
+    for row in features {
+        for _ in 0..LATENCY_REPEATS {
+            let start = std::time::Instant::now();
+            std::hint::black_box(call(row));
+            samples.push(start.elapsed().as_secs_f64() * 1e6);
+        }
+    }
+    summary(&mut samples)
 }
 
 fn f32_digest(values: impl Iterator<Item = f32>) -> String {
@@ -371,6 +416,9 @@ fn main() {
         .find(|pair| pair[0].as_os_str() == std::ffi::OsStr::new("runs"))
         .map(|pair| pair[1].as_os_str().to_string_lossy().into_owned())
         .unwrap_or_else(|| "009-ncm-baseline".to_string());
+    // Hari run dicatat di berkas bukti; konfigurasi tidak memasukkannya ke
+    // hash, jadi override lewat environment tidak mengubah hasil replay.
+    let date = std::env::var("NCM_RUN_DATE").unwrap_or_else(|_| "2026-12-06".to_string());
 
     let mut dataset = match task.as_str() {
         "synthetic" => synthetic(seed),
@@ -552,13 +600,81 @@ fn main() {
         combined.len()
     );
 
-    let (coarse_mean, coarse_p95) = latency_us(&test_features, |row| {
+    // Latensi diukur dengan bentuk harness Gate 3: p50/p95 untuk batch penuh
+    // dan satu baris, plus biaya per baris. Baseline Gate 1 (logistic pada
+    // fitur mentah, model yang juga memilih ambang exit di atas) diukur di
+    // harness yang sama supaya perbandingan biaya setara; angka ONNX
+    // `runs/006` tetap dirujuk terpisah karena itu eksekutor lain.
+    let coarse_call = |row: &[f32]| -> f32 {
         let logits = ncm.coarse_logits(row).expect("logits");
-        let _ = ncm.exits_at_coarse(&logits);
+        let exits = ncm.exits_at_coarse(&logits);
+        logits[0] + if exits { 1.0 } else { 0.0 }
+    };
+    let fine_call = |row: &[f32]| -> f32 { ncm.fine_logits(row).expect("logits")[0] };
+    let routed_call = |row: &[f32]| -> f32 {
+        let logits = ncm.coarse_logits(row).expect("logits");
+        if ncm.exits_at_coarse(&logits) {
+            logits[0]
+        } else {
+            ncm.fine_logits(row).expect("logits")[0]
+        }
+    };
+    let baseline_call = |row: &[f32]| -> f32 { baseline.logits(row)[0] };
+
+    let coarse_row = per_row_latency(&test_features, coarse_call);
+    let fine_row = per_row_latency(&test_features, fine_call);
+    let routed_row = per_row_latency(&test_features, routed_call);
+    let baseline_row = per_row_latency(&test_features, baseline_call);
+    let routed_batch = batch_latency(&test_features, |rows| {
+        rows.iter().map(|row| routed_call(row)).sum::<f32>()
     });
-    let (fine_mean, fine_p95) = latency_us(&test_features, |row| {
-        let _ = ncm.fine_logits(row).expect("logits");
+    let baseline_batch = batch_latency(&test_features, |rows| {
+        rows.iter().map(|row| baseline_call(row)).sum::<f32>()
     });
+    let routed_single = single_row_latency(&test_features, routed_call);
+    let baseline_single = single_row_latency(&test_features, baseline_call);
+
+    let latency_json = format!(
+        concat!(
+            "{{\"host\": \"cloud VM, release build, this run only\", ",
+            "\"method\": \"{} repetitions after one warm-up; batch = one call over the whole test split, single_row = one call per row\", ",
+            "\"rows\": {}, ",
+            "\"coarse\": {{\"mean_us_per_row\": {:.3}, \"p50_us_per_row\": {:.3}, \"p95_us_per_row\": {:.3}}}, ",
+            "\"fine\": {{\"mean_us_per_row\": {:.3}, \"p50_us_per_row\": {:.3}, \"p95_us_per_row\": {:.3}}}, ",
+            "\"routed\": {{\"mean_us_per_row\": {:.3}, \"p50_us_per_row\": {:.3}, \"p95_us_per_row\": {:.3}}}, ",
+            "\"baseline_logistic\": {{\"mean_us_per_row\": {:.3}, \"p50_us_per_row\": {:.3}, \"p95_us_per_row\": {:.3}}}, ",
+            "\"routed_batch_total_us\": {{\"mean\": {:.3}, \"p50\": {:.3}, \"p95\": {:.3}}}, ",
+            "\"baseline_batch_total_us\": {{\"mean\": {:.3}, \"p50\": {:.3}, \"p95\": {:.3}}}, ",
+            "\"routed_single_row_us\": {{\"mean\": {:.3}, \"p50\": {:.3}, \"p95\": {:.3}}}, ",
+            "\"baseline_single_row_us\": {{\"mean\": {:.3}, \"p50\": {:.3}, \"p95\": {:.3}}}}}"
+        ),
+        LATENCY_REPEATS,
+        test_features.len(),
+        coarse_row.0,
+        coarse_row.1,
+        coarse_row.2,
+        fine_row.0,
+        fine_row.1,
+        fine_row.2,
+        routed_row.0,
+        routed_row.1,
+        routed_row.2,
+        baseline_row.0,
+        baseline_row.1,
+        baseline_row.2,
+        routed_batch.0,
+        routed_batch.1,
+        routed_batch.2,
+        baseline_batch.0,
+        baseline_batch.1,
+        baseline_batch.2,
+        routed_single.0,
+        routed_single.1,
+        routed_single.2,
+        baseline_single.0,
+        baseline_single.1,
+        baseline_single.2
+    );
 
     if replay {
         // Mode replay dua proses (pola Gate 3): satu baris digest atas kode
@@ -623,7 +739,7 @@ fn main() {
             "{{\n",
             "  \"session\": \"{}\",\n",
             "  \"stage\": \"ADR-0006 tahap B (NCM-2 coarse-to-fine)\",\n",
-            "  \"date\": \"2026-12-06\",\n",
+            "  \"date\": \"{}\",\n",
             "  \"task\": \"{}\",\n",
             "  \"seed\": {},\n",
             "  \"dataset\": {},\n",
@@ -640,7 +756,7 @@ fn main() {
             "    \"fine\": {},\n",
             "    \"combined\": {{\"metrics\": {}, \"ece\": {:.6}, \"conformal\": {}, \"abstain\": {{\"threshold\": {:.2}, \"abstention_rate\": {:.6}, \"selective_risk\": {:.6}, \"answered_accuracy\": {:.6}, \"answered\": {}, \"abstained_empty_set\": {}, \"abstained_low_confidence\": {}, \"samples\": {}, \"max_prob_only\": {{\"abstention_rate\": {:.6}, \"selective_risk\": {:.6}, \"answered_accuracy\": {:.6}, \"answered\": {}}}}}}}\n",
             "  }},\n",
-            "  \"latency\": {{\"host\": \"cloud VM, release build, this run only\", \"coarse\": {{\"mean_us_per_row\": {:.3}, \"p95_us_per_row\": {:.3}}}, \"fine\": {{\"mean_us_per_row\": {:.3}, \"p95_us_per_row\": {:.3}}}}},\n",
+            "  \"latency\": {},\n",
             "  \"limits\": [\n",
             "    \"Synthetic and WDBC only; no claim about real deployment domains.\",\n",
             "    \"One seed per file; aggregate variance lives in runs/{}/summary.json.\",\n",
@@ -650,6 +766,7 @@ fn main() {
             "}}\n"
         ),
         session,
+        date,
         dataset.task,
         seed,
         dataset.dataset_json,
@@ -696,10 +813,7 @@ fn main() {
         combined_report.max_prob_only.selective_risk,
         combined_report.max_prob_only.answered_accuracy,
         combined_report.max_prob_only.answered,
-        coarse_mean,
-        coarse_p95,
-        fine_mean,
-        fine_p95,
+        latency_json,
         session
     );
 

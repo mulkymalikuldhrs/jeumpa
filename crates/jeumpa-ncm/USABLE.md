@@ -85,7 +85,10 @@ akan muncul sebagai keluaran yang berbeda dan menggagalkan tes.
   satu stderr. Rincian dan keputusan berhenti: `runs/004-ncm-baseline/`.
 - **Manfaat early exit.** Exit rate 0,689 (sintetis) dan 0,474 (WDBC),
   tetapi latensi fine path hanya 1–4,5 µs/baris, jadi penghematannya
-  mikro dan tidak dibarengi metrik yang setara.
+  mikro dan tidak dibarengi metrik yang setara. Pada harness yang sama
+  (`runs/013-ncm-latency/`), NCM routed 0,94/8,92 µs per baris versus
+  0,047/0,078 µs untuk baseline logistic — 20× dan 114× lebih lambat,
+  jadi early exit tidak menghasilkan keunggulan biaya terhadap Gate 1.
 - **Integrasi ONNX atau `jeumpa-decide`.** Belum ada jalur inference yang
   memakainya.
 - **Klaim kompresi atau kualitas.** Tidak ada perbandingan terhadap VQ

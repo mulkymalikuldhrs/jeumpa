@@ -113,6 +113,15 @@ biaya per sampel yang keluar. Tetapi biayanya sudah mikro detik, dan
 manfaat probabilitasnya negatif, sehingga penghematan ini tidak bisa
 dipakai sebagai alasan mempertahankan NCM.
 
+**Tambahan 2026-12-07.** Rancangan §4 juga meminta p50/p95 untuk batch
+dan satu baris serta pembanding baseline pada harness yang sama; itu
+diukur pada seed 1337 di `runs/013-ncm-latency/` tanpa mengubah berkas
+ini. Hasilnya: baseline logistic (Rust, fitur mentah) p50 0,047 µs/baris
+(sintetis) dan 0,078 µs/baris (WDBC), sedangkan NCM routed 0,944 dan
+8,922 µs/baris — 20× dan 114× lebih lambat. Early exit karena itu tidak
+pernah membuat NCM lebih murah daripada baseline, dan syarat §6 poin 5
+tetap tidak terpenuhi.
+
 ## Gate 4
 
 | Syarat (`docs/ncm-stage-b.md` §6) | Hasil |

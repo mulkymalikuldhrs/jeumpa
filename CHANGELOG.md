@@ -6,6 +6,14 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- Harness tahap B kini mengukur latensi dengan bentuk Gate 3: p50/p95
+  untuk batch penuh dan satu baris, plus baseline Gate 1
+  (`SoftmaxRegression` pada fitur mentah) di harness yang sama dengan
+  `black_box`. Bukti `runs/013-ncm-latency/` (seed 1337, kedua tugas)
+  mencatat metrik identik dengan `runs/004` dan NCM routed 0,94/8,92 µs
+  per baris versus 0,047/0,078 µs untuk baseline logistic — 20× dan 114×
+  lebih lambat di p50. Early exit tidak membuat NCM lebih murah daripada
+  baseline; kesimpulan berhenti di `runs/004` tidak berubah.
 - `jeumpa-ncm::codec`: format kanonik `jeumpa-residual-codebook` v1 untuk
   menyimpan codebook tokenizer tanpa dependensi baru — `ResidualVq::to_text`
   dan `from_text`. Nilai disimpan sebagai bit `f32` heksadesimal sehingga

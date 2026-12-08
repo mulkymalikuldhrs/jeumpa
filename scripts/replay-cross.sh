@@ -42,7 +42,9 @@ AARCH64_LINKER="${JEJUMA_REPLAY_AARCH64_LINKER:-}"
 REQUIRE="${JEJUMA_REPLAY_REQUIRE:-0}"
 
 TOKENIZER_GOLDEN=runs/008-ncm-tokenizer/metrics.json
-REPLAY_GOLDEN=runs/009-ncm-baseline/replay.txt
+# Golden replay: kanonik di runs/004-ncm-baseline, byte-identik dengan arsip
+# run pertama di runs/009-ncm-baseline (hanya nama sesi yang berbeda).
+REPLAY_GOLDEN=runs/004-ncm-baseline/replay.txt
 GOLDEN_LINE=$(sed -n '2p' "$REPLAY_GOLDEN" | sed 's/^run 1: //')
 GOLDEN_STABLE=$(printf '%s\n' "$GOLDEN_LINE" | sed -E 's/ probs=[^ ]+//; s/ coarse=[^ ]+//')
 GOLDEN_PROBS=$(printf '%s\n' "$GOLDEN_LINE" | sed -nE 's/.* probs=([^ ]+).*/\1/p')

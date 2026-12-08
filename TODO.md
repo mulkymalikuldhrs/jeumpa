@@ -159,9 +159,10 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   belum dilatih.
 - [x] Tahap B · NCM-2 diukur dan **dihentikan**: predictor coarse-to-fine
   dan early exit sudah ada (`jeumpa-ncm::predictor`) dan diuji pada 10 seed
-  sintetis + WDBC di `runs/004-ncm-baseline/`, path yang ditetapkan §7
-  rancangan (run pertama 2026-12-05 ada di `runs/009-ncm-baseline/`; angka
-  per seed identik, hanya latensi dan metadata sesi berbeda). Hasil: NLL gabungan 0,7507/0,2277 versus logistic
+  sintetis + WDBC di `runs/004-ncm-baseline/`, path kanonik yang ditetapkan
+  §7 rancangan. `runs/009-ncm-baseline/` menyimpan run pertama 2026-12-05
+  secara utuh sebagai arsip: angka per seed identik dengan 004, hanya nama
+  sesi, latensi, dan metadata sesi berbeda. Hasil: NLL gabungan 0,7507/0,2277 versus logistic
   0,6709/0,1189, Brier lebih buruk > 1 stderr di kedua tugas, selective
   risk 0,2433/0,0382 versus 0,2069/0,0202. Parameter 530/3.472 (lulus
   batas), ECE dan coverage di dalam toleransi, tetapi tidak ada manfaat

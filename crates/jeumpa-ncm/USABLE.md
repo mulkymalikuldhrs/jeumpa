@@ -3,9 +3,12 @@
 Tahap A dan B ADR-0006 sudah diukur. Tahap A: tokenizer residual-VQ
 deterministik, dengan bukti di `runs/008-ncm-tokenizer/`. Tahap B:
 predictor coarse-to-fine dengan early exit, diukur pada 10 seed sintetis
-dan WDBC di `runs/004-ncm-baseline/` (run pertama di
-`runs/009-ncm-baseline/`) — hasilnya **negatif**, jadi NCM tidak
-dipromosikan dan Gate 4 tetap `[ ]`. Belum ada generator.
+dan WDBC di `runs/004-ncm-baseline/` — bukti kanonik, hasil rerun
+2026-12-06 di path yang diminta ADR-0006 §7. `runs/009-ncm-baseline/`
+adalah run pertama 2026-12-05 yang disimpan sebagai arsip; angka per
+seed identik, hanya nama sesi, latensi, dan metadata sesi berbeda.
+Hasilnya **negatif**, jadi NCM tidak dipromosikan dan Gate 4 tetap `[ ]`.
+Belum ada generator.
 
 ## Bisa
 
@@ -162,4 +165,5 @@ predictor, tes integrasi, dan 1 doctest:
   (`predictor::tests`).
 
 Metrik tahap A ada di `runs/008-ncm-tokenizer/` dan tahap B di
-`runs/004-ncm-baseline/` (run pertama: `runs/009-ncm-baseline/`).
+`runs/004-ncm-baseline/` (kanonik; `runs/009-ncm-baseline/` adalah arsip
+run pertama dengan angka per seed yang sama).

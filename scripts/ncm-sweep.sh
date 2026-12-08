@@ -7,7 +7,11 @@
 # temperature pada probability-calibration, fit conformal pada
 # conformal-calibration, lalu satu evaluasi pada final test.
 #
-# Usage: SEEDS="1337 1338" OUT=runs/009-ncm-baseline ./scripts/ncm-sweep.sh
+# OUT default adalah path kanonik ADR-0006 §7 (runs/004-ncm-baseline).
+# runs/009-ncm-baseline adalah arsip run pertama 2026-12-05 dengan angka per
+# seed yang sama; jangan jadikan OUT default agar arsip itu tidak tertimpa.
+#
+# Usage: SEEDS="1337 1338" OUT=runs/004-ncm-baseline ./scripts/ncm-sweep.sh
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -15,7 +19,7 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 
 SEEDS="${SEEDS:-1337 1338 1339 1340 1341 1342 1343 1344 1345 1346}"
-OUT="${OUT:-runs/009-ncm-baseline}"
+OUT="${OUT:-runs/004-ncm-baseline}"
 BIN=./target/release/examples/ncm_baseline
 
 cargo build -q --release -p jeumpa-ncm --example ncm_baseline

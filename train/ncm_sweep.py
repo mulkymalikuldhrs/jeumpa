@@ -7,7 +7,10 @@ dan interval kepercayaan bootstrap untuk coarse path, fine path, dan
 gabungan. Pembanding Gate 1 dibaca dari `runs/004-seed-sweep/summary.json`
 agar tidak ada angka baseline yang dihitung ulang dengan aturan berbeda.
 
-Hanya stdlib. Jalankan: `python3 train/ncm_sweep.py runs/009-ncm-baseline`
+Hanya stdlib. Jalankan: `python3 train/ncm_sweep.py runs/004-ncm-baseline`
+(path kanonik ADR-0006 §7). `runs/009-ncm-baseline` adalah arsip run pertama
+2026-12-05 dengan angka per seed yang sama, jadi keduanya menghasilkan
+ringkasan yang identik kecuali nama sesi.
 """
 
 from __future__ import annotations
@@ -145,7 +148,7 @@ def baseline_reference(root: Path, task: str) -> dict:
 
 
 def main() -> int:
-    root = Path(sys.argv[1] if len(sys.argv) > 1 else "runs/009-ncm-baseline")
+    root = Path(sys.argv[1] if len(sys.argv) > 1 else "runs/004-ncm-baseline")
     payload = {
         "session": root.name,
         "stage": "ADR-0006 tahap B aggregate",

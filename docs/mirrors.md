@@ -4,31 +4,46 @@ Jeumpa is intended to have mirrors on GitHub, GitLab, and Codeberg.
 A mirror is valid only when the intended refs and commit histories have
 been reconciled; similar repository names do not prove synchronization.
 
-## Observed state (2026-12-08)
+## Observed state (2026-12-08, after the `main` reconciliation)
 
-Reads and pushes on 2026-12-08:
+Reads on 2026-12-08, after `main` on GitHub and Codeberg was brought to the
+same commit:
 
-- **GitHub** `github.com/mulkymalikuldhrs/jeumpa`: `main` was pushed from
-  this worktree at `84fc1b3` (`feat(stats): measure split variance and
-  paired model differences`) and read back at the same hash with
-  `git ls-remote`.
-- **Codeberg** `codeberg.org/mulkymalikuldhr/jeumpa`: accepted the
-  additive ref `stats-split-variance` at `84fc1b3`, and its `main` was at
-  `92032e2`, the commit that was GitHub `main` before this push. That
-  `main` is an ancestor of `84fc1b3`, so it can be fast-forwarded without
-  force; the 2026-12-04 read of `207eb14` no longer describes this mirror,
-  which means the two `main` branches were reconciled after that read by
-  someone other than this change.
-- **GitLab** `gitlab.com/mulkymalikuldhr/jeumpa`: **not read**. The
-  personal access token available to this worktree was rejected on both
-  `ls-remote` and `push` (`HTTP Basic: Access denied ... incorrect,
-  expired, or improperly scoped`), so no GitLab ref is asserted here. An
-  expired or mis-scoped credential is an access problem, not evidence that
-  the repository is gone; rotate the token and re-read before claiming
-  synchronization.
+- **GitHub** `github.com/mulkymalikuldhrs/jeumpa`: `main` `a1df65f`,
+  `gate3-replay-offline` `414da23`, `gate2-ood-seed-sweep` `ff99cb8`,
+  `docs/probability-first-40m` `6eaa5df`,
+  `docs/review-findings-contract-alignment` `7e8efb0`,
+  `docs/review-findings-hardening` `2ccbf8d`.
+- **Codeberg** `codeberg.org/mulkymalikuldhr/jeumpa`: `main` `a1df65f`
+  (identical to GitHub), `gate3-replay-offline` `414da23`,
+  `gate2-ood-seed-sweep` `ff99cb8`, the same three `docs/` refs, plus
+  `stats-split-variance` `a1df65f`.
+- **GitLab** `gitlab.com/mulkymalikuldhr/jeumpa`: **not read**. Anonymous
+  access is refused and the personal access token available to this
+  worktree is rejected on both `ls-remote` and `push` (`HTTP Basic: Access
+  denied ... incorrect, expired, or improperly scoped`), so no GitLab ref
+  is asserted. An expired or mis-scoped credential is an access problem,
+  not evidence about the repository; rotate the token and re-read before
+  claiming synchronization.
 
-The hashes above move with every push, including the commit that adds
-this paragraph, so re-read with `git ls-remote` instead of quoting them.
+### What "reconciled" means here
+
+`main` is the same commit on GitHub and Codeberg, and `gate3-replay-offline`
+(`414da23`, `feat(data): pin the Bitstamp 1-minute dataset and its cleaning
+counts`, 2026-12-06) is **inside** that history: 11 commits behind `main`
+and 0 commits ahead of it (`git rev-list --count` both ways). So the gate 3
+branch is an ancestor of `main`, not a parallel line that needs a merge, and
+the divergence described in the 2026-12-04 section no longer applies to
+these two hosts. The `main` history was brought forward without a force
+push; the Codeberg `main` fast-forward `92032e2..a1df65f` is recorded above.
+
+GitLab is the exception: because no ref could be read, nothing is claimed
+about its `main`, `gate3-replay-offline`, or whether it received the
+reconciled history.
+
+The hashes above are a snapshot taken before the commit that adds this
+paragraph, which itself moves `main` by one commit. Re-read with
+`git ls-remote --heads` instead of quoting a hash from this file.
 
 ## Observed state (2026-12-04)
 
@@ -52,7 +67,13 @@ Neither GitLab nor Codeberg can be read anonymously; both were read
 with credentials supplied through an askpass helper, never through a
 remote URL, file or log.
 
-### `main` is divergent, not merely behind
+### `main` was divergent, not merely behind (superseded for GitHub and Codeberg)
+
+Note (2026-12-08): this subsection records the 2026-12-04 read and is kept
+for history. GitHub and Codeberg `main` now point at the same commit and
+`gate3-replay-offline` is an ancestor of it, so the divergence described
+here no longer applies to those two hosts; the GitLab half remains
+unverified.
 
 `git merge-base --is-ancestor` says GitLab/Codeberg `main` (`207eb14`)
 is **not** an ancestor of GitHub `main` (`10fc9d7`). GitHub `main` has

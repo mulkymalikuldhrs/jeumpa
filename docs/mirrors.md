@@ -4,6 +4,32 @@ Jeumpa is intended to have mirrors on GitHub, GitLab, and Codeberg.
 A mirror is valid only when the intended refs and commit histories have
 been reconciled; similar repository names do not prove synchronization.
 
+## Observed state (2026-12-08)
+
+Reads and pushes on 2026-12-08:
+
+- **GitHub** `github.com/mulkymalikuldhrs/jeumpa`: `main` was pushed from
+  this worktree at `84fc1b3` (`feat(stats): measure split variance and
+  paired model differences`) and read back at the same hash with
+  `git ls-remote`.
+- **Codeberg** `codeberg.org/mulkymalikuldhr/jeumpa`: accepted the
+  additive ref `stats-split-variance` at `84fc1b3`, and its `main` was at
+  `92032e2`, the commit that was GitHub `main` before this push. That
+  `main` is an ancestor of `84fc1b3`, so it can be fast-forwarded without
+  force; the 2026-12-04 read of `207eb14` no longer describes this mirror,
+  which means the two `main` branches were reconciled after that read by
+  someone other than this change.
+- **GitLab** `gitlab.com/mulkymalikuldhr/jeumpa`: **not read**. The
+  personal access token available to this worktree was rejected on both
+  `ls-remote` and `push` (`HTTP Basic: Access denied ... incorrect,
+  expired, or improperly scoped`), so no GitLab ref is asserted here. An
+  expired or mis-scoped credential is an access problem, not evidence that
+  the repository is gone; rotate the token and re-read before claiming
+  synchronization.
+
+The hashes above move with every push, including the commit that adds
+this paragraph, so re-read with `git ls-remote` instead of quoting them.
+
 ## Observed state (2026-12-04)
 
 Authenticated `git ls-remote --heads` reads on 2026-12-04 returned:

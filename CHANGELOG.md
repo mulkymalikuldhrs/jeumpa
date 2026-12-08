@@ -6,6 +6,24 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `train/seed_sweep.py` kini menulis blok `paired_logistic_vs_mlp` ke
+  `runs/004-seed-sweep/summary.json`: selisih per seed antara logistic
+  regression dan MLP pada split test yang sama, dengan CI 95 %
+  percentile bootstrap berpasangan (10.000 resampel atas 10 seed). Hasil:
+  NLL −0,1007 (−0,1459 sampai −0,0589) sintetis dan −0,0657 (−0,1041
+  sampai −0,0282) WDBC, jadi logistic lebih baik di kedua tugas; accuracy
+  +0,0342 (0,0150–0,0517) sintetis dan 0,0000 (−0,0070 sampai 0,0070)
+  WDBC, jadi klaim accuracy hanya sah di sintetis. Klaim pemilihan model
+  di README, TODO, dan `USABLE.md` kini memakai selisih berpasangan ini.
+- `crates/jeumpa-decide/examples/repeated_kfold.rs` dan
+  `train/repeated_kfold.py`: varians prosedur split berulang 5 lipatan ×
+  5 pengulangan pada dataset tetap, memakai protokol lima peran yang sama
+  (test dipisahkan dulu, sisa 0,9 dibagi 0,5/0,15/0,15/0,1). Agregasi
+  menghitung SD lipatan, SD antar-pengulangan, dan interval Nadeau–Bengio
+  terkoreksi, lalu membandingkannya dengan bootstrap 10 seed. Bukti
+  `runs/014-repeated-kfold/`: bootstrap lebih sempit 2,1–2,5× untuk ECE
+  dan coverage, 1,4–1,6× untuk NLL, dan hampir sama untuk accuracy —
+  klaim interval ECE/coverage di README kini menyebut koreksi ini.
 - Harness tahap B kini mengukur latensi dengan bentuk Gate 3: p50/p95
   untuk batch penuh dan satu baris, plus baseline Gate 1
   (`SoftmaxRegression` pada fitur mentah) di harness yang sama dengan

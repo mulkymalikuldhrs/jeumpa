@@ -51,6 +51,12 @@ memverifikasi pipeline; WDBC adalah bukti pertama pada data pihak ketiga.
 Pada 10 seed, validasi memilih logistic 10/10 di sintetis tetapi hanya
 6/10 di WDBC (MLP 4/10), dan akurasi rata-rata kedua arsitektur di WDBC
 sama (0,9649); yang membedakan hanya NLL (logistic 0,1189 vs MLP 0,1846).
+Bootstrap berpasangan per seed (logistic − MLP pada split yang sama,
+`paired_logistic_vs_mlp` di `summary.json`) memberi selisih NLL −0,1007
+(CI 95 % −0,1459 sampai −0,0589) di sintetis dan −0,0657 (−0,1041 sampai
+−0,0282) di WDBC, sedangkan selisih accuracy +0,0342 (0,0150–0,0517) di
+sintetis dan 0,0000 (−0,0070 sampai 0,0070) di WDBC — jadi logistic lebih
+akurat hanya di sintetis, dan di WDBC kedua arsitektur seri.
 Temperature menurunkan NLL tetapi rata-rata ECE naik di kedua tugas.
 Tidak ada klaim di luar kedua dataset itu, dan test WDBC hanya 57 sampel.
 
@@ -92,9 +98,12 @@ Tidak ada klaim di luar kedua dataset itu, dan test WDBC hanya 57 sampel.
   sebagai unit) plus Wilson per seed sebagai pemeriksaan. Bukti:
   `runs/004-seed-sweep/summary.json` bagian `confidence_intervals` dan
   bagian "Interval kepercayaan 95 %" di `runs/004-seed-sweep/REPORT.md`.
-- [ ] Ukur varians prosedur split berulang (repeated k-fold); bootstrap
+- [x] Ukur varians prosedur split berulang (repeated k-fold); bootstrap
   hanya meresampel 10 split yang ada, jadi varians rasio split belum
-  terukur.
+  terukur. Desain 5 lipatan × 5 pengulangan pada dataset tetap, bukti
+  `runs/014-repeated-kfold/`. Hasil: bootstrap 10 seed lebih sempit
+  2,1–2,5× untuk ECE dan coverage, 1,4–1,6× untuk NLL, dan hampir sama
+  untuk accuracy.
 - [x] Tulis `USABLE.md` dan lulus Gate 2 dengan batas yang dinyatakan:
   OOD diukur pada kohort eksternal nyata (FNR masih tinggi); set conformal kosong sudah
   terhubung ke policy abstain.

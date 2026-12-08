@@ -204,6 +204,50 @@ def confidence_intervals(columns: dict, rows: list, seed: int) -> dict:
     }
 
 
+def paired_differences(rows: list, seed: int) -> dict:
+    """Paired logistic-minus-MLP differences on each seed's own test split.
+
+    Both architectures see the same test rows within a seed, so subtracting
+    them removes the split effect that makes the two separate means noisy.
+    The interval is a percentile bootstrap of the mean paired difference over
+    seeds; each resample keeps the two models from a split together.
+    """
+    accuracy = [row["accuracy_logistic"] - row["accuracy_mlp"] for row in rows]
+    nll = [row["nll_logistic"] - row["nll_mlp"] for row in rows]
+    block: dict = {
+        "definition": (
+            "logistic_regression minus mlp on the same test split within a seed; "
+            "positive accuracy favours logistic, negative nll favours logistic"
+        ),
+        "method": (
+            "percentile bootstrap of the mean paired difference across seeds, "
+            "10000 resamples, fixed PRNG seed; a resample keeps both models "
+            "from the same split together, so the split variance cancels"
+        ),
+        "per_seed": [
+            {"seed": row["seed"], "accuracy": accuracy_delta, "nll": nll_delta}
+            for row, accuracy_delta, nll_delta in zip(rows, accuracy, nll)
+        ],
+    }
+    for name, values, favour in (("accuracy", accuracy, 1.0), ("nll", nll, -1.0)):
+        low, high = bootstrap_mean_interval(
+            values, seed=seed + (0 if name == "accuracy" else 1)
+        )
+        block[name] = {
+            "mean_delta": statistics.fmean(values),
+            "bootstrap_mean_ci95": [low, high],
+            "sd": statistics.pstdev(values),
+            "stderr": statistics.pstdev(values) / (len(values) ** 0.5),
+            "min": min(values),
+            "max": max(values),
+            "seeds_logistic_better": sum(1 for value in values if value * favour > 1e-12),
+            "seeds_tied": sum(1 for value in values if abs(value) <= 1e-12),
+            "seeds_mlp_better": sum(1 for value in values if value * favour < -1e-12),
+            "ci_excludes_zero": low > 0.0 or high < 0.0,
+        }
+    return block
+
+
 def main() -> int:
     run_dir = Path(sys.argv[1] if len(sys.argv) > 1 else "runs/004-seed-sweep")
     summary: dict = {"session": run_dir.name, "tasks": {}}
@@ -253,6 +297,9 @@ def main() -> int:
             "confidence_intervals": confidence_intervals(
                 columns, rows, BOOTSTRAP_SEED + 1000 * TASKS.index(task)
             ),
+            "paired_logistic_vs_mlp": paired_differences(
+                rows, BOOTSTRAP_SEED + 5000 + 1000 * TASKS.index(task)
+            ),
             "per_seed": rows,
         }
 
@@ -272,6 +319,16 @@ def main() -> int:
                 f"ci95=[{low:.6f}, {high:.6f}] "
                 f"sd={stats['std']:.6f} var={stats['variance']:.8f} "
                 f"min={stats['min']:.6f} max={stats['max']:.6f}"
+            )
+        paired = block["paired_logistic_vs_mlp"]
+        for name in ("accuracy", "nll"):
+            entry = paired[name]
+            low, high = entry["bootstrap_mean_ci95"]
+            print(
+                f"  paired {name:13s} mean={entry['mean_delta']:+.6f} "
+                f"ci95=[{low:+.6f}, {high:+.6f}] "
+                f"logistic_better={entry['seeds_logistic_better']}/"
+                f"{entry['seeds_logistic_better'] + entry['seeds_tied'] + entry['seeds_mlp_better']}"
             )
     print(f"wrote {out_path}")
     return 0

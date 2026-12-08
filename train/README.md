@@ -23,6 +23,12 @@ ke ONNX, lalu jalankan di Rust.
   kontrol codebook acak. Hanya stdlib. Dijalankan lewat
   `./scripts/codebook.sh`; hasilnya di
   `runs/012-codebook-reconstruction/`.
+- `repeated_kfold.py` — agregasi 25 `metrics.json` dari
+  `crates/jeumpa-decide/examples/repeated_kfold.rs`, menghitung SD
+  lipatan, SD antar-pengulangan, dan interval Nadeau–Bengio terkoreksi,
+  lalu membandingkannya dengan interval bootstrap 10 seed di
+  `runs/004-seed-sweep/summary.json`. Hanya stdlib. Hasil:
+  `runs/014-repeated-kfold/`.
 - `requirements.txt` — versi `numpy`, `onnx`, dan `onnxruntime` yang
   dipakai saat bukti parity dibuat.
 

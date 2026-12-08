@@ -238,8 +238,10 @@ Yang bisa dan tidak bisa disimpulkan dari interval ini:
 
 1. **Akurasi sintetis: selisih logistic–MLP masih sekelas noise.** Rata-rata
    0,7175 vs 0,6833 adalah 3,4 poin, sedangkan setengah lebar CI akurasi
-   3,3 poin. CI tidak memberi bukti bahwa arsitektur terpilih lebih akurat
-   pada tugas ini; yang terpisah adalah NLL.
+   3,3 poin. CI marginal tidak memberi bukti bahwa arsitektur terpilih lebih
+   akurat pada tugas ini; yang terpisah adalah NLL. (Perbandingan
+   berpasangan di bagian berikutnya mengubah kesimpulan ini untuk sintetis:
+   selisih pada split yang sama punya CI yang tidak memuat nol.)
 2. **NLL WDBC tidak bisa dibandingkan lintas studi.** CI 0,088–0,206
    sangat lebar karena NLL per seed membentang 0,008–0,348. Klaim yang sah
    hanya perbandingan berpasangan pada split yang sama (logistic vs MLP),
@@ -256,6 +258,63 @@ Yang bisa dan tidak bisa disimpulkan dari interval ini:
    di luar 10 split yang dijalankan: CI-nya kondisional pada split ini dan
    tidak menangkap varians rasio split. Jangan menafsirkan CI sebagai
    jaminan populasi.
+
+## Selisih berpasangan logistic − MLP
+
+Angka di atas membandingkan dua rata-rata terpisah, dan tiap CI-nya masih
+memuat variasi split. Dalam satu seed, kedua arsitektur dievaluasi pada
+baris test yang **sama**, jadi selisih per seed membuang variasi itu.
+Blok `paired_logistic_vs_mlp` di `summary.json` menyimpan selisih tersebut
+(`accuracy` logistic − MLP, `nll` logistic − MLP) beserta intervalnya:
+percentile bootstrap atas 10 seed (10.000 resampel, PRNG seed tetap), dan
+setiap resampel mengambil pasangan kedua model dari split yang sama
+sehingga varians split saling menghapus.
+
+| Seed | Sintetis Δaccuracy | Sintetis ΔNLL | WDBC Δaccuracy | WDBC ΔNLL |
+|---:|---:|---:|---:|---:|
+| 1337 | +0,0500 | −0,1305 | +0,0175 | −0,0446 |
+| 1338 | 0,0000 | −0,0062 | 0,0000 | +0,0069 |
+| 1339 | +0,0167 | +0,0080 | −0,0175 | −0,1508 |
+| 1340 | −0,0083 | −0,0919 | 0,0000 | −0,0833 |
+| 1341 | +0,0667 | −0,0663 | 0,0000 | −0,1309 |
+| 1342 | +0,0500 | −0,1164 | 0,0000 | +0,0186 |
+| 1343 | −0,0083 | −0,1080 | −0,0175 | −0,0957 |
+| 1344 | +0,0750 | −0,2414 | 0,0000 | −0,0148 |
+| 1345 | +0,0583 | −0,0814 | +0,0175 | −0,0091 |
+| 1346 | +0,0417 | −0,1730 | 0,0000 | −0,1536 |
+| **Rata-rata** | **+0,0342** | **−0,1007** | **0,0000** | **−0,0657** |
+| **CI 95 % berpasangan** | +0,0150–+0,0517 | −0,1459–−0,0589 | −0,0070–+0,0070 | −0,1041–−0,0282 |
+| Seed logistic lebih baik | 7/10 (1 seri) | 9/10 | 2/10 (6 seri) | 8/10 |
+| SD selisih | 0,0299 | 0,0697 | 0,0111 | 0,0625 |
+
+Yang bisa dan tidak bisa disimpulkan:
+
+1. **NLL: logistic lebih rendah di kedua tugas, dan buktinya bukan lagi
+   "rata-rata terpisah".** Selisih berpasangan −0,1007 (CI −0,1459 sampai
+   −0,0589) di sintetis dan −0,0657 (−0,1041 sampai −0,0282) di WDBC, dua
+   CI tidak memuat nol, dan logistic menang di 9/10 serta 8/10 seed. Karena
+   varians split sudah dihapus, ini klaim yang lebih kuat daripada "0,119
+   vs 0,185" pada rata-rata terpisah — tetapi tetap kondisional pada 10
+   split yang dijalankan, dan tetap bukan klaim bahwa NLL absolut WDBC
+   sekitar 0,15.
+2. **Accuracy: beda nyata di sintetis, tidak ada beda di WDBC.** Selisih
+   sintetis +0,0342 (CI +0,0150 sampai +0,0517) tidak memuat nol, jadi pada
+   tugas sintetis logistic memang lebih akurat daripada MLP, bukan hanya
+   lebih rendah NLL. Di WDBC selisihnya 0,0000 (CI −0,0070 sampai +0,0070):
+   6 dari 10 seed seri, 2 menang logistic, 2 menang MLP. Klaim "arsitektur
+   terpilih lebih baik" karena itu hanya sah untuk NLL di WDBC.
+3. **Interval berpasangan jauh lebih sempit, dan itu wajar.** Setengah
+   lebar CI berpasangan sintetis 1,8 poin untuk accuracy dan 4,4 poin untuk
+   NLL, dibanding 3,3 dan 4,7 poin pada CI marginal. Penyempitan ini bukan
+   bukti tambahan dari data baru: ia berasal dari desain berpasangan, yang
+   memang membuang variasi split yang sama-sama dialami kedua model.
+4. **Batas metode.** n = 10 seed, dan resampel bootstrap hanya memilih ulang
+   split yang ada. Selisih accuracy bersifat kuantan (1/120 = 0,83 poin di
+   sintetis, 1/57 = 1,75 poin di WDBC), sehingga distribusi bootstrap-nya
+   bergerigi dan ujung CI bisa jatuh tepat pada nilai kuantan. Baris test
+   WDBC juga dipakai ulang antar-seed, jadi baris yang sama muncul di
+   beberapa split; varians rasio split tetap tidak terukur di sini (lihat
+   `runs/014-repeated-kfold/` untuk ukuran varians prosedur).
 
 ## Apa yang berubah dari kesimpulan run 001/002
 

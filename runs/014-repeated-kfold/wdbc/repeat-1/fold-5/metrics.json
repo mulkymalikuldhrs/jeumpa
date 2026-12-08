@@ -1,0 +1,20 @@
+{
+  "task": "wdbc",
+  "repeat": 1,
+  "fold": 5,
+  "seed": 1341,
+  "pipeline": "five-role split, ratios 0.5/0.15/0.15/0.1/0.1 renormalised over the non-test share",
+  "train_samples": 253,
+  "test_samples": 113,
+  "selected_model": "logistic_regression",
+  "accuracy": 0.973451,
+  "nll_calibrated": 0.074258,
+  "nll_uncalibrated": 0.074055,
+  "ece_calibrated": 0.026381,
+  "ece_uncalibrated": 0.023858,
+  "temperature": 1.039458,
+  "conformal_nominal_coverage": 0.90,
+  "conformal_coverage": 0.902655,
+  "conformal_average_set_size": 0.911504,
+  "conformal_empty_sets": 10
+}

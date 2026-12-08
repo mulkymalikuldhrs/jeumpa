@@ -123,10 +123,16 @@ berlaku untuk 10 split yang dijalankan.
 
 Accuracy per arsitektur pada 10 seed yang sama: sintetis logistic 0,7175
 vs MLP 0,6833; WDBC sama persis di 0,9649 untuk keduanya, sedangkan NLL
-rata-rata logistic 0,1189 vs MLP 0,1846. Temperature menurunkan NLL di
-8/10 seed sintetis dan 7/10 seed WDBC, tetapi rata-rata ECE naik di kedua
-tugas. Jadi klaim yang boleh dipertahankan: logistic unggul pada NLL,
-bukan pada akurasi, dan temperature bukan perbaikan ECE yang terjamin.
+rata-rata logistic 0,1189 vs MLP 0,1846. Karena kedua model dievaluasi pada
+split yang sama dalam satu seed, blok `paired_logistic_vs_mlp` di
+`summary.json` menghitung selisih berpasangan (bootstrap 10 seed, 10.000
+resampel): NLL −0,1007 (CI 95 % −0,1459 sampai −0,0589) sintetis dan
+−0,0657 (−0,1041 sampai −0,0282) WDBC; accuracy +0,0342 (0,0150–0,0517)
+sintetis dan 0,0000 (−0,0070 sampai 0,0070) WDBC. Temperature menurunkan
+NLL di 8/10 seed sintetis dan 7/10 seed WDBC, tetapi rata-rata ECE naik di
+kedua tugas. Jadi klaim yang boleh dipertahankan: logistic unggul pada NLL
+di kedua tugas dan pada akurasi hanya di sintetis (di WDBC seri), dan
+temperature bukan perbaikan ECE yang terjamin.
 
 ## Angka OOD yang terukur (WDBC, split test 57 sampel)
 
@@ -165,9 +171,10 @@ dideteksi karena kerusakannya ekstrem; itu sebabnya set itu diganti.
   dan pengukuran latency/RAM. Nilai `ms` diisi pemanggil, belum diukur
   oleh kepala keputusan.
 - Klaim conformal pada data non-exchangeable (time-series).
-- Varians dari prosedur split berulang (repeated k-fold): interval
-  bootstrap hanya meresampel 10 split yang ada, jadi varians rasio split
-  tetap tidak terukur.
+- Varians dari prosedur split berulang (repeated k-fold) sudah diukur
+  untuk 5 lipatan × 5 pengulangan pada dataset tetap
+  (`runs/014-repeated-kfold/`); bootstrap 10 seed lebih sempit 2,1–2,5×
+  untuk ECE dan coverage. Generalisasi ke K/R lain belum diukur.
 - Perbandingan antar-dataset yang adil: WDBC jauh lebih mudah dan
 test-nya hanya 57 sampel.
 

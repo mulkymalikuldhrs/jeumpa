@@ -80,7 +80,8 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
   accuracy 0.718（0.685–0.751）、NLL 0.671（0.624–0.717）、ECE 0.103
   （0.093–0.113）、coverage 0.897（0.876–0.916）；WDBC accuracy 0.967
   （0.951–0.981）、NLL 0.146（0.088–0.206）、ECE 0.039（0.029–0.048）、
-  coverage 0.916（0.883–0.942）。这些区间只重抽样已运行的 10 个 split，
+  coverage 0.916（0.883–0.942）。校准前 ECE 也有区间：合成 0.099（0.088–0.109）、
+  WDBC 0.037（0.027–0.047）。这些区间只重抽样已运行的 10 个 split，
   不是总体保证，split 比例的方差仍未测量。
 - 尚未建立：decision head 与 JSON Schema 输出、ONNX/Rust parity、
   latency 和 peak RAM。这些都不作声明。

@@ -1,0 +1,20 @@
+{
+  "task": "synthetic",
+  "repeat": 3,
+  "fold": 4,
+  "seed": 21340,
+  "pipeline": "five-role split, ratios 0.5/0.15/0.15/0.1/0.1 renormalised over the non-test share",
+  "train_samples": 533,
+  "test_samples": 240,
+  "selected_model": "logistic_regression",
+  "accuracy": 0.695833,
+  "nll_calibrated": 0.700341,
+  "nll_uncalibrated": 0.702203,
+  "ece_calibrated": 0.066295,
+  "ece_uncalibrated": 0.054876,
+  "temperature": 1.125959,
+  "conformal_nominal_coverage": 0.90,
+  "conformal_coverage": 0.887500,
+  "conformal_average_set_size": 1.562500,
+  "conformal_empty_sets": 0
+}

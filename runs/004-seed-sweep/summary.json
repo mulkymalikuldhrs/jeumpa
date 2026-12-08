@@ -463,6 +463,92 @@
           }
         }
       },
+      "paired_logistic_vs_mlp": {
+        "definition": "logistic_regression minus mlp on the same test split within a seed; positive accuracy favours logistic, negative nll favours logistic",
+        "method": "percentile bootstrap of the mean paired difference across seeds, 10000 resamples, fixed PRNG seed; a resample keeps both models from the same split together, so the split variance cancels",
+        "per_seed": [
+          {
+            "seed": 1337,
+            "accuracy": 0.050000000000000044,
+            "nll": -0.13053599999999999
+          },
+          {
+            "seed": 1338,
+            "accuracy": 0.0,
+            "nll": -0.006157999999999997
+          },
+          {
+            "seed": 1339,
+            "accuracy": 0.01666600000000007,
+            "nll": 0.007967000000000057
+          },
+          {
+            "seed": 1340,
+            "accuracy": -0.008333000000000035,
+            "nll": -0.09189800000000004
+          },
+          {
+            "seed": 1341,
+            "accuracy": 0.06666700000000003,
+            "nll": -0.06634499999999999
+          },
+          {
+            "seed": 1342,
+            "accuracy": 0.050000000000000044,
+            "nll": -0.11635299999999993
+          },
+          {
+            "seed": 1343,
+            "accuracy": -0.008333000000000035,
+            "nll": -0.10802699999999998
+          },
+          {
+            "seed": 1344,
+            "accuracy": 0.07500000000000007,
+            "nll": -0.24141400000000002
+          },
+          {
+            "seed": 1345,
+            "accuracy": 0.058334,
+            "nll": -0.08142700000000003
+          },
+          {
+            "seed": 1346,
+            "accuracy": 0.04166700000000001,
+            "nll": -0.17303999999999997
+          }
+        ],
+        "accuracy": {
+          "mean_delta": 0.03416680000000002,
+          "bootstrap_mean_ci95": [
+            0.015000199999999997,
+            0.05166690250000003
+          ],
+          "sd": 0.02991891449501471,
+          "stderr": 0.009461191492407293,
+          "min": -0.008333000000000035,
+          "max": 0.07500000000000007,
+          "seeds_logistic_better": 7,
+          "seeds_tied": 1,
+          "seeds_mlp_better": 2,
+          "ci_excludes_zero": true
+        },
+        "nll": {
+          "mean_delta": -0.1007231,
+          "bootstrap_mean_ci95": [
+            -0.14588129250000004,
+            -0.05888968499999998
+          ],
+          "sd": 0.06971246997840487,
+          "stderr": 0.022045018644786852,
+          "min": -0.24141400000000002,
+          "max": 0.007967000000000057,
+          "seeds_logistic_better": 9,
+          "seeds_tied": 0,
+          "seeds_mlp_better": 1,
+          "ci_excludes_zero": true
+        }
+      },
       "per_seed": [
         {
           "selected_model": "logistic_regression",
@@ -1277,6 +1363,92 @@
               "note": "descriptive binomial interval over the pooled per-seed counts; it ignores that seeds reuse overlapping samples, so the bootstrap interval over seeds is the one to quote"
             }
           }
+        }
+      },
+      "paired_logistic_vs_mlp": {
+        "definition": "logistic_regression minus mlp on the same test split within a seed; positive accuracy favours logistic, negative nll favours logistic",
+        "method": "percentile bootstrap of the mean paired difference across seeds, 10000 resamples, fixed PRNG seed; a resample keeps both models from the same split together, so the split variance cancels",
+        "per_seed": [
+          {
+            "seed": 1337,
+            "accuracy": 0.017544000000000004,
+            "nll": -0.04459899999999999
+          },
+          {
+            "seed": 1338,
+            "accuracy": 0.0,
+            "nll": 0.006947
+          },
+          {
+            "seed": 1339,
+            "accuracy": -0.017544000000000004,
+            "nll": -0.15078200000000003
+          },
+          {
+            "seed": 1340,
+            "accuracy": 0.0,
+            "nll": -0.08328800000000001
+          },
+          {
+            "seed": 1341,
+            "accuracy": 0.0,
+            "nll": -0.13092900000000002
+          },
+          {
+            "seed": 1342,
+            "accuracy": 0.0,
+            "nll": 0.018564
+          },
+          {
+            "seed": 1343,
+            "accuracy": -0.017544000000000004,
+            "nll": -0.09571900000000001
+          },
+          {
+            "seed": 1344,
+            "accuracy": 0.0,
+            "nll": -0.014831999999999984
+          },
+          {
+            "seed": 1345,
+            "accuracy": 0.017544000000000004,
+            "nll": -0.009149999999999991
+          },
+          {
+            "seed": 1346,
+            "accuracy": 0.0,
+            "nll": -0.153643
+          }
+        ],
+        "accuracy": {
+          "mean_delta": 0.0,
+          "bootstrap_mean_ci95": [
+            -0.0070176000000000014,
+            0.0070176000000000014
+          ],
+          "sd": 0.011095799853998813,
+          "stderr": 0.0035088000000000007,
+          "min": -0.017544000000000004,
+          "max": 0.017544000000000004,
+          "seeds_logistic_better": 2,
+          "seeds_tied": 6,
+          "seeds_mlp_better": 2,
+          "ci_excludes_zero": false
+        },
+        "nll": {
+          "mean_delta": -0.0657431,
+          "bootstrap_mean_ci95": [
+            -0.104061005,
+            -0.028243810000000008
+          ],
+          "sd": 0.06248753185468283,
+          "stderr": 0.019760292602312348,
+          "min": -0.153643,
+          "max": 0.018564,
+          "seeds_logistic_better": 8,
+          "seeds_tied": 0,
+          "seeds_mlp_better": 2,
+          "ci_excludes_zero": true
         }
       },
       "per_seed": [

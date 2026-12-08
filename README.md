@@ -47,9 +47,9 @@ Attention and hierarchical models remain research options. Neither is a prerequi
 | Limit | Value | State |
 |---|---:|---|
 | Combined deployed neural model | ≤ 40M parameters | hard design limit; enforce with tests |
-| Fast inference path | < 500 ms on 8 GB CPU | target, not yet measured |
+| Fast inference path | < 500 ms on 8 GB CPU | measured on a smaller host: p95 0.0136 ms (linear) and 0.0698 ms (MLP) per 57-row batch on 2 vCPU/4 GiB, 62/530 parameters (`runs/006-replay-latency-offline/`); not measured on the 8 GB reference device |
 | Calibration | ECE < 0.15 | measured 10-seed mean 0.103 (synthetic) and 0.039 (WDBC) on test, 15 equal-width bins |
-| Peak RAM | < 1.5 GB | target, not yet measured |
+| Peak RAM | < 1.5 GB | measured 5,524 KB (linear) and 6,176 KB (MLP) `VmRSS` on the same host; not measured on the 8 GB reference device |
 | Network inside `jeumpa-core` | zero | enforced by architecture/review |
 | `unsafe` | none in v1 | project rule |
 
@@ -65,10 +65,11 @@ Parameter count includes every learned neural component loaded for one inference
 - Temperature scaling (T = 1.183) lowered test NLL 0.727 → 0.717 and Brier 0.436 → 0.432, but ECE rose 0.0979 → 0.1009. Calibration is not a monotone improvement in every metric, and 120 test samples are a small sample. The 10-seed sweep confirms the direction: temperature lowered NLL on 8/10 synthetic and 7/10 WDBC seeds, but mean ECE rose on both tasks (0.0986 → 0.1026 and 0.0365 → 0.0386), so calibration is not an ECE improvement in general. That mean shift (+0.004 and +0.002) is smaller than the seed-to-seed SD of ECE (0.017 and 0.016), so even the 10-seed average does not establish a direction.
 - Split-conformal at nominal 0.90 measured 0.908 coverage with mean set size 1.80 on the synthetic test split. On WDBC it measured 0.895 coverage and 6 of 57 sets were empty; the policy now treats an empty set as an abstention, so it abstained on those 6 and its selective risk on the 51 answered samples is 0. The max-probability-only result (57 answered, selective risk 0.018) is kept beside it for comparison. Across 10 seeds, WDBC coverage ranged 0.790–0.982 with 0–11 empty sets per split, and synthetic coverage 0.833–0.933, so both are consistent with nominal 0.90 only up to sampling noise.
 - The 10-seed means carry 95 % percentile-bootstrap intervals (10,000 resamples, fixed PRNG seed, seed/split as the resampling unit; methods and caveats in `runs/004-seed-sweep/REPORT.md`). Synthetic: accuracy 0.718 (0.685–0.751), NLL 0.671 (0.624–0.717), calibrated ECE 0.103 (0.093–0.113), coverage 0.897 (0.876–0.916). WDBC: accuracy 0.967 (0.951–0.981), NLL 0.146 (0.088–0.206), ECE 0.039 (0.029–0.048), coverage 0.916 (0.883–0.942). These intervals describe only the 10 splits that were run. A repeated 5-fold × 5-repeat sweep on a fixed dataset (`runs/014-repeated-kfold/`) measures the split variance the bootstrap misses: it is about the same for accuracy (width ratio 1.02 synthetic, 1.37 WDBC), 1.4–1.6× wider for NLL, and 2.1–2.5× wider for calibrated ECE and conformal coverage. So quote those last two with roughly double the width above when the claim is about the procedure rather than the ten seeds, and note the run's nested splits train on fewer samples so its means are not a drop-in replacement. The WDBC NLL interval is still too wide for cross-study comparison.
+- Phase 5 groundwork is measured on the pinned Bitstamp 1-minute dataset: 7,852,603 rows, 6,540,184 kept after dropping zero-volume flat bars, a chronological year split (train 2012–2018, then 2019 / 2020 / 2021, test 2022–2026) with a one-day embargo, and six anti-lookahead checks that all pass, including features that stay unchanged when every later close is multiplied by 3 (`runs/015-phase5-split/`). No model, baseline, or backtest cost exists yet, so Gate 5 stays open.
 - Reliability bin counts, mean confidence, and per-bin accuracy are stored in `metrics.json` for before and after calibration on both runs.
 - OOD/unbound baseline: two transparent detectors (unconfidence, standardised-feature RMS) with thresholds fixed on validation at 5% false positives. On the 57-sample test split they flagged 6 (10.5%) and 4 (7.0%) samples. On a real external cohort — WDBC Prognostic (UCI ID 16, CC BY 4.0), same 30 nucleus features, different patients — 156 of 198 rows repeat a WDBC feature vector and are dropped at evaluation time, leaving 42 cases. The confidence detector caught 2 of 42 (FNR 0.952) and the feature-RMS detector 6 of 42 (FNR 0.857): on genuine, same-schema distribution shift both detectors are close to blind, unlike the extreme synthetic corruptions they replaced. Across 10 seeds the external-set detection rate is 0–4.8% for confidence and 4.8–26.2% for feature RMS.
-- Not established: the decision head and JSON-schema output, cross-process replay, latency, peak RAM, an offline-isolation test, and OOD detection strong enough to act on.
-- This snapshot contains no attention implementation and no `jeumpa-aceh` crate. Earlier drafts of this file said otherwise; that was wrong and is corrected here. The GitLab and Codeberg mirrors could not be read during this change, so their contents are not asserted either way.
+- Not established: an HTTP serving API or CLI (Gate 6), request validation outside the library, a time-series/market model, and OOD detection strong enough to act on. The decision head exists as a library and its output passes `schemas/decision.schema.json`; cross-process replay, latency, peak RAM, and the offline-isolation test are measured under Phase 3 (`runs/006-replay-latency-offline/`).
+- This snapshot contains no attention implementation and no `jeumpa-aceh` crate. Earlier drafts of this file said otherwise; that was wrong and is corrected here. GitHub and Codeberg `main` were read on 2026-12-08 and matched this branch at the time of the read; the GitLab credential available to this workspace is rejected, so GitLab is not asserted either way (`docs/mirrors.md`).
 
 ## Architecture at a glance
 
@@ -101,7 +102,7 @@ One phase, one gate. A gate passes only when all five exist: green tests, metric
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **passed with stated limits**: all measured; OOD measured on a real external cohort, where both detectors have high false-negative rates |
 | 3 · Rust inference | ONNX contract/export/load, Python↔Rust parity, replay, latency/RAM | **passed with stated limits**: contract/export/parity for linear and MLP, cross-process replay identical, p95 0.014/0.070 ms and ~6 MB resident RAM, offline replay identical. Measured on a 2 vCPU/4 GiB host, small graphs only |
 | 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research: Stage A measured (`runs/008-ncm-tokenizer/`); Stage B coarse-to-fine and early exit measured on 10 seeds and **stopped** — NLL 0.751/0.228 vs 0.671/0.119 for the Gate 1 baseline, so Gate 4 stays open. Canonical evidence: `runs/004-ncm-baseline/` (the 2026-12-06 rerun at the path ADR-0006 §7 requires). `runs/009-ncm-baseline/` keeps the 2026-12-05 first run as a record; its per-seed numbers are identical and only `session`, latency and session metadata differ |
-| 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | planned |
+| 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | **in progress**: target, horizon (5/60/1,440 minutes) and a chronological year split with a one-day embargo are measured on the pinned Bitstamp dataset (`runs/015-phase5-split/`); no baseline, backtest cost, or model yet, so Gate 5 stays open |
 | 6 · Serving | structured API, CLI; WASM after runtime stability | planned |
 | 7 · Agent tools | sandbox, diff review, audit log | deferred |
 
@@ -113,7 +114,7 @@ Detailed tasks: [`TODO.md`](TODO.md). Gate definitions: [`docs/criteria.md`](doc
 crates/jeumpa-core/      tensors · numeric ops · deterministic primitives
 crates/jeumpa-decide/    probability · calibration · conformal · decisions
 crates/jeumpa-ncm/       residual-VQ tokenizer + stage-B predictor (measured, stopped)
-crates/jeumpa-market/    planned: time-series adapters · backtest · risk gate
+crates/jeumpa-market/    time-series split · anti-lookahead · backtest and risk gate planned
 crates/jeumpa-serve/     planned: structured API · CLI · later WASM
 train/                   Python ONLY for training and evaluation (ADR-0002)
 docs/                    architecture · design · criteria · ADR · i18n

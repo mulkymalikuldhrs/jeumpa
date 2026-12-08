@@ -16,7 +16,7 @@ assignees: ""
 
 ## Apakah ini bertabrakan dengan piagam?
 
-Tiga pertanyaan dari [`AGENTS.md`](../AGENTS.md). Jawab jujur; menjawab
+Tiga pertanyaan dari [`AGENTS.md`](../../AGENTS.md). Jawab jujur; menjawab
 "iya" bukan berarti ide buruk, hanya perlu dibicarakan dulu.
 
 - [ ] Masih jalan di CPU 8GB tanpa jaringan?

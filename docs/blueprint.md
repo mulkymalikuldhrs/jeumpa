@@ -10,7 +10,7 @@ mingguan bukan komitmen; gate dan bukti yang menentukan progres.
 - `crates/jeumpa-core/USABLE.md`.
 - Gate 0 lulus.
 
-## Fase 1 · Probabilistic baseline — PASSED (tugas sintetis)
+## Fase 1 · Probabilistic baseline — PASSED (sintetis + WDBC)
 1. Definisikan satu tugas klasifikasi, label, populasi, dan target.
 2. Buat majority/prior baseline.
 3. Buat logistic regression baseline.
@@ -24,7 +24,7 @@ mingguan bukan komitmen; gate dan bukti yang menentukan progres.
   (`metrics.json`, `REPORT.md`) dan `crates/jeumpa-decide/USABLE.md`.
   Ulangi pada dataset nyata sebelum klaim di luar tugas sintetis.
 
-## Fase 2 · Calibration, uncertainty, conformal
+## Fase 2 · Calibration, uncertainty, conformal — PASSED dengan batas
 1. Temperature scaling dan pembanding uncalibrated.
 2. ECE dengan binning terdokumentasi dan reliability diagram.
 3. Split-conformal pada calibration split terpisah.
@@ -34,7 +34,7 @@ mingguan bukan komitmen; gate dan bukti yang menentukan progres.
 7. Laporkan hasil global dan per-subgroup bila ukuran sampel cukup.
 → Gate 2.
 
-## Fase 3 · Rust inference dan ONNX
+## Fase 3 · Rust inference dan ONNX — PASSED dengan batas
 1. Tetapkan model artifact manifest dan versi schema.
 2. Ekspor model terpilih ke ONNX.
 3. Muat dan jalankan di Rust.
@@ -75,6 +75,12 @@ pada langkah 5, langkah 6 tidak dijalankan: tahap B berhenti, Gate 4 tetap
 Laya dan Kronos hanya dipakai sebagai pembanding eksternal di `train/`;
 keduanya tidak masuk jalur keputusan (ADR-0006).
 → Gate 5.
+
+Status 2026-12-08: langkah 1 dan 4 sudah dijalankan pada dataset Bitstamp
+yang dipin — target/horizon 5/60/1.440 menit, split per tahun kalender,
+embargo satu hari, aturan celah 5 menit, dan enam uji anti-lookahead lulus
+(`runs/015-phase5-split/`). Langkah 2, 3, 5, dan 6 belum dijalankan, jadi
+Gate 5 tetap `[ ]` dan tidak ada angka model atau backtest yang diklaim.
 
 ## Fase 6 · Serving
 1. CLI untuk structured prediction.

@@ -77,8 +77,9 @@ konfigurasi yang sama untuk memeriksa reproduksibilitas.
 coarse-to-fine dengan early exit di `jeumpa-ncm`; jalur riset opsional,
 bukan prasyarat probability-first. Generator konsep belum ada di snapshot
 ini. Tahap B sudah diukur pada 10 seed dan dihentikan karena tidak
-mengalahkan baseline Gate 1 (`runs/004-ncm-baseline/`), jadi Gate 4 tetap
-terbuka. Definisi ini menggantikan sebutan "Non-autoregressive Concept
+mengalahkan baseline Gate 1 (`runs/004-ncm-baseline/` adalah bukti
+kanonik; `runs/009-ncm-baseline/` arsip run pertama dengan angka per seed
+yang sama), jadi Gate 4 tetap terbuka. Definisi ini menggantikan sebutan "Non-autoregressive Concept
 Model" yang sebelumnya dipakai di glosarium (ADR-0006).
 
 **Residual VQ** — vector quantization bertingkat; setiap tahap

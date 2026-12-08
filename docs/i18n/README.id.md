@@ -103,7 +103,10 @@ replayable) dan disimpan di `summary.json`: sintetis accuracy 0,718
 0,897 (0,876–0,916); WDBC accuracy 0,967 (0,951–0,981), NLL 0,146
 (0,088–0,206), ECE 0,039 (0,029–0,048), coverage 0,916 (0,883–0,942).
 Interval ini hanya meresampel 10 split yang dijalankan, bukan jaminan
-populasi, dan varians rasio split belum diukur.
+populasi. Varians prosedur split sudah diukur terpisah pada 5 lipatan ×
+5 pengulangan (`runs/014-repeated-kfold/`): bootstrap 10 seed lebih sempit
+2,1–2,5× untuk ECE dan coverage, 1,4–1,6× untuk NLL, dan hampir sama untuk
+accuracy.
 
 Reliability bins kini tersimpan di `metrics.json`. Baseline OOD/unbound
 memakai ambang pada target false-positive 0,05: pada test WDBC detektor
@@ -117,10 +120,13 @@ rata-rata 0,046 dan 0,065, sedangkan deteksi eksternal 0,029 (0–0,048)
 dan 0,143 (0,048–0,262), yaitu FNR 0,971 dan 0,857. Pada pergeseran nyata,
 kedua detektor hampir buta.
 
-Decision head, parity ONNX/Rust, latency, dan peak RAM belum memiliki
-hasil yang boleh diklaim. Snapshot ini juga tidak memuat
-implementasi attention maupun crate `jeumpa-aceh`; dokumentasi lama
-menyebutnya ada, dan itu keliru.
+Fase 3 sudah terukur: kepala keputusan ada sebagai pustaka dan keluarannya
+lolos `schemas/decision.schema.json`; parity ONNX/Rust lulus pada toleransi
+1e-5, replay lintas proses identik, p95 0,0136/0,0698 ms per batch 57 baris,
+dan peak RAM 5.524/6.176 KB pada host 2 vCPU/4 GiB. Yang belum ada: server
+atau CLI HTTP, validasi request, dan model time-series. Snapshot ini juga
+tidak memuat implementasi attention maupun crate `jeumpa-aceh`;
+dokumentasi lama menyebutnya ada, dan itu keliru.
 
 ## Alur arsitektur
 
@@ -152,9 +158,9 @@ tindakan lanjutan.
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
 | 1 · Probability baseline | distribusi binary/multiclass, logistic regression, MLP kecil, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus dengan batas**: semua terukur; OOD pada kohort eksternal nyata, tetapi kedua detektor masih lemah (FNR 0,971/0,857) |
-| 3 · Rust inference | ONNX, parity, replay, latency/RAM | **sebagian**: kontrak, ekspor, dan parity terukur; replay, latency/RAM, uji offline belum |
-| 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional: Tahap A terukur (`runs/008-ncm-tokenizer/`); Tahap B diukur pada 10 seed dan **dihentikan** — NLL 0,751/0,228 versus 0,671/0,119 untuk baseline Gate 1, jadi Gate 4 tetap terbuka (`runs/004-ncm-baseline/`) |
-| 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | rencana |
+| 3 · Rust inference | ONNX, parity, replay, latency/RAM | **lulus dengan batas**: parity 1e-5, replay lintas proses identik, p95 0,0136/0,0698 ms dan ~6 MB RAM, replay offline identik; host 2 vCPU/4 GiB dan graph kecil |
+| 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional: Tahap A terukur (`runs/008-ncm-tokenizer/`); Tahap B diukur pada 10 seed dan **dihentikan** — NLL 0,751/0,228 versus 0,671/0,119 untuk baseline Gate 1, jadi Gate 4 tetap terbuka (`runs/004-ncm-baseline/`, kanonik; arsip run pertama di `runs/009-ncm-baseline/`) |
+| 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | **berjalan**: target, horizon (5/60/1.440 menit), dan split kronologis per tahun dengan embargo satu hari sudah terukur pada dataset Bitstamp yang dipin (`runs/015-phase5-split/`); baseline, biaya backtest, dan model belum ada, jadi Gate 5 tetap `[ ]` |
 | 6 · Serving | structured API dan CLI; WASM belakangan | rencana |
 | 7 · Agent tools | sandbox, diff review, audit log | ditunda |
 

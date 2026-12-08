@@ -84,7 +84,13 @@ cargo test --all
 ./scripts/gate3.sh    # replay lintas proses, latency/RAM, offline
 ./scripts/replay-cross.sh  # replay NCM lintas toolchain, target, dan aarch64
 ./scripts/replay-drift.sh  # geseran metrik 10 seed lintas lingkungan
+./scripts/phase5-split.sh  # split kronologis + uji anti-lookahead (Fase 5)
 ```
+
+Split/leakage time-series: `runs/015-phase5-split/` menjalankan lima peran
+per tahun kalender dengan embargo 1.440 bar, membuang horizon yang
+melewati celah >5 menit, dan menguji bahwa fitur hanya membaca bar ≤ `t`.
+Ubah aturan itu hanya lewat ADR-0007, bukan diam-diam di kode.
 
 ## Klaim yang dilarang
 

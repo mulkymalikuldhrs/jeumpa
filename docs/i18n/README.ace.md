@@ -92,9 +92,15 @@ kon syarat keu mesin probabilitas.
   0,103 (0,093–0,113), coverage 0,897 (0,876–0,916); WDBC accuracy 0,967
   (0,951–0,981), NLL 0,146 (0,088–0,206), ECE 0,039 (0,029–0,048),
   coverage 0,916 (0,883–0,942). Interval nyan mantong meresampel 10 split
-  nyang ka geujalankan, kon jaminan populasi.
-- Goh ka na: decision head ngon output JSON Schema, parity ONNX/Rust,
-  latency, ngon peak RAM. Hana klaim keu nyan.
+  nyang ka geujalankan, kon jaminan populasi. Varians prosedur split ka
+  geu-ukur lam 5 lipatan × 5 pengulangan (`runs/014-repeated-kfold/`):
+  bootstrap 10 seed leubeh sempit 2,1–2,5× keu ECE ngon coverage.
+- **Fase 3 ka-ukur.** Kepala keputusan na seubagai pustaka dan
+  keluarannya lolos `schemas/decision.schema.json`; parity ONNX/Rust
+  lulus bak toleransi 1e-5, replay lintas proses saban, p95 0,0136/0,0698
+  ms per batch 57 baris, ngon peak RAM 5.524/6.176 KB bak host 2 vCPU/4
+  GiB. Nyang goh na: server atawa CLI HTTP, validasi request, ngon model
+  time-series.
 - Reliability bins ka geusimpan lam `metrics.json`. Baseline OOD/unbound
   geupasang ambang false-positive 0,05 bak validation: bak test WDBC
   detektor confidence geutanda 6 dari 57 (FPR 0,105), detektor jarak fitur
@@ -145,9 +151,9 @@ geutuléh, hasil geupeugah keu po proyek, ngon bukti lam commit.
 | 0 · Fondasi | tensor, ops, Linear/MLP, XOR | **lulus** |
 | 1 · Probability baseline | distribusi binary/multiclass, logistic, MLP ubeut, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus ngon batas**: mandum ka geuukô; OOD bak kohort eksternal nyata, tapi dua detektor mantong lemah (FNR 0,971/0,857) |
-| 3 · Rust inference | ONNX, parity, replay, latency/RAM | **sebagian**: kontrak, ekspor, parity ka-ukur; replay, latency/RAM, uji offline gohlom |
-| 4 · Hierarchical/NCM | hanya meunyoe benchmark geubuktikan manfaat | riset opsional: Tahap A ka-ukur (`runs/008-ncm-tokenizer/`); Tahap B ka-ukur bak 10 seed dan **geupeuhe** — NLL 0,751/0,228 lawan 0,671/0,119 baseline Gate 1, jadi Gate 4 mantong teuhah (`runs/004-ncm-baseline/`) |
-| 5 · Domain extension | time-series/pasar, backtest, anti-leakage, risk gate | rencana |
+| 3 · Rust inference | ONNX, parity, replay, latency/RAM | **lulus ngon batas**: parity 1e-5, replay lintas proses saban, p95 0,0136/0,0698 ms dan ~6 MB RAM, replay offline saban; host 2 vCPU/4 GiB ngon graph ubeut |
+| 4 · Hierarchical/NCM | hanya meunyoe benchmark geubuktikan manfaat | riset opsional: Tahap A ka-ukur (`runs/008-ncm-tokenizer/`); Tahap B ka-ukur bak 10 seed dan **geupeuhe** — NLL 0,751/0,228 lawan 0,671/0,119 baseline Gate 1, jadi Gate 4 mantong teuhah (`runs/004-ncm-baseline/`, kanonik; arsip run pertama bak `runs/009-ncm-baseline/`) |
+| 5 · Domain extension | time-series/pasar, backtest, anti-leakage, risk gate | **teungoh geujalankan**: target, horizon (5/60/1.440 menit), ngon split kronologis meunutoi thon ngon embargo saboh uroe ka-ukur bak dataset Bitstamp nyang geupin (`runs/015-phase5-split/`); baseline, biaya backtest, ngon model gohlom na, jadi Gate 5 mantong `[ ]` |
 | 6 · Serving | API terstruktur dan CLI; WASM leupah | rencana |
 | 7 · Agent tools | sandbox, diff review, audit log | teuhah |
 

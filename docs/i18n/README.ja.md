@@ -31,9 +31,9 @@ attention と hierarchical モデルは研究オプションのままで、確�
 | 制約 | 値 | 状態 |
 |---|---:|---|
 | 1 構成で同時にロードする neural parameters | ≤40M | テストで強制するハード上限 |
-| CPU 8GB inference | <500 ms | 未測定の目標 |
+| CPU 8GB inference | <500 ms | 小さいホストで測定済み：p95 0.0136 ms（linear）/ 0.0698 ms（MLP）、57 行バッチ、2 vCPU/4 GiB。8 GB 参考機では未測定 |
 | Calibration ECE | <0.15 | 10 seed 平均で 0.103（合成）と 0.039（WDBC）を実測、等幅 15 bin（seed 1337 は 0.101/0.018） |
-| Peak RAM | <1.5 GB | 未測定の目標 |
+| Peak RAM | <1.5 GB | 5,524 KB / 6,176 KB VmRSS を測定（同一ホスト）。8 GB 参考機では未測定 |
 | `jeumpa-core` network | 0 | 設計ルール |
 | `unsafe` | v1 では使用しない | プロジェクトルール |
 
@@ -88,10 +88,14 @@ attention と hierarchical モデルは研究オプションのままで、確�
   accuracy 0.967（0.951–0.981）、NLL 0.146（0.088–0.206）、ECE 0.039
   （0.029–0.048）、coverage 0.916（0.883–0.942）。較正前の ECE の区間も計算しています：合成 0.099（0.088–0.109）、
   WDBC 0.037（0.027–0.047）。これらの区間は実行した 10 split のみを
-  対象とし、母集団の保証ではありません。split 比率の
-  分散は未測定です。
-- 未確立：decision head と JSON Schema 出力、ONNX/Rust parity、
-  latency、peak RAM。これらは主張しません。
+  対象とし、母集団の保証ではありません。split 手続きの分散は
+  5 分割 × 5 回の反復で別途測定済みです（`runs/014-repeated-kfold/`）：
+  10 seed bootstrap は ECE と coverage で 2.1–2.5 倍狭くなります。
+- 確立済み：decision head はライブラリとして存在し
+  `schemas/decision.schema.json` を通過します。ONNX/Rust parity 1e-5、
+  プロセス間 replay、latency、peak RAM は測定済みです
+  （`runs/006-replay-latency-offline/`）。未確立：HTTP serving API または
+  CLI、リクエスト検証、time-series モデル。
 - reliability bins は `metrics.json` に保存しました。OOD/unbound は
   validation で false-positive 0.05 に閾値を固定：WDBC test では
   confidence 検出器が 6/57（FPR 0.105）、特徴距離が 4/57（0.070）。
@@ -139,9 +143,9 @@ conformal が宣言した仮定の下で候補集合を作り、decision head �
 | 0 · Foundation | tensor、ops、Linear/MLP、XOR | **合格** |
 | 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **合格（合成タスク + 実データ WDBC）** |
 | 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **条件付き合格**：すべて実測済み。OOD は実在の外部コホートで測定したが、両検出器はまだ弱い（FNR 0.971/0.857） |
-| 3 · Rust inference | ONNX、parity、replay、latency/RAM | **一部**: 契約・エクスポート・parity は測定済み、replay・latency/RAM・オフライン試験は未実施 |
-| 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究：Stage A は実測済み（`runs/008-ncm-tokenizer/`）；Stage B は 10 seed で実測して**停止**。NLL 0.751/0.228 対 Gate 1 baseline 0.671/0.119 のため Gate 4 は未達のまま（`runs/004-ncm-baseline/`） |
-| 5 · Domain extension | time-series/market、backtest、anti-leakage、risk gate | 計画 |
+| 3 · Rust inference | ONNX、parity、replay、latency/RAM | **条件付き合格**：parity 1e-5、プロセス間 replay 一致、p95 0.0136/0.0698 ms、~6 MB RAM、オフライン replay 一致。2 vCPU/4 GiB ホスト、小規模グラフ |
+| 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究：Stage A は実測済み（`runs/008-ncm-tokenizer/`）；Stage B は 10 seed で実測して**停止**。NLL 0.751/0.228 対 Gate 1 baseline 0.671/0.119 のため Gate 4 は未達のまま（`runs/004-ncm-baseline/` が正、初回実行は `runs/009-ncm-baseline/` に保存） |
+| 5 · Domain extension | time-series/market、backtest、anti-leakage、risk gate | **進行中**：固定した Bitstamp データで target、horizon（5/60/1440 分）、年暦ごとの時系列 split と 1 日 embargo を測定済み（`runs/015-phase5-split/`）。baseline、backtest コスト、モデルは未実施のため Gate 5 は未達 |
 | 6 · Serving | structured API、CLI。WASM は後 | 計画 |
 | 7 · Agent tools | sandbox、diff review、audit log | 保留 |
 

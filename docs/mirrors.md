@@ -18,6 +18,11 @@ same commit:
   (identical to GitHub), `gate3-replay-offline` `414da23`,
   `gate2-ood-seed-sweep` `ff99cb8`, the same three `docs/` refs, plus
   `stats-split-variance` `a1df65f`.
+Later on 2026-12-08, `main` advanced again with the Fase 5 split commit
+(`a17d4f6`) and a documentation-consistency commit; both were pushed to
+GitHub and Codeberg and read back with `git ls-remote`. Re-read the hashes
+instead of quoting any from this file, because every push moves `main`.
+
 - **GitLab** `gitlab.com/mulkymalikuldhr/jeumpa`: **not read**. Anonymous
   access is refused and the personal access token available to this
   worktree is rejected on both `ls-remote` and `push` (`HTTP Basic: Access

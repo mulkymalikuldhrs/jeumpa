@@ -36,9 +36,9 @@ Attention и иерархические модели остаются иссле
 | Ограничение | Значение | Статус |
 |---|---:|---|
 | Общие neural parameters одной конфигурации | ≤40M | жёсткий предел, проверяется тестами |
-| CPU 8GB inference | <500 ms | цель, не измерено |
+| CPU 8GB inference | <500 ms | измерено на меньшем хосте: p95 0.0136 мс (linear) и 0.0698 мс (MLP) на пакет из 57 строк, 2 vCPU/4 GiB; на эталонном устройстве 8 GB не измерено |
 | Calibration ECE | <0.15 | среднее по 10 seed: 0.103 (синтетика) и 0.039 (WDBC) на test, 15 равных bin (seed 1337: 0.101/0.018) |
-| Peak RAM | <1.5 GB | цель, не измерено |
+| Peak RAM | <1.5 GB | измерено 5 524 КБ / 6 176 КБ VmRSS на том же хосте; на эталонном устройстве 8 GB не измерено |
 | Network в `jeumpa-core` | 0 | правило архитектуры |
 | `unsafe` | не используется в v1 | правило проекта |
 
@@ -94,10 +94,15 @@ Attention и иерархические модели остаются иссле
   0.146 (0.088–0.206), ECE 0.039 (0.029–0.048), coverage 0.916
   (0.883–0.942). Для ECE до калибровки интервалы тоже посчитаны: синтетика
   0.099 (0.088–0.109), WDBC 0.037 (0.027–0.047). Интервалы описывают
-  только эти 10 split-ов, а не генеральную совокупность; дисперсия
-  доли split не измерена.
-- Не установлено: decision head и вывод по JSON Schema, ONNX/Rust
-  parity, latency и peak RAM. Такие результаты не заявляются.
+  только эти 10 split-ов, а не генеральную совокупность. Дисперсия
+  процедуры split измерена отдельно на 5 фолдах × 5 повторах
+  (`runs/014-repeated-kfold/`): bootstrap по 10 seed уже в 2.1–2.5 раза
+  для ECE и coverage.
+- Установлено: decision head существует как библиотека и проходит
+  `schemas/decision.schema.json`; parity ONNX/Rust 1e-5, межпроцессный
+  replay, latency и peak RAM измерены
+  (`runs/006-replay-latency-offline/`). Не установлено: HTTP serving API
+  или CLI, валидация запросов, time-series модель.
 - Reliability bins сохранены в `metrics.json`. OOD/unbound baseline:
   порог на validation при false-positive 0.05; на test WDBC детектор
   confidence пометил 6 из 57 (FPR 0.105), детектор расстояния в
@@ -148,9 +153,9 @@ Predictor оценивает исход, calibration проверяет надё
 | 0 · Foundation | tensor, ops, Linear/MLP, XOR | **пройдена** |
 | 1 · Probability baseline | binary/multiclass, logistic baseline, small MLP, Brier/NLL | **пройдена (синтетика + реальные данные WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **пройдена с оговоркой**: измерено всё; OOD на реальной внешней когорте, но оба детектора слабы (FNR 0.971/0.857) |
-| 3 · Rust inference | ONNX, parity, replay, latency/RAM | **частично**: контракт, экспорт и parity измерены; replay, latency/RAM и офлайн-тест ещё нет |
-| 4 · Hierarchical/NCM | только при доказанной пользе на benchmark | опциональное исследование: Stage A измерен (`runs/008-ncm-tokenizer/`); Stage B измерен на 10 seed и **остановлен** — NLL 0.751/0.228 против 0.671/0.119 у baseline Gate 1, поэтому Gate 4 остаётся открытым (`runs/004-ncm-baseline/`) |
-| 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | план |
+| 3 · Rust inference | ONNX, parity, replay, latency/RAM | **пройдена с оговоркой**: parity 1e-5, межпроцессный replay идентичен, p95 0.0136/0.0698 мс и ~6 МБ RAM, офлайн-replay идентичен; хост 2 vCPU/4 GiB, малые графы |
+| 4 · Hierarchical/NCM | только при доказанной пользе на benchmark | опциональное исследование: Stage A измерен (`runs/008-ncm-tokenizer/`); Stage B измерен на 10 seed и **остановлен** — NLL 0.751/0.228 против 0.671/0.119 у baseline Gate 1, поэтому Gate 4 остаётся открытым (`runs/004-ncm-baseline/` — канонический; первый запуск сохранён в `runs/009-ncm-baseline/`) |
+| 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | **в работе**: на закреплённом наборе Bitstamp измерены target, horizon (5/60/1440 минут) и хронологический split по годам с однодневным embargo (`runs/015-phase5-split/`); baseline, стоимость backtest и модель ещё не сделаны, Gate 5 открыт |
 | 6 · Serving | structured API, CLI; WASM позже | план |
 | 7 · Agent tools | sandbox, diff review, audit log | отложено |
 

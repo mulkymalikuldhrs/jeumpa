@@ -113,8 +113,8 @@ sama, belum lintas arsitektur.
 
 ## Gate 4 · Hierarchical/NCM — opsional
 
-Diukur 2026-12-05 (`runs/009-ncm-baseline/`) dan diulang 2026-12-06 di
-`runs/004-ncm-baseline/` dengan angka per seed identik: baseline ada, parameter 530/
+Diukur 2026-12-05 (arsip `runs/009-ncm-baseline/`) dan diulang 2026-12-06 di
+`runs/004-ncm-baseline/` (kanonik) dengan angka per seed identik: baseline ada, parameter 530/
 3.472, metrik dibandingkan pada 10 seed di dua tugas, tetapi NLL dan Brier
 lebih buruk di luar satu stderr dan selective risk lebih buruk, sehingga
 tidak ada manfaat yang terukur. Semua kotak di bawah tetap terbuka; NCM
@@ -130,11 +130,17 @@ berhenti sampai ada rancangan baru.
 
 Dataset, target, horizon, split, dan asumsi biaya ditetapkan lebih dulu
 di ADR-0007. Data sudah diunduh dan dipin di `configs/datasets.yaml`
-(versi 802, SHA256 `1ad97b18…`), tetapi belum ada angka model yang
+(versi 802, SHA256 `1ad97b18…`). Split dan uji anti-lookahead sudah
+terukur; belum ada angka model, baseline, atau biaya backtest yang
 diklaim.
 
-- [ ] Split kronologis dan anti-lookahead tests hijau.
-- [ ] Target/horizon/unit didefinisikan.
+- [x] Split kronologis dan anti-lookahead tests hijau: lima peran per
+  tahun kalender (2012–2018 / 2019 / 2020 / 2021 / 2022+), embargo 1.440
+  bar, aturan celah 5 menit, dan enam uji anti-lookahead lulus
+  (`runs/015-phase5-split/`).
+- [x] Target/horizon/unit didefinisikan: `ln(close(t+H)/close(t))`, H =
+  5/60/1.440 menit, gerbang di 60 menit, kelas dari kuantil train
+  (ADR-0007 §3–§4).
 - [ ] Spread, fee, slippage, dan latency dimasukkan ke backtest.
 - [ ] Brier/NLL/calibration per horizon dan regime dilaporkan.
 - [ ] Drift dan kegagalan model dicatat.

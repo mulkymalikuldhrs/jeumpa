@@ -44,7 +44,9 @@ Structured output + audit metadata
 
 Kontrak trait berikut adalah rencana, bukan modul yang sudah ada.
 `jeumpa-core`, `jeumpa-decide`, `jeumpa-onnx`, dan `jeumpa-ncm` sudah
-terisi; `jeumpa-market` dan `jeumpa-serve` masih kerangka kosong.
+terisi; `jeumpa-market` baru berisi fondasi Fase 5 (parser bar OHLCV,
+split kronologis, uji anti-lookahead), dan `jeumpa-serve` masih kerangka
+kosong.
 
 ```rust
 trait Codec {
@@ -88,11 +90,12 @@ dengan tes kontrak; jangan mengklaim modul tersebut sudah ada.
   `runs/004-ncm-baseline/` (run pertama di `runs/009-ncm-baseline/`);
   hasilnya negatif terhadap baseline Gate 1, jadi Gate 4 tetap terbuka dan
   tidak ada lanjutan model yang lebih besar dari data ini.
-- `jeumpa-market`: adapter time-series, backtest, dan risk gate domain.
+- `jeumpa-market`: split kronologis dan anti-lookahead Fase 5 sudah ada;
+  adapter time-series lain, backtest, dan risk gate domain belum.
 - `jeumpa-serve`: CLI dan API structured inference.
 
-Crate `jeumpa-market` dan `jeumpa-serve` masih kerangka
-kosong. Pembanding eksternal Laya dan Kronos berjalan di `train/`, bukan
+Crate `jeumpa-serve` masih kerangka kosong; `jeumpa-market` baru berisi
+fondasi split, belum backtest atau risk gate. Pembanding eksternal Laya dan Kronos berjalan di `train/`, bukan
 sebagai crate, dan tidak pernah menjadi dependensi jalur keputusan
 (ADR-0006). Tidak ada crate `jeumpa-aceh` pada snapshot ini; rencana modul
 Bahasa Aceh offline belum diimplementasikan.

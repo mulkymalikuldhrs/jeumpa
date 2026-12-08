@@ -30,9 +30,9 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
 | 限制 | 数值 | 状态 |
 |---|---:|---|
 | 同时加载的神经参数总量 | ≤40M | 硬性设计上限，由测试约束 |
-| CPU 8GB inference | <500 ms | 目标，尚未测量 |
+| CPU 8GB inference | <500 ms | 已在较小主机上测量：p95 0.0136 ms（linear）/ 0.0698 ms（MLP），57 行批次，2 vCPU/4 GiB；8 GB 参考设备未测 |
 | Calibration ECE | <0.15 | 10 seed 平均实测 0.103（合成）和 0.039（WDBC），15 个等宽 bin（seed 1337：0.101/0.018） |
-| Peak RAM | <1.5 GB | 目标，尚未测量 |
+| Peak RAM | <1.5 GB | 已测 5,524 KB / 6,176 KB VmRSS（同一主机）；8 GB 参考设备未测 |
 | `jeumpa-core` 网络依赖 | 0 | 架构规则 |
 | `unsafe` | v1 中不使用 | 项目规则 |
 
@@ -82,9 +82,13 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
   （0.951–0.981）、NLL 0.146（0.088–0.206）、ECE 0.039（0.029–0.048）、
   coverage 0.916（0.883–0.942）。校准前 ECE 也有区间：合成 0.099（0.088–0.109）、
   WDBC 0.037（0.027–0.047）。这些区间只重抽样已运行的 10 个 split，
-  不是总体保证，split 比例的方差仍未测量。
-- 尚未建立：decision head 与 JSON Schema 输出、ONNX/Rust parity、
-  latency 和 peak RAM。这些都不作声明。
+  不是总体保证。split 程序的方差已在 5 折 × 5 次重复中单独测量
+  （`runs/014-repeated-kfold/`）：10 seed bootstrap 对 ECE 和 coverage
+  窄 2.1–2.5 倍。
+- 已建立：decision head 作为库存在并通过 `schemas/decision.schema.json`；
+  ONNX/Rust parity 1e-5、跨进程 replay、latency 和 peak RAM 已测
+  （`runs/006-replay-latency-offline/`）。尚未建立：HTTP serving API 或
+  CLI、请求校验、time-series 模型。
 - Reliability bins 已存入 `metrics.json`。OOD/unbound 基线在 validation
   上把 false-positive 定在 0.05：WDBC test 上 confidence 检测器标记
   6/57（FPR 0.105），特征距离检测器 4/57（0.070）。
@@ -131,9 +135,9 @@ confidence 分数。
 | 0 · Foundation | tensor、ops、Linear/MLP、XOR | **通过** |
 | 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **通过（合成任务 + WDBC 真实数据）** |
 | 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **带限制通过**：全部已实测；OOD 在真实外部群组上测量，但两个检测器仍很弱（FNR 0.971/0.857） |
-| 3 · Rust inference | ONNX 导出/加载、parity、replay、latency/RAM | **进行中**：契约、导出和 parity 已测量；replay、延迟/内存和离线测试未完成 |
-| 4 · Hierarchical models | NCM/residual VQ、early exit，仅在 benchmark 证明后 | 可选研究：Stage A 已实测（`runs/008-ncm-tokenizer/`）；Stage B 在 10 seed 上实测并**停止**，NLL 0.751/0.228 对 Gate 1 baseline 的 0.671/0.119，所以 Gate 4 保持开放（`runs/004-ncm-baseline/`） |
-| 5 · Domain extension | time-series/market 分布、backtest、anti-leakage、risk gate | 计划 |
+| 3 · Rust inference | ONNX 导出/加载、parity、replay、latency/RAM | **带限制通过**：parity 1e-5、跨进程 replay 一致、p95 0.0136/0.0698 ms、~6 MB RAM、离线 replay 一致；2 vCPU/4 GiB 主机、小型图 |
+| 4 · Hierarchical models | NCM/residual VQ、early exit，仅在 benchmark 证明后 | 可选研究：Stage A 已实测（`runs/008-ncm-tokenizer/`）；Stage B 在 10 seed 上实测并**停止**，NLL 0.751/0.228 对 Gate 1 baseline 的 0.671/0.119，所以 Gate 4 保持开放（`runs/004-ncm-baseline/`，规范证据；首次运行存档 `runs/009-ncm-baseline/`） |
+| 5 · Domain extension | time-series/market 分布、backtest、anti-leakage、risk gate | **进行中**：在固定的 Bitstamp 数据集上已测 target、horizon（5/60/1440 分钟）与按年历的时序 split 加一天 embargo（`runs/015-phase5-split/`）；尚无 baseline、回测成本或模型，Gate 5 保持开放 |
 | 6 · Serving | structured API、CLI；运行时稳定后做 WASM | 计划 |
 | 7 · Agent tools | sandbox、diff review、audit log | 暂缓 |
 

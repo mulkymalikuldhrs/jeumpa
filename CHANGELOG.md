@@ -5,6 +5,16 @@ setiap perubahan dokumentasi.
 
 ## [Unreleased]
 
+### Changed
+- Klaim status di README (en/id/aceh/zh/ja/ru), `docs/criteria.md`,
+  `docs/architecture.md`, `docs/blueprint.md`, dan `docs/mirrors.md`
+  diselaraskan dengan bukti yang ada: Fase 3 tercatat lulus dengan batas
+  (parity 1e-5, replay lintas proses, p95 0,0136/0,0698 ms, peak RAM
+  5.524/6.176 KB, replay offline), Fase 5 tercatat berjalan pada split dan
+  anti-lookahead (`runs/015-phase5-split/`), `jeumpa-market` tidak lagi
+  disebut kerangka kosong, dan Gate 5 menandai target/horizon serta split
+  sebagai terukur. Tidak ada angka baru; Gate 3–5 tidak berubah status.
+
 ### Added
 - `jeumpa-market` sekarang berisi fondasi Fase 5 (ADR-0007): parser bar
   OHLCV, split kronologis per tahun (2012–2018 / 2019 / 2020 / 2021 /

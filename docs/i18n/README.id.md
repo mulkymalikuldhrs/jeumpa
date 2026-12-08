@@ -153,7 +153,7 @@ tindakan lanjutan.
 | 1 · Probability baseline | distribusi binary/multiclass, logistic regression, MLP kecil, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus dengan batas**: semua terukur; OOD pada kohort eksternal nyata, tetapi kedua detektor masih lemah (FNR 0,971/0,857) |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **sebagian**: kontrak, ekspor, dan parity terukur; replay, latency/RAM, uji offline belum |
-| 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional |
+| 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional: Tahap A terukur (`runs/008-ncm-tokenizer/`); Tahap B diukur pada 10 seed dan **dihentikan** — NLL 0,751/0,228 versus 0,671/0,119 untuk baseline Gate 1, jadi Gate 4 tetap terbuka (`runs/004-ncm-baseline/`) |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | rencana |
 | 6 · Serving | structured API dan CLI; WASM belakangan | rencana |
 | 7 · Agent tools | sandbox, diff review, audit log | ditunda |

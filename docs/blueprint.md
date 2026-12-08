@@ -56,6 +56,14 @@ Kronos dan syarat bukti tiap tahap ada di ADR-0006.
 6. Terima hanya jika manfaat terukur dan total parameter ≤40M.
 → Gate 4.
 
+Status 2026-12-07: langkah 1–5 sudah dijalankan. Total parameter 530/3.472
+(lolos batas) dan ECE/coverage di dalam toleransi, tetapi NLL 0,751/0,228
+versus 0,671/0,119 untuk baseline Gate 1, Brier lebih buruk di luar satu
+stderr, dan selective risk lebih buruk. Karena tidak ada manfaat terukur
+pada langkah 5, langkah 6 tidak dijalankan: tahap B berhenti, Gate 4 tetap
+`[ ]`, dan tidak ada lanjutan NCM yang lebih besar dari data ini. Bukti:
+`runs/004-ncm-baseline/` dan `runs/013-ncm-latency/`.
+
 ## Fase 5 · Domain extension: time-series/market
 1. Definisikan target, horizon, unit, dan label.
 2. Buat baseline per horizon.

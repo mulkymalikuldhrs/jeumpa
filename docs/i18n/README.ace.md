@@ -146,7 +146,7 @@ geutuléh, hasil geupeugah keu po proyek, ngon bukti lam commit.
 | 1 · Probability baseline | distribusi binary/multiclass, logistic, MLP ubeut, Brier/NLL | **lulus (sintetis + data nyata WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus ngon batas**: mandum ka geuukô; OOD bak kohort eksternal nyata, tapi dua detektor mantong lemah (FNR 0,971/0,857) |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **sebagian**: kontrak, ekspor, parity ka-ukur; replay, latency/RAM, uji offline gohlom |
-| 4 · Hierarchical/NCM | hanya meunyoe benchmark geubuktikan manfaat | riset opsional |
+| 4 · Hierarchical/NCM | hanya meunyoe benchmark geubuktikan manfaat | riset opsional: Tahap A ka-ukur (`runs/008-ncm-tokenizer/`); Tahap B ka-ukur bak 10 seed dan **geupeuhe** — NLL 0,751/0,228 lawan 0,671/0,119 baseline Gate 1, jadi Gate 4 mantong teuhah (`runs/004-ncm-baseline/`) |
 | 5 · Domain extension | time-series/pasar, backtest, anti-leakage, risk gate | rencana |
 | 6 · Serving | API terstruktur dan CLI; WASM leupah | rencana |
 | 7 · Agent tools | sandbox, diff review, audit log | teuhah |

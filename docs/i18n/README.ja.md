@@ -140,7 +140,7 @@ conformal が宣言した仮定の下で候補集合を作り、decision head �
 | 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **合格（合成タスク + 実データ WDBC）** |
 | 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **条件付き合格**：すべて実測済み。OOD は実在の外部コホートで測定したが、両検出器はまだ弱い（FNR 0.971/0.857） |
 | 3 · Rust inference | ONNX、parity、replay、latency/RAM | **一部**: 契約・エクスポート・parity は測定済み、replay・latency/RAM・オフライン試験は未実施 |
-| 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究 |
+| 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究：Stage A は実測済み（`runs/008-ncm-tokenizer/`）；Stage B は 10 seed で実測して**停止**。NLL 0.751/0.228 対 Gate 1 baseline 0.671/0.119 のため Gate 4 は未達のまま（`runs/004-ncm-baseline/`） |
 | 5 · Domain extension | time-series/market、backtest、anti-leakage、risk gate | 計画 |
 | 6 · Serving | structured API、CLI。WASM は後 | 計画 |
 | 7 · Agent tools | sandbox、diff review、audit log | 保留 |

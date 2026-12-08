@@ -73,10 +73,13 @@ dapat dijalankan oleh runtime lain seperti Rust.
 **Replay** — menjalankan ulang keputusan dengan input, model, dan
 konfigurasi yang sama untuk memeriksa reproduksibilitas.
 
-**NCM / Next-Concept Model** — tokenizer dan generator konsep bertahap
-(coarse-to-fine) di `jeumpa-ncm`; jalur riset opsional, bukan prasyarat
-probability-first. Definisi ini menggantikan sebutan "Non-autoregressive
-Concept Model" yang sebelumnya dipakai di glosarium (ADR-0006).
+**NCM / Next-Concept Model** — tokenizer residual-VQ dan predictor
+coarse-to-fine dengan early exit di `jeumpa-ncm`; jalur riset opsional,
+bukan prasyarat probability-first. Generator konsep belum ada di snapshot
+ini. Tahap B sudah diukur pada 10 seed dan dihentikan karena tidak
+mengalahkan baseline Gate 1 (`runs/004-ncm-baseline/`), jadi Gate 4 tetap
+terbuka. Definisi ini menggantikan sebutan "Non-autoregressive Concept
+Model" yang sebelumnya dipakai di glosarium (ADR-0006).
 
 **Residual VQ** — vector quantization bertingkat; setiap tahap
 mengodekan sisa representasi dari tahap sebelumnya.

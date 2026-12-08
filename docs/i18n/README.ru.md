@@ -149,7 +149,7 @@ Predictor оценивает исход, calibration проверяет надё
 | 1 · Probability baseline | binary/multiclass, logistic baseline, small MLP, Brier/NLL | **пройдена (синтетика + реальные данные WDBC)** |
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **пройдена с оговоркой**: измерено всё; OOD на реальной внешней когорте, но оба детектора слабы (FNR 0.971/0.857) |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **частично**: контракт, экспорт и parity измерены; replay, latency/RAM и офлайн-тест ещё нет |
-| 4 · Hierarchical/NCM | только при доказанной пользе на benchmark | опциональное исследование |
+| 4 · Hierarchical/NCM | только при доказанной пользе на benchmark | опциональное исследование: Stage A измерен (`runs/008-ncm-tokenizer/`); Stage B измерен на 10 seed и **остановлен** — NLL 0.751/0.228 против 0.671/0.119 у baseline Gate 1, поэтому Gate 4 остаётся открытым (`runs/004-ncm-baseline/`) |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | план |
 | 6 · Serving | structured API, CLI; WASM позже | план |
 | 7 · Agent tools | sandbox, diff review, audit log | отложено |

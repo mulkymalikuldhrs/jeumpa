@@ -132,7 +132,7 @@ confidence 分数。
 | 1 · Probability baseline | binary/multiclass 分布、logistic baseline、small MLP、Brier/NLL | **通过（合成任务 + WDBC 真实数据）** |
 | 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **带限制通过**：全部已实测；OOD 在真实外部群组上测量，但两个检测器仍很弱（FNR 0.971/0.857） |
 | 3 · Rust inference | ONNX 导出/加载、parity、replay、latency/RAM | **进行中**：契约、导出和 parity 已测量；replay、延迟/内存和离线测试未完成 |
-| 4 · Hierarchical models | NCM/residual VQ、early exit，仅在 benchmark 证明后 | 可选研究 |
+| 4 · Hierarchical models | NCM/residual VQ、early exit，仅在 benchmark 证明后 | 可选研究：Stage A 已实测（`runs/008-ncm-tokenizer/`）；Stage B 在 10 seed 上实测并**停止**，NLL 0.751/0.228 对 Gate 1 baseline 的 0.671/0.119，所以 Gate 4 保持开放（`runs/004-ncm-baseline/`） |
 | 5 · Domain extension | time-series/market 分布、backtest、anti-leakage、risk gate | 计划 |
 | 6 · Serving | structured API、CLI；运行时稳定后做 WASM | 计划 |
 | 7 · Agent tools | sandbox、diff review、audit log | 暂缓 |

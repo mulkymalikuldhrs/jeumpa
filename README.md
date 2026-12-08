@@ -112,7 +112,7 @@ Detailed tasks: [`TODO.md`](TODO.md). Gate definitions: [`docs/criteria.md`](doc
 ```
 crates/jeumpa-core/      tensors · numeric ops · deterministic primitives
 crates/jeumpa-decide/    probability · calibration · conformal · decisions
-crates/jeumpa-ncm/       residual-VQ tokenizer (Stage A); predictor still planned
+crates/jeumpa-ncm/       residual-VQ tokenizer + stage-B predictor (measured, stopped)
 crates/jeumpa-market/    planned: time-series adapters · backtest · risk gate
 crates/jeumpa-serve/     planned: structured API · CLI · later WASM
 train/                   Python ONLY for training and evaluation (ADR-0002)

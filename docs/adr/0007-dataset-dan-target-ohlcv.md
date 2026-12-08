@@ -1,7 +1,8 @@
 # ADR-0007 — Dataset OHLCV dan definisi target Fase 5
 
 - Status: diterima; data sudah diunduh dan dipin (versi 802, 2026-12-06),
-  tetapi belum ada angka model yang diklaim
+  split kronologis dan uji anti-lookahead sudah dijalankan
+  (`runs/015-phase5-split/`), tetapi belum ada angka model yang diklaim
 - Tanggal: 2026-12-04
 - Prinsip: #1, #5, #6, #7, #9
 - Terkait: ADR-0005 (bukti di `runs/`), ADR-0006 (Kronos hanya pembanding,
@@ -168,3 +169,50 @@ Yang harus diselaraskan: `configs/datasets.yaml`, `docs/criteria.md`
 
 Selama butir 1–6 belum ada, Gate 5 tetap `[ ]` dan tidak ada klaim
 performa pasar.
+
+## Revisi (2026-12-08) — target, horizon, dan split yang dijalankan
+
+Bagian ini mencatat apa yang benar-benar dieksekusi, tanpa mengubah
+keputusan di atas. Bukti: `runs/015-phase5-split/summary.json` dan
+`REPORT.md`; kode: `crates/jeumpa-market/src/lib.rs` dan
+`crates/jeumpa-market/examples/phase5_split.rs`; perintah
+`./scripts/phase5-split.sh`.
+
+**Target.** `r(t, H) = ln(close(t + H) / close(t))`, unit return log tanpa
+dimensi, `H` dalam bar 1 menit. Prediksi dibuat pada penutupan bar `t`;
+fitur hanya membaca bar dengan indeks ≤ `t`; `close(t + H)` adalah label
+dan tidak pernah menjadi fitur. Kelas `down`/`flat`/`up` memakai `q33` dan
+`q67` dari label train saja.
+
+**Horizon.** 5, 60, dan 1.440 menit, dengan `H = 60` sebagai horizon
+gerbang. Ketiganya dihitung pada bar 1 menit tanpa resampling.
+
+**Split.** Batas tahun pada §5 dipertahankan apa adanya, dihitung dari
+timestamp bar yang sudah dibersihkan:
+
+| Peran | Tahun | Baris |
+|---|---|---:|
+| train | 2012–2018 | 2.458.489 |
+| validation | 2019 | 508.339 |
+| probability-calibration | 2020 | 518.894 |
+| conformal-calibration | 2021 | 521.938 |
+| test | 2022 – 2026-12-06 | 2.532.524 |
+
+**Embargo.** Satu hari penuh (1.440 bar) dipotong dari ujung setiap peran,
+bukan dari awal peran berikutnya; efeknya sama karena peran bersambung,
+dan ini membuat indeks label tertinggi tetap di dalam peran asalnya.
+Horizon yang melewati celah antar-bar lebih dari 5 menit dibuang, tidak
+diinterpolasi.
+
+**Uji anti-lookahead yang dijalankan.** Timestamp naik ketat; peran
+bersambung dan tidak tumpang tindih; indeks label di dalam peran; fitur
+pada `t` identik bila dihitung pada deret penuh dan pada potongan yang
+berakhir di `t` (65 sampel); fitur tidak berubah ketika seluruh close
+setelah `t` dikali 3 (3 sampel); label berubah ketika `close(t + H)`
+diubah, sehingga label memang membaca horizon. Semua lulus pada dataset
+yang dipin, dan 13 tes unit menegakkan aturan yang sama pada deret kecil.
+
+**Yang masih terbuka.** Normalisasi train-only belum diuji, baseline per
+horizon belum ada, biaya spread/fee/slippage belum masuk, laporan per
+rezim belum dibuat, dan Kronos belum dijalankan. Karena itu Gate 5 tetap
+`[ ]` dan tidak ada klaim performa pasar di revisi ini.

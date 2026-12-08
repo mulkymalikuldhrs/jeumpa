@@ -216,10 +216,16 @@ Dataset, target, horizon, dan aturan pembanding ditetapkan di ADR-0007
   anti-lookahead, baseline per horizon, lalu Kronos varian terkecil sebagai
   pembanding. Bobot tidak disimpan di repo; catat nama, versi, hash, dan
   lisensi.
-- [ ] Definisikan target, horizon, unit, dan label secara eksplisit.
+- [x] Definisikan target, horizon, unit, dan label secara eksplisit:
+  `r(t,H) = ln(close(t+H)/close(t))`, H 5/60/1440 menit, gerbang di 60
+  menit, kelas dari kuantil train. Tercatat di ADR-0007 §3–§4 dan
+  `runs/015-phase5-split/summary.json` bagian `target`.
 - [ ] Buat baseline sederhana untuk setiap horizon.
 - [ ] Evaluasi distribusi, bukan hanya arah naik/turun.
-- [ ] Split data secara kronologis dan uji anti-lookahead.
+- [x] Split data secara kronologis dan uji anti-lookahead: batas tahun
+  ADR-0007 §5 (train 2012–2018, 2019/2020/2021, test 2022+), embargo
+  1.440 bar, aturan celah 5 menit, dan enam uji anti-lookahead lulus.
+  Bukti: `runs/015-phase5-split/`, 13 tes unit di `jeumpa-market`.
 - [ ] Tambahkan spread, fee, slippage, dan latency pada backtest.
 - [ ] Ukur calibration drift dan performa per regime.
 - [ ] Risk gate tetap terpisah; tidak ada live execution.

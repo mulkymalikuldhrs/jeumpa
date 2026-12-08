@@ -6,6 +6,16 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `jeumpa-market` sekarang berisi fondasi Fase 5 (ADR-0007): parser bar
+  OHLCV, split kronologis per tahun (2012–2018 / 2019 / 2020 / 2021 /
+  2022+), embargo satu hari, aturan celah 5 menit, fitur lag return yang
+  hanya membaca bar ≤ `t`, dan kuantil kelas dari train. Bukti
+  `runs/015-phase5-split/`: 6.540.184 bar setelah pembersihan (SHA256
+  cocok dengan pin), enam uji anti-lookahead lulus termasuk fitur yang
+  tidak berubah ketika seluruh close setelah `t` dikali 3, dan ambang
+  kuantil per horizon. 13 tes unit menutup bug purge dan batas celah yang
+  tertangkap sebelum run. Belum ada model, baseline, atau biaya backtest,
+  jadi Gate 5 tetap `[ ]`.
 - `train/seed_sweep.py` kini menulis blok `paired_logistic_vs_mlp` ke
   `runs/004-seed-sweep/summary.json`: selisih per seed antara logistic
   regression dan MLP pada split test yang sama, dengan CI 95 %

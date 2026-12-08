@@ -32,6 +32,7 @@ example_classification:
 | `synthetic-gaussian-blobs-v1` (dihasilkan) | CC0-1.0 | `runs/001-probability-baseline` | tidak ada berkas; generator deterministik |
 | WDBC, UCI ID 17 | CC BY 4.0 | `runs/002-wdbc-baseline` | `data/wdbc/wdbc.csv`, `data/wdbc/PROVENANCE.md` |
 | WDBC Prognostic, UCI ID 16 | CC BY 4.0 | `runs/002-wdbc-baseline` (OOD eksternal) | `data/wdbc-prognostic/wdbc-prognostic.csv`, `data/wdbc-prognostic/PROVENANCE.md` |
+| Bitstamp BTC/USD 1 menit, Kaggle versi 802 | CC BY-SA 4.0 | `runs/015-phase5-split` (Fase 5) | tidak di-commit; 381 MB, dipin di `configs/datasets.yaml` |
 
 WDBC adalah pengecualian yang disengaja terhadap aturan "data mentah
 tidak masuk Git": berkasnya kecil (569 baris, ~120 KB), lisensinya

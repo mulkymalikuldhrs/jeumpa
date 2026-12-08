@@ -1,0 +1,103 @@
+{
+  "session": "015-phase5-split",
+  "date": "2026-12-08",
+  "task": "phase5-market-chronological-split",
+  "command": "cargo run --release -p jeumpa-market --example phase5_split",
+  "dataset": {
+    "path": "data/btcusd-bitstamp-1min/btcusd_1-min_data.csv",
+    "sha256": "1ad97b18a08cdd3c23a672986f45adc4e8674aac745752652b39c199749fef4a",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Zielak (mczielinski), Bitcoin Historical Data, Kaggle",
+    "rows_data": 7852603,
+    "rows_kept": 6540184,
+    "rows_dropped_zero_volume_flat": 1312419,
+    "rows_invalid": 0,
+    "timestamp_min": "2012-01-01 04:16:00 UTC",
+    "timestamp_max": "2026-12-06 04:43:00 UTC"
+  },
+  "split": {
+    "scheme": "calendar-year boundaries from ADR-0007 §5; each bar belongs to exactly one role",
+    "source": "ADR-0007 §5 and revision 2026-12-08",
+    "start_years": [2019, 2020, 2021, 2022],
+    "purge_bars_per_role": 1440,
+    "roles": ["train", "validation", "probability_calibration", "conformal_calibration", "test"],
+    "boundaries": [
+      {"name": "train", "start": 0, "end": 2458489, "rows": 2458489, "start_utc": "2012-01-01 04:16:00 UTC", "end_utc": "2018-12-31 23:59:00 UTC"},
+      {"name": "validation", "start": 2458489, "end": 2966828, "rows": 508339, "start_utc": "2019-01-01 00:00:00 UTC", "end_utc": "2019-12-31 23:59:00 UTC"},
+      {"name": "probability_calibration", "start": 2966828, "end": 3485722, "rows": 518894, "start_utc": "2020-01-01 00:00:00 UTC", "end_utc": "2020-12-31 23:59:00 UTC"},
+      {"name": "conformal_calibration", "start": 3485722, "end": 4007660, "rows": 521938, "start_utc": "2021-01-01 00:00:00 UTC", "end_utc": "2021-12-31 23:59:00 UTC"},
+      {"name": "test", "start": 4007660, "end": 6540184, "rows": 2532524, "start_utc": "2022-01-01 00:00:00 UTC", "end_utc": "2026-12-06 04:43:00 UTC"}
+    ]
+  },
+  "target": {
+    "formula": "r(t,H) = ln(close(t+H) / close(t))",
+    "unit": "log return, dimensionless; H in 1-minute bars",
+    "decision_time": "close of bar t; features may read bars with index <= t",
+    "label_time": "close of bar t+H; never a feature",
+    "classes": "down if r < q33, flat if q33 <= r <= q67, up if r > q67; q33/q67 from train only",
+    "source": "ADR-0007 §3 and revision 2026-12-08"
+  },
+  "horizons": [
+    {
+      "minutes": 5,
+      "purged_rows": 7200,
+      "dropped_gap_rows": 115373,
+      "labeled_rows": 6417611,
+      "thresholds": {"q33": -0.000585800070, "q67": 0.000697241376},
+      "class_counts": {"train": [773011, 796436, 773011], "validation": [155335, 208169, 143327], "probability_calibration": [161414, 204197, 151780], "conformal_calibration": [193809, 145816, 180828], "test": [651772, 1302007, 576699]},
+      "per_split": [
+      {"name": "train", "purged": 1440, "dropped_gap": 114591, "labeled": 2342458},
+      {"name": "validation", "purged": 1440, "dropped_gap": 68, "labeled": 506831},
+      {"name": "probability_calibration", "purged": 1440, "dropped_gap": 63, "labeled": 517391},
+      {"name": "conformal_calibration", "purged": 1440, "dropped_gap": 45, "labeled": 520453},
+      {"name": "test", "purged": 1440, "dropped_gap": 606, "labeled": 2530478}
+      ],
+      "label_index_inside_split": true
+    },
+    {
+      "minutes": 60,
+      "purged_rows": 7200,
+      "dropped_gap_rows": 481442,
+      "labeled_rows": 6051542,
+      "thresholds": {"q33": -0.002017828136, "q67": 0.002575817825},
+      "class_counts": {"train": [654635, 674472, 654635], "validation": [136859, 247386, 121976], "probability_calibration": [142804, 238143, 135942], "conformal_calibration": [187505, 155109, 177399], "test": [640579, 1343592, 540506]},
+      "per_split": [
+      {"name": "train", "purged": 1440, "dropped_gap": 473307, "labeled": 1983742},
+      {"name": "validation", "purged": 1440, "dropped_gap": 678, "labeled": 506221},
+      {"name": "probability_calibration", "purged": 1440, "dropped_gap": 565, "labeled": 516889},
+      {"name": "conformal_calibration", "purged": 1440, "dropped_gap": 485, "labeled": 520013},
+      {"name": "test", "purged": 1440, "dropped_gap": 6407, "labeled": 2524677}
+      ],
+      "label_index_inside_split": true
+    },
+    {
+      "minutes": 1440,
+      "purged_rows": 7200,
+      "dropped_gap_rows": 1645427,
+      "labeled_rows": 4887557,
+      "thresholds": {"q33": -0.013791144420, "q67": 0.022847069272},
+      "class_counts": {"train": [314231, 323754, 314231], "validation": [119576, 274025, 98691], "probability_calibration": [110427, 284683, 110458], "conformal_calibration": [163478, 204590, 140975], "test": [572585, 1513323, 342530]},
+      "per_split": [
+      {"name": "train", "purged": 1440, "dropped_gap": 1504833, "labeled": 952216},
+      {"name": "validation", "purged": 1440, "dropped_gap": 14607, "labeled": 492292},
+      {"name": "probability_calibration", "purged": 1440, "dropped_gap": 11886, "labeled": 505568},
+      {"name": "conformal_calibration", "purged": 1440, "dropped_gap": 11455, "labeled": 509043},
+      {"name": "test", "purged": 1440, "dropped_gap": 102646, "labeled": 2428438}
+      ],
+      "label_index_inside_split": true
+    }
+  ],
+  "checks": [
+    {"name": "timestamps_strictly_increasing", "result": true, "detail": "every kept timestamp is greater than the one before"},
+    {"name": "splits_contiguous_and_disjoint", "result": true, "detail": "roles are adjacent halves of one sorted series; total rows equal the kept count"},
+    {"name": "label_index_inside_own_split", "result": true, "detail": "each role is purged by H bars, so the highest label index stays inside it"},
+    {"name": "features_prefix_invariant", "result": true, "detail": "65 sampled indices: features on the full series equal features on the slice ends-at-t"},
+    {"name": "features_ignore_future_bars", "result": true, "detail": "3 indices: multiplying every later close by 3 leaves the feature vector unchanged"},
+    {"name": "label_reads_close_at_horizon", "result": true, "detail": "index 1000: label changes when close(t+5) is multiplied by 1.5 (Some(0.0019704439872987385) -> Some(0.40743555209546306))"}
+  ],
+  "limits": [
+    "split is chronological, so roles are not class-balanced by construction",
+    "a label needs t+H bars; rows near a role boundary and rows whose horizon crosses a >5-minute gap are dropped, never filled",
+    "no model, baseline, backtest cost, or Kronos comparison is claimed in this run"
+  ]
+}

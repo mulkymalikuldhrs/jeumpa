@@ -17,6 +17,9 @@ dependencies = [
 [[package]]
 name = "jeumpa-market"
 version = "0.1.0"
+dependencies = [
+ "jeumpa-core",
+]
 
 [[package]]
 name = "jeumpa-ncm"

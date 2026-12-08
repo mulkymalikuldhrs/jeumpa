@@ -95,8 +95,12 @@ perubahan pada `runs/`.
   namespace tanpa route), setelah probe TCP keluar gagal
   (`Network is unreachable`), dan outputnya identik dengan run online.
 - [x] Total parameter neural yang aktif ≤40M: model linear 62 parameter
-  dan MLP 530 parameter, dicatat di `parity.json`. Ini belum menjadi uji
-  untuk model besar.
+  dan MLP 530 parameter, dicatat di `parity.json`. **Definisi "aktif":**
+  seluruh parameter neural yang dimuat untuk satu konfigurasi inference —
+  encoder, predictor, dan learned head — bukan hanya subset yang dieksekusi
+  pada satu request; routing dan early exit tidak boleh dipakai untuk
+  menghitung subset itu (definisi yang sama di `AGENTS.md` §2 dan
+  `docs/architecture.md`). Ini belum menjadi uji untuk model besar.
 
 
 Bukti: `runs/002-wdbc-baseline/model.json` dan `model.onnx`,
@@ -117,7 +121,7 @@ tidak ada manfaat yang terukur. Semua kotak di bawah tetap terbuka; NCM
 berhenti sampai ada rancangan baru.
 
 - [ ] Ada baseline lulus sebagai pembanding.
-- [ ] Total parameter gabungan ≤40M.
+- [ ] Total parameter gabungan ≤40M (definisi "aktif" di Gate 3).
 - [ ] Metrik probabilitas dan latency dibandingkan pada data held-out.
 - [ ] Early exit tidak merusak coverage/calibration di luar toleransi.
 - [ ] Kompleksitas hanya dipertahankan bila manfaatnya terukur.

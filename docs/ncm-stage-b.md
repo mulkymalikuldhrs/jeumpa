@@ -131,8 +131,10 @@ Hasil negatif yang terukur tetap sah dan tetap disimpan.
 
 ## 7. Bukti yang harus ada sebelum gate diklaim
 
-- `runs/004-ncm-baseline/metrics.json` dan `REPORT.md`, termasuk hash
-  codebook, config hash, `τ`/`m`, dan exit rate per seed.
+- `runs/004-ncm-baseline/REPORT.md` dan `summary.json`, plus
+  `<tugas>/seed-<seed>/metrics.json` untuk 20 run, termasuk hash codebook,
+  config hash, `τ`/`m`, dan exit rate per seed. Run pertama 2026-12-05 ada
+  di `runs/009-ncm-baseline/` dengan susunan berkas yang sama.
 - Replay dua proses untuk satu konfigurasi, mengikuti pola Gate 3.
 - Replay lintas lingkungan (`runs/010-replay-cross/`): versi rustc lain
   pada target yang sama harus identik; target lain (`wasm32-wasip1`) dan

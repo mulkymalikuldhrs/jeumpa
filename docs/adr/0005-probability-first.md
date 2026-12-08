@@ -14,16 +14,15 @@ abstain dan conformal sebagai bagian dari desain.
 
 Roadmap sebelumnya menempatkan Transformer dan kuantisasi sebelum
 probabilistic baseline. Itu menambah kompleksitas sebelum kualitas
-probabilitas dasar dapat dibuktikan. Repository juga memiliki
-implementasi attention dan modul Bahasa Aceh; keberadaan komponen itu
-tidak mengubah prioritas produk.
+probabilitas dasar dapat dibuktikan. Repository tidak memuat implementasi
+attention maupun modul/crate Bahasa Aceh; yang ada hanya rencana modul
+offline yang belum diimplementasikan (`docs/architecture.md`). Asumsi lama
+bahwa komponen itu sudah ada tidak mengubah prioritas produk.
 
-> **Koreksi (2026-12-06).** Kalimat di atas keliru secara faktual dan
-> dicatat di sini, bukan dihapus, agar jejak ADR tetap utuh. Snapshot
-> repository tidak pernah memuat implementasi attention maupun modul/crate
-> Bahasa Aceh; yang ada adalah rencana modul offline yang belum
-> diimplementasikan (lihat `docs/architecture.md`). Koreksi ini tidak
-> mengubah keputusan probability-first.
+> **Koreksi (2026-12-06).** Draf awal bagian ini menyatakan repository
+> memiliki implementasi attention dan modul Bahasa Aceh. Itu keliru secara
+> faktual dan dicatat di sini, bukan dihapus, agar jejak ADR tetap utuh.
+> Koreksi ini tidak mengubah keputusan probability-first.
 
 ## Keputusan
 

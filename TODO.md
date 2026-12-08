@@ -139,7 +139,7 @@ Tidak ada klaim di luar kedua dataset itu, dan test WDBC hanya 57 sampel.
   `runs/006-replay-latency-offline/`; latency/RAM diukur pada host
   2 vCPU/4 GiB, bukan perangkat acuan 8 GB, dan hanya untuk graph kecil.
 
-## Fase 4 · Hierarchical/NCM — OPTIONAL, EVIDENCE-GATED
+## Fase 4 · Hierarchical/NCM — OPTIONAL, TAHAP B DIHENTIKAN
 
 Rencana, urutan, dan syarat bukti: `docs/adr/0006-urutan-ncm-laya-kronos.md`.
 NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
@@ -179,8 +179,8 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   format `jeumpa-residual-codebook` v1 (bit `f32` heksadesimal + checksum
   FNV-1a 64) ditulis `train/codebook.py`, dimuat
   `ResidualVq::from_text`, dan diverifikasi ulang oleh
-  `examples/codebook_reload.rs`. Di 10 seed, teks yang ditulis ulang
-  byte-identik dan kode train yang dipulihkan sama
+  `crates/jeumpa-ncm/examples/codebook_reload.rs`. Di 10 seed, teks yang
+  ditulis ulang byte-identik dan kode train yang dipulihkan sama
   (`serialization.json`). Spesifikasi: `docs/codebook-format.md`.
 - [ ] Kembali ke predictor hanya jika ada rancangan baru: codebook yang
   lebih baik, tugas yang lebih besar, atau justifikasi biaya yang berbeda.

@@ -14,8 +14,8 @@ setiap perubahan dokumentasi.
   `train/ncm_sweep.py`, dan `runs/013-ncm-latency/REPORT.md`; status Gate 3
   di ADR-0006 tidak lagi ditulis "sebagian"; klaim attention/Aceh dan
   cermin GitLab di README, TODO, dan `docs/mirrors.md` diperbarui dengan
-  pembacaan 2026-12-09 (`main` `ff4936d` di tiga cermin); checkbox cermin
-  di TODO ditutup.
+  pembacaan 2026-12-09 dan sinkronisasi 2026-12-10 (`main` sama di tiga
+  cermin, semua push fast-forward); checkbox cermin di TODO ditutup.
 - Klaim status di README (en/id/aceh/zh/ja/ru), `docs/criteria.md`,
   `docs/architecture.md`, `docs/blueprint.md`, dan `docs/mirrors.md`
   diselaraskan dengan bukti yang ada: Fase 3 tercatat lulus dengan batas

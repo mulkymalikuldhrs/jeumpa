@@ -4,20 +4,30 @@ Jeumpa is intended to have mirrors on GitHub, GitLab, and Codeberg.
 A mirror is valid only when the intended refs and commit histories have
 been reconciled; similar repository names do not prove synchronization.
 
+## Observed state (2026-12-10)
+
+After the documentation pass was pushed on 2026-12-10, authenticated
+`git ls-remote` reads returned the same `main` on all three hosts:
+
+- **GitHub** `github.com/mulkymalikuldhrs/jeumpa`.
+- **Codeberg** `codeberg.org/mulkymalikuldhr/jeumpa`.
+- **GitLab** `gitlab.com/mulkymalikuldhr/jeumpa`, with `HEAD` at
+  `refs/heads/main`.
+
+GitHub and GitLab each took a fast-forward from `ff4936d`; no force push
+was used. Codeberg answered one `cannot lock ref` error, then reported
+"Everything up-to-date" on the retry and read back at the same commit, so
+all three hosts agree. This file does not pin the new hash: the commit
+that records the read moves `main` once more. Re-read with
+`git ls-remote --heads` instead of quoting a hash from here.
+
 ## Observed state (2026-12-09)
 
-Authenticated reads on 2026-12-09 returned the same `main` on all three
-hosts:
-
-- **GitHub** `github.com/mulkymalikuldhrs/jeumpa`: `ff4936d`.
-- **Codeberg** `codeberg.org/mulkymalikuldhr/jeumpa`: `ff4936d`.
-- **GitLab** `gitlab.com/mulkymalikuldhr/jeumpa`: `ff4936d`, and `HEAD`
-  points at `refs/heads/main`.
-
-GitLab `main` was at `92032e2` and fast-forwarded `92032e2..ff4936d`; no
-force push was used. The GitLab token available to this worktree was
-accepted on both `ls-remote` and `push`, so the 2026-12-08 rejection no
-longer applies. Read the hashes again before quoting them.
+Authenticated reads on 2026-12-09 returned `ff4936d` on all three hosts.
+GitLab `main` was at `92032e2` and fast-forwarded `92032e2..ff4936d`, and
+`HEAD` there points at `refs/heads/main`. The GitLab token available to
+this worktree was accepted on both `ls-remote` and `push`, so the
+2026-12-08 rejection no longer applies.
 
 ## Observed state (2026-12-08, after the `main` reconciliation)
 

@@ -27,10 +27,10 @@ bukan kualitas probabilitas atau performa umum.
   GitHub ini. Dokumentasi lama menyebutnya tersedia; itu keliru.
 - [ ] Modul offline Bahasa Aceh (`jeumpa-aceh`): **tidak ada** di snapshot
   ini, termasuk crate-nya.
-- [x] Cermin GitLab dan Codeberg dibaca pada 2026-12-09: `main` di GitHub,
-  Codeberg, dan GitLab sama (`ff4936d`), dan token GitLab yang tersedia
-  diterima saat `ls-remote` dan `push`. Rincian dan cara membaca ulang:
-  `docs/mirrors.md`.
+- [x] Cermin GitLab dan Codeberg dibaca ulang pada 2026-12-10: `main` di
+  GitHub, Codeberg, dan GitLab sama, semua push berupa fast-forward, dan
+  token GitLab yang tersedia diterima saat `ls-remote` dan `push`.
+  Rincian dan cara membaca ulang: `docs/mirrors.md`.
 
 ## Fase 1 · Probabilistic baseline — PASSED (sintetis + data nyata WDBC)
 - [x] Tetapkan satu tugas klasifikasi kecil dengan label dan definisi target yang eksplisit.

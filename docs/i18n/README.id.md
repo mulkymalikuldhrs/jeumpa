@@ -45,9 +45,9 @@ Attention dan model hierarkis tetap menjadi opsi riset; keduanya bukan prasyarat
 | Batas | Nilai | Status |
 |---|---:|---|
 | Total parameter neural yang aktif bersama | ≤40M | batas desain |
-| Jalur inference cepat | <500 ms pada CPU 8 GB | target, belum diukur |
+| Jalur inference cepat | <500 ms pada CPU 8 GB | diukur pada host lebih kecil: p95 0,0136 ms (linear) dan 0,0698 ms (MLP) per batch 57 baris di 2 vCPU/4 GiB; perangkat acuan 8 GB belum diukur |
 | Calibration ECE | <0,15 | rata-rata 10 seed 0,103 (sintetis) dan 0,039 (WDBC) pada test, 15 bin; seed 1337 memberi 0,101/0,018 |
-| Peak RAM | <1,5 GB | target, belum diukur |
+| Peak RAM | <1,5 GB | diukur 5.524 KB dan 6.176 KB `VmRSS` di host yang sama; perangkat acuan 8 GB belum diukur |
 | Network di `jeumpa-core` | nol | aturan arsitektur |
 | `unsafe` pada v1 | tidak digunakan | aturan proyek |
 
@@ -90,7 +90,7 @@ Angka itu juga satu split. Pada 10 seed akurasi 0,9667
 (0,9123–1,0000) dan NLL 0,1459; validasi memilih logistic 6/10 dan MLP
 4/10, akurasi rata-rata kedua arsitektur sama (0,9649), dan hanya NLL
 yang memisahkan (0,1189 lawan 0,1846). Temperature rata-rata 1,672
-(0,399–3,341) menurunkan NLL 0,1459 → 0,1074 di 7/10 seed tetapi ECE
+(0,399–3,341) menurunkan NLL 0,1459 → 0,1074 di 8/10 seed tetapi ECE
 0,0365 → 0,0386 naik. Conformal 10 seed: coverage 0,9158
 (0,7895–0,9825), 0–11 set kosong per split (rata-rata 3,7), 2/10 seed di
 bawah nominal; abstain 6,5% (0–19,3%) dengan selective risk 0,0202 dan
@@ -116,8 +116,8 @@ confidence menandai 6 dari 57 sampel (FPR 0,105) dan detektor jarak fitur
 berbeda. Karena 156 dari 198 barisnya mengulang vektor fitur WDBC, baris
 itu dibuang saat evaluasi dan tersisa 42 kasus; confidence mendeteksi
 2/42 (FNR 0,952) dan jarak fitur 6/42 (FNR 0,857). Pada 10 seed FPR
-rata-rata 0,046 dan 0,065, sedangkan deteksi eksternal 0,029 (0–0,048)
-dan 0,143 (0,048–0,262), yaitu FNR 0,971 dan 0,857. Pada pergeseran nyata,
+rata-rata 0,046 dan 0,065. Deteksi eksternal gabungan 0,029 (rentang per
+seed 0–0,048) dan 0,143 (0,048–0,262), yaitu FNR 0,971 dan 0,857. Pada pergeseran nyata,
 kedua detektor hampir buta.
 
 Fase 3 sudah terukur: kepala keputusan ada sebagai pustaka dan keluarannya

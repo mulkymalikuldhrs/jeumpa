@@ -24,6 +24,15 @@ setiap perubahan dokumentasi.
   anti-lookahead (`runs/015-phase5-split/`), `jeumpa-market` tidak lagi
   disebut kerangka kosong, dan Gate 5 menandai target/horizon serta split
   sebagai terukur. Tidak ada angka baru; Gate 3–5 tidak berubah status.
+- Tiga angka README diselaraskan dengan `runs/` setelah audit: tabel
+  batas `README.id.md` dan `README.ace.md` kini menyatakan latensi dan RAM
+  sudah terukur di host lebih kecil (p95 0,0136/0,0698 ms, 5.524/6.176 KB)
+  dan hanya perangkat acuan 8 GB yang belum, bukan "belum diukur";
+  temperature menurunkan NLL WDBC di 8/10 seed (bukan 7/10) di keenam
+  README, karena hanya seed 1338 dan 1341 yang naik; laju deteksi
+  eksternal OOD ditulis sebagai angka gabungan 0,029 (rata-rata per seed
+  0,031) dengan rentang per seed, bukan sebagai "rata-rata". Angka lain
+  tidak berubah.
 - `runs/010-replay-cross/` dijalankan ulang pada 2026-12-10 dengan kode
   sekarang (`JEJUMA_REPLAY_REQUIRE=1`, rustc 1.100.1 dan 1.88.0, wasmtime
   48.0.11, qemu-aarch64-static 7.2.0, zig 0.14.1). Keempat lingkungan

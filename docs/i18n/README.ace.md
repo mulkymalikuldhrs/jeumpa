@@ -37,9 +37,9 @@ kon syarat keu mesin probabilitas.
 | Batas | Nilai | Keadaan |
 |---|---:|---|
 | Parameter neural gabungan saboh konfigurasi | ≤40M | batas keras, geuuji lé tes |
-| Inference CPU 8 GB | <500 ms | target, goh geuukô |
+| Inference CPU 8 GB | <500 ms | geu-ukur bak host nyang leubeh ubeut: p95 0,0136 ms (linear) ngon 0,0698 ms (MLP) per batch 57 baris bak 2 vCPU/4 GiB; perangkat acuan 8 GB goh geu-ukur |
 | Calibration ECE | <0,15 | rata-rata 10 seed 0,103 (sintetis) ngon 0,039 (WDBC) bak test, 15 bin; seed 1337: 0,101/0,018 |
-| RAM puncak | <1,5 GB | target, goh geuukô |
+| RAM puncak | <1,5 GB | geu-ukur 5.524 KB ngon 6.176 KB `VmRSS` bak host nyang saban; perangkat acuan 8 GB goh geu-ukur |
 | Jaringan bak `jeumpa-core` | hana | aturan arsitektur |
 | `unsafe` | hana bak v1 | aturan proyek |
 
@@ -82,7 +82,7 @@ kon syarat keu mesin probabilitas.
   0,9667 (0,9123–1,0000), NLL 0,1459; validasi geupiléh logistic 6/10
   ngon MLP 4/10, akurasi rata-rata dua-dua 0,9649, nyang bida hanya NLL
   (0,1189 lawan 0,1846). Temperature rata-rata 1,672 (0,399–3,341)
-  geupeutren NLL 0,1459 → 0,1074 bak 7/10 seed tapi ECE 0,0365 → 0,0386
+  geupeutren NLL 0,1459 → 0,1074 bak 8/10 seed tapi ECE 0,0365 → 0,0386
   naik. Conformal: coverage 0,9158 (0,7895–0,9825), 0–11 set kosong per
   split, 2/10 seed di yup nominal; abstain 6,5% (0–19,3%), selective risk
   0,0202, akurasi 0,9798 bak nyang geujaweub.
@@ -109,8 +109,9 @@ kon syarat keu mesin probabilitas.
   Sabab 156 dari 198 baris geuulang vektor fitur WDBC, baris nyan
   geupeubuang 'oh geuevaluasi, tinggai 42 kasus. Detektor confidence
   geutanda 2 dari 42 (FNR 0,952), jarak fitur 6 dari 42 (FNR 0,857).
-  Bak 10 seed FPR rata-rata 0,046/0,065 ngon deteksi eksternal
-  0,029 (0–0,048) dan 0,143 (0,048–0,262), yaitu FNR 0,971/0,857.
+  Bak 10 seed FPR rata-rata 0,046/0,065. Deteksi eksternal gabungan
+  0,029 (rentang per seed 0–0,048) dan 0,143 (0,048–0,262), yaitu FNR
+  0,971/0,857.
   Bak pergeseran nyata, dua detektor nyan hana jeuet that.
 - Snapshot nyoe hana memuat implementasi attention dan hana crate
   `jeumpa-aceh`. Dokumentasi yamun nyang peugah seubalek nyan ka

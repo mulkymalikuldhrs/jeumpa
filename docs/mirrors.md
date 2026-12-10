@@ -15,7 +15,9 @@ After the documentation pass was pushed on 2026-12-10, authenticated
   `refs/heads/main`.
 
 GitHub and GitLab each took a fast-forward from `ff4936d`; no force push
-was used. Codeberg answered one `cannot lock ref` error, then reported
+was used. The branch `gate3-replay-offline` was read with `git ls-remote`
+that day and was `414da23` on `origin`, GitHub, GitLab, and Codeberg, the
+same commit the local ref holds; it is an ancestor of `main`. Codeberg answered one `cannot lock ref` error, then reported
 "Everything up-to-date" on the retry and read back at the same commit, so
 all three hosts agree. This file does not pin the new hash: the commit
 that records the read moves `main` once more. Re-read with

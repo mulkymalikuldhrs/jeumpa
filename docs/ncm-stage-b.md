@@ -200,6 +200,14 @@ berikutnya, memakai token untuk memisahkan kelas. Rincian:
 `runs/012-codebook-reconstruction/REPORT.md`. Uji ini tetap mengukur
 implementasi ini pada dua tugas ini, bukan "NCM secara umum".
 
+Ukuran codebook disapu terpisah di `runs/016-codebook-size-sweep/`
+(1/2/3 level × 8/16/32 entri, 10 seed, WDBC). Setiap langkah masih
+menurunkan MSE final test di 10/10 seed, jadi tidak ada plateau di dalam
+grid, tetapi imbalan per parameter turun sekitar 23 kali, jarak
+train-test membesar dari 0,80 ke 3,32, dan 3 level × 8 entri mengalahkan
+1 level × 32 entri dengan lebih sedikit parameter. 4 level atau 64 entri
+tidak diukur, jadi tidak ada klaim di luar grid itu.
+
 Codebook yang dilatih di `train/` juga ditulis dalam bentuk yang bisa
 dimuat tokenizer Rust: `codebook.vq`, format kanonik
 `jeumpa-residual-codebook` v1 (`docs/codebook-format.md`). Nilainya bit

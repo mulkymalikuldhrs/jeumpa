@@ -81,7 +81,12 @@ akan muncul sebagai keluaran yang berbeda dan menggagalkan tes.
   rendah. Angka itu properti tokenizer, bukan model: belum ada bukti bahwa
   rekonstruksi ini cukup untuk klasifikasi, dan hasil tahap B tetap negatif.
   `codebook.vq` untuk 10 seed dimuat ulang Rust dan memulihkan kode train
-  yang sama (`serialization.json`).
+  yang sama (`serialization.json`). Ukuran codebook juga disapu 1/2/3
+  level × 8/16/32 entri (`runs/016-codebook-size-sweep/`): setiap
+  tambahan masih menurunkan MSE test di 10/10 seed, tetapi imbalan per
+  parameter turun sekitar 23 kali, dan 3 level × 8 entri (720 parameter,
+  MSE 7,65) lebih baik daripada 1 level × 32 entri (960 parameter, MSE
+  10,66). Di luar grid itu tidak diukur.
 - **Mengalahkan baseline Gate 1.** Sudah diukur dan **tidak**: NCM 10 seed
   memberi NLL 0,7507 (sintetis) dan 0,2277 (WDBC) versus 0,6709/0,1189
   untuk logistic pada split yang sama, dan Brier juga lebih buruk di luar

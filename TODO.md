@@ -177,6 +177,15 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   `train_codebooks` Rust (`parity.json`). Bukti:
   `runs/012-codebook-reconstruction/`. Ini menutup celah "kualitas codebook
   belum diukur", bukan celah "NCM bermanfaat".
+- [x] Sapu ukuran codebook 1/2/3 level x 8/16/32 entri pada WDBC:
+  `runs/016-codebook-size-sweep/`. Semua 12 langkah menurunkan MSE final
+  test di 10/10 seed, tetapi imbalan per parameter turun sekitar 23 kali.
+  Level baru paling murah (E8 level 1→2: -3,59 MSE untuk 240 parameter);
+  entri tambahan di level 3 paling mahal (L3 E16→E32: -0,93 MSE untuk
+  1.440 parameter). L3-E8 (720 parameter, MSE 7,65) mengalahkan L1-E32
+  (960 parameter, MSE 10,66). Tidak ada plateau di dalam grid; 4 level
+  atau 64 entri tidak diukur, jadi tidak ada klaim di luarnya. Status
+  Gate 4 tetap `[ ]`.
 - [x] Format simpan codebook yang stabil dan bisa dibaca ulang: `codebook.vq`
   format `jeumpa-residual-codebook` v1 (bit `f32` heksadesimal + checksum
   FNV-1a 64) ditulis `train/codebook.py`, dimuat

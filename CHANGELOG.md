@@ -26,6 +26,18 @@ setiap perubahan dokumentasi.
   sebagai terukur. Tidak ada angka baru; Gate 3–5 tidak berubah status.
 
 ### Added
+- Sapu ukuran codebook `train/codebook_sweep.py` dan
+  `scripts/codebook-sweep.sh`: 1/2/3 level x 8/16/32 entri pada WDBC,
+  10 seed, bukti `runs/016-codebook-size-sweep/`. Semua 12 langkah
+  menurunkan MSE final test di 10/10 seed, jadi manfaat belum berhenti di
+  dalam grid, tetapi imbalan per parameter turun sekitar 23 kali dari
+  langkah terbaik (E8 level 1→2: -3,59 MSE per 240 parameter) ke langkah
+  terburuk (L3 E16→E32: -0,93 MSE per 1.440 parameter). L3-E8 (720
+  parameter, MSE 7,65) mengalahkan L1-E32 (960 parameter, MSE 10,66), dan
+  jarak train-test membesar dari 0,80 ke 3,32. Skrip mengimpor
+  `train/codebook.py` sehingga tidak ada implementasi kedua; prefiks
+  level dibuktikan sama dengan pelatihan k level pada seed 1337. Tidak
+  ada klaim model dan Gate 4 tetap `[ ]`.
 - Bagian "Use it now" di `README.md` dan "Pakai sekarang" di
   `docs/i18n/README.id.md`: lima perintah yang sudah berjalan hari ini
   (`cargo test --all`, `./scripts/verify.sh`, dua contoh yang

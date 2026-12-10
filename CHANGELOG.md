@@ -24,6 +24,17 @@ setiap perubahan dokumentasi.
   anti-lookahead (`runs/015-phase5-split/`), `jeumpa-market` tidak lagi
   disebut kerangka kosong, dan Gate 5 menandai target/horizon serta split
   sebagai terukur. Tidak ada angka baru; Gate 3–5 tidak berubah status.
+- `runs/010-replay-cross/` dijalankan ulang pada 2026-12-10 dengan kode
+  sekarang (`JEJUMA_REPLAY_REQUIRE=1`, rustc 1.100.1 dan 1.88.0, wasmtime
+  48.0.11, qemu-aarch64-static 7.2.0, zig 0.14.1). Keempat lingkungan
+  berjalan tanpa `skip`, jadi klaim replay tidak lagi bergantung pada
+  laporan 2026-12-06. Hasilnya sama: host dan 1.88.0 identik byte demi
+  byte; wasm32-wasip1 dan aarch64 identik untuk tokenizer dan `drift`
+  hanya pada digest probabilitas (aarch64 `coarse` tetap sama dengan
+  host). `report.txt` baru hanya berbeda di baris jalur golden, yang kini
+  menunjuk `runs/004-ncm-baseline/replay.txt`. `metrics.json` kedua target
+  ditulis ulang; angka model tidak berubah, hanya `session`, `limits`, dan
+  blok `latency` yang mengikuti harness terbaru.
 
 ### Added
 - `crates/jeumpa-ncm/examples/tokenization_probe.rs` dan

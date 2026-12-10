@@ -1,14 +1,16 @@
 # Replay lintas lingkungan — NCM tahap A/B
 
 Status: **sebagian bit-exact, sebagian bertoleransi** (diukur 2026-12-05,
-diperluas 2026-12-06 dengan biner aarch64 native). Replay yang sudah ada
-hanya membandingkan dua proses di mesin yang sama. Direktori ini
-menambahkan tiga sumbu: versi compiler, target bytecode, dan ISA native.
-Golden-nya tetap artefak yang sudah di-commit:
+diperluas 2026-12-06 dengan biner aarch64 native, **dijalankan ulang
+2026-12-10 pada kode sekarang**). Replay yang sudah ada hanya
+membandingkan dua proses di mesin yang sama. Direktori ini menambahkan
+tiga sumbu: versi compiler, target bytecode, dan ISA native. Golden-nya
+tetap artefak yang sudah di-commit:
 
 - tokenizer: `runs/008-ncm-tokenizer/metrics.json` (byte demi byte),
 - predictor: baris replay seed 1337 sintetis di
-  `runs/009-ncm-baseline/replay.txt`
+  `runs/004-ncm-baseline/replay.txt` (path kanonik; isinya byte-identik
+  dengan arsip `runs/009-ncm-baseline/replay.txt`)
   (`codes=fnv1a64:0xe75bdfa5df6b5fb1`,
   `probs=fnv1a64:0x517cd6ecad86e827`,
   `coarse=fnv1a64:0x101234a9968c688d`).
@@ -17,7 +19,50 @@ Perintah: `./scripts/replay-cross.sh` (menulis `report.txt` di direktori
 ini). `JEJUMA_REPLAY_REQUIRE=1` mengubah lingkungan yang tidak tersedia
 menjadi kegagalan, bukan `skip`.
 
-## Lingkungan yang benar-benar dijalankan
+## Jalankan ulang 2026-12-10
+
+Skrip dijalankan lagi pada kode `main` setelah commit `5934c35`, dengan
+`JEJUMA_REPLAY_REQUIRE=1`, `JEJUMA_REPLAY_TOOLCHAINS=1.88.0`, zig 0.14.1
+sebagai cross linker, qemu-aarch64-static 7.2.0, dan rootfs aarch64 lokal.
+Keempat lingkungan benar-benar dieksekusi; tidak ada `skip`, jadi
+`result:` diakhiri dengan `2 environment(s) drift` dan skrip keluar 0.
+
+| id | target | rustc | runner | tokenizer | replay |
+|---|---|---|---:|---|---|
+| host | `x86_64-unknown-linux-gnu` | 1.100.1 | native | match | match |
+| toolchain-1.88.0 | `x86_64-unknown-linux-gnu` | 1.88.0 | native | match | match |
+| wasm32-wasip1 | `wasm32-wasip1` | 1.100.1 | wasmtime 48.0.11 | match | **drift** |
+| target-aarch64-unknown-linux-gnu | `aarch64-unknown-linux-gnu` | 1.100.1 | qemu-aarch64-static 7.2.0 (user-mode) | match | **drift** |
+
+Hasilnya sama dengan pengukuran 2026-12-06. `report.txt` yang baru hanya
+berbeda di satu baris dari versi sebelumnya: jalur golden sekarang
+`runs/004-ncm-baseline/replay.txt`, bukan arsip `runs/009-ncm-baseline/`.
+Digest drift juga tidak berubah:
+
+| lingkungan | `probs` | `coarse` |
+|---|---|---|
+| host (golden) | `0x517cd6ecad86e827` | `0x101234a9968c688d` |
+| wasm32-wasip1 | `0x1d15e17ff8cb3150` | `0xb97a3e015ab15817` |
+| aarch64-unknown-linux-gnu | `0x6feb84ec0eabd35a` | `0x101234a9968c688d` |
+
+Jadi aarch64 hanya bergeser di fine path (`probs`), sementara `coarse`
+sama dengan host; wasm bergeser di keduanya.
+
+Artefak `metrics.json` di kedua subdirektori ikut ditulis ulang. Angka
+model tidak berubah (accuracy, Brier, NLL, ECE, conformal, abstain semua
+sama dengan tabel di bawah). Yang berubah hanya tiga hal: `session` (kini
+`010-replay-cross`, mengikuti direktori tujuan), `limits` yang menyebut
+`summary.json` di direktori itu (berkas itu memang tidak ada di sini; ini
+keluaran harness, bukan angka run), dan blok `latency` karena harness
+`ncm_baseline` sekarang mencatat metode, p50, jalur `routed`, dan baseline
+logistic. Latensi bukan klaim replay: routed 27,6 µs/baris di host dan
+1,57 µs/baris di wasm, hanya berlaku untuk mesin dan build ini.
+
+## Lingkungan yang benar-benar dijalankan (2026-12-06)
+
+Tabel ini dari pengukuran 2026-12-06; jalankan ulang 2026-12-10 di atas
+menghasilkan baris yang sama, dengan nama id aarch64 yang ditulis skrip
+sebagai `target-aarch64-unknown-linux-gnu`.
 
 | id | target | rustc | runner | tokenizer | replay predictor |
 |---|---|---|---:|---|---|

@@ -27,9 +27,10 @@ bukan kualitas probabilitas atau performa umum.
   GitHub ini. Dokumentasi lama menyebutnya tersedia; itu keliru.
 - [ ] Modul offline Bahasa Aceh (`jeumpa-aceh`): **tidak ada** di snapshot
   ini, termasuk crate-nya.
-- [ ] Cermin GitLab dan Codeberg tidak dapat dibaca saat perubahan ini
-  dibuat, jadi isinya tidak diklaim. Rekonsiliasi sebelum sinkronisasi
-  (lihat `docs/mirrors.md`).
+- [x] Cermin GitLab dan Codeberg dibaca pada 2026-12-09: `main` di GitHub,
+  Codeberg, dan GitLab sama (`ff4936d`), dan token GitLab yang tersedia
+  diterima saat `ls-remote` dan `push`. Rincian dan cara membaca ulang:
+  `docs/mirrors.md`.
 
 ## Fase 1 · Probabilistic baseline — PASSED (sintetis + data nyata WDBC)
 - [x] Tetapkan satu tugas klasifikasi kecil dengan label dan definisi target yang eksplisit.
@@ -155,8 +156,8 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   diulang di empat thread, dan dibuktikan sama di proses terpisah:
   `tests/stability.rs` menjalankan bin `ncm_codes` tiga kali sebagai
   proses anak dan membandingkan keluarannya dengan fixture golden
-  `data/golden-tokenizer.txt`. Belum ada klaim metrik, dan codebook
-  belum dilatih.
+  `crates/jeumpa-ncm/data/golden-tokenizer.txt`. Belum ada klaim metrik,
+  dan codebook belum dilatih.
 - [x] Tahap B · NCM-2 diukur dan **dihentikan**: predictor coarse-to-fine
   dan early exit sudah ada (`jeumpa-ncm::predictor`) dan diuji pada 10 seed
   sintetis + WDBC di `runs/004-ncm-baseline/`, path kanonik yang ditetapkan

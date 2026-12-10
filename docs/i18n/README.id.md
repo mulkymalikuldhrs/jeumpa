@@ -128,6 +128,27 @@ atau CLI HTTP, validasi request, dan model time-series. Snapshot ini juga
 tidak memuat implementasi attention maupun crate `jeumpa-aceh`;
 dokumentasi lama menyebutnya ada, dan itu keliru.
 
+## Pakai sekarang
+
+Belum ada CLI atau API HTTP (Gate 6 masih terbuka). Bagian yang sudah
+jalan adalah library Rust dan contoh yang mereproduksi run tercatat.
+Semua perintah ini berjalan offline dan hanya butuh toolchain Rust:
+
+```bash
+cargo test --all                                               # semua tes
+./scripts/verify.sh                                            # fmt, clippy, tes, dokumen
+cargo run --release -p jeumpa-core   --example xor_baseline     # Gate 0
+cargo run --release -p jeumpa-decide --example wdbc_baseline    # Gate 1–2
+./scripts/gate3.sh                                             # parity, replay, latency
+```
+
+Setiap contoh menulis ulang `runs/<sesi>/metrics.json` miliknya. Pada
+2026-12-10 kedua contoh di atas mereproduksi berkas yang sudah di-commit
+tanpa selisih. `./scripts/gate3.sh` juga butuh data terpin di `data/`.
+`./scripts/sync-remotes.sh main --check` melaporkan selisih cermin dan
+butuh `GH_TOKEN`, `GL_TOKEN`, dan `CB_TOKEN` di environment. Daftar
+perintah: [`docs/testing.md`](../testing.md).
+
 ## Alur arsitektur
 
 ```

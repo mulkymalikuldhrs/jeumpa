@@ -55,6 +55,27 @@ Attention and hierarchical models remain research options. Neither is a prerequi
 
 Parameter count includes every learned neural component loaded for one inference configuration: encoder, predictor, and learned heads. Quantization changes storage precision, not the parameter count.
 
+## Use it now
+
+There is no CLI or HTTP API yet (Gate 6 is open). The working parts are
+the Rust libraries and the examples that reproduce the recorded runs.
+Everything below runs offline and needs only a Rust toolchain:
+
+```bash
+cargo test --all                                               # every test
+./scripts/verify.sh                                            # fmt, clippy, tests, docs
+cargo run --release -p jeumpa-core   --example xor_baseline     # Gate 0
+cargo run --release -p jeumpa-decide --example wdbc_baseline    # Gates 1–2
+./scripts/gate3.sh                                             # parity, replay, latency
+```
+
+Each example rewrites its own `runs/<session>/metrics.json`. On
+2026-12-10 the two examples above reproduced the committed files with no
+diff. `./scripts/gate3.sh` also needs the pinned data under `data/`.
+`./scripts/sync-remotes.sh main --check` reports mirror drift and needs
+`GH_TOKEN`, `GL_TOKEN`, and `CB_TOKEN` in the environment. Command list:
+[`docs/testing.md`](docs/testing.md).
+
 ## Current status
 
 - **Phase 0 — numerical foundation: passed.** Matrix operations, a deterministic RNG, SHA-256, dense layers, and an MLP with hand-written backprop and gradient checks are implemented in `jeumpa-core`.
@@ -69,7 +90,7 @@ Parameter count includes every learned neural component loaded for one inference
 - Reliability bin counts, mean confidence, and per-bin accuracy are stored in `metrics.json` for before and after calibration on both runs.
 - OOD/unbound baseline: two transparent detectors (unconfidence, standardised-feature RMS) with thresholds fixed on validation at 5% false positives. On the 57-sample test split they flagged 6 (10.5%) and 4 (7.0%) samples. On a real external cohort — WDBC Prognostic (UCI ID 16, CC BY 4.0), same 30 nucleus features, different patients — 156 of 198 rows repeat a WDBC feature vector and are dropped at evaluation time, leaving 42 cases. The confidence detector caught 2 of 42 (FNR 0.952) and the feature-RMS detector 6 of 42 (FNR 0.857): on genuine, same-schema distribution shift both detectors are close to blind, unlike the extreme synthetic corruptions they replaced. Across 10 seeds the external-set detection rate is 0–4.8% for confidence and 4.8–26.2% for feature RMS.
 - Not established: an HTTP serving API or CLI (Gate 6), request validation outside the library, a time-series/market model, and OOD detection strong enough to act on. The decision head exists as a library and its output passes `schemas/decision.schema.json`; cross-process replay, latency, peak RAM, and the offline-isolation test are measured under Phase 3 (`runs/006-replay-latency-offline/`).
-- This snapshot contains no attention implementation and no `jeumpa-aceh` crate. Earlier drafts of this file said otherwise; that was wrong and is corrected here. GitHub and Codeberg `main` were read on 2026-12-08 and matched this branch at the time of the read; the GitLab credential available to this workspace is rejected, so GitLab is not asserted either way (`docs/mirrors.md`).
+- This snapshot contains no attention implementation and no `jeumpa-aceh` crate. Earlier drafts of this file said otherwise; that was wrong and is corrected here. `main` was read on 2026-12-09 on all three hosts and is the same commit `ff4936d` on GitHub, Codeberg, and GitLab; the GitLab copy was a fast-forward from `92032e2`, and its token was accepted. Read the hashes again before quoting them (`docs/mirrors.md`).
 
 ## Architecture at a glance
 

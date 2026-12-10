@@ -7,7 +7,8 @@
 ## Konteks
 
 Fase 1–3 sudah memberi baseline probabilitas yang terukur (Gate 1 lulus,
-Gate 2 lulus dengan batas, Gate 3 sebagian). Evaluasi itu berjalan di atas
+Gate 2 lulus dengan batas, Gate 3 lulus dengan batas). Evaluasi itu
+berjalan di atas
 WDBC, dataset diagnosis kanker payudara. WDBC adalah **kendaraan evaluasi**:
 ia memberi label nyata, lisensi jelas, dan split lima arah, tetapi domain
 medis bukan arah produk Jeumpa. Tidak ada rencana menambah dataset medis

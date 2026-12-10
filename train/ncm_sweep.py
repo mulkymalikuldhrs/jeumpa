@@ -122,7 +122,7 @@ def load_seeds(root: Path, task: str) -> list[dict]:
 
 
 def baseline_reference(root: Path, task: str) -> dict:
-    """Angka logistic 10 seed dari runs/004, sebagai pembanding tercatat."""
+    """Angka logistic 10 seed dari runs/004-seed-sweep, pembanding tercatat."""
     summary_path = root.parent / "004-seed-sweep" / "summary.json"
     if not summary_path.exists():
         return {}

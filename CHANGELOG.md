@@ -6,6 +6,16 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Changed
+- Sepuluh perbaikan audit dokumentasi, tanpa angka atau status gate baru:
+  path basi `data/golden-tokenizer.txt` dikoreksi menjadi
+  `crates/jeumpa-ncm/data/golden-tokenizer.txt` di TODO dan CHANGELOG;
+  shorthand `runs/004`, `runs/006`, `runs/001`, dan `runs/002` diganti
+  nama direktori lengkap di CHANGELOG, `docs/ncm-stage-b.md`,
+  `train/ncm_sweep.py`, dan `runs/013-ncm-latency/REPORT.md`; status Gate 3
+  di ADR-0006 tidak lagi ditulis "sebagian"; klaim attention/Aceh dan
+  cermin GitLab di README, TODO, dan `docs/mirrors.md` diperbarui dengan
+  pembacaan 2026-12-09 (`main` `ff4936d` di tiga cermin); checkbox cermin
+  di TODO ditutup.
 - Klaim status di README (en/id/aceh/zh/ja/ru), `docs/criteria.md`,
   `docs/architecture.md`, `docs/blueprint.md`, dan `docs/mirrors.md`
   diselaraskan dengan bukti yang ada: Fase 3 tercatat lulus dengan batas
@@ -16,6 +26,14 @@ setiap perubahan dokumentasi.
   sebagai terukur. Tidak ada angka baru; Gate 3–5 tidak berubah status.
 
 ### Added
+- Bagian "Use it now" di `README.md` dan "Pakai sekarang" di
+  `docs/i18n/README.id.md`: lima perintah yang sudah berjalan hari ini
+  (`cargo test --all`, `./scripts/verify.sh`, dua contoh yang
+  mereproduksi run, dan `./scripts/gate3.sh`), ditambah batas bahwa CLI
+  dan API belum ada. Pada 2026-12-10 kedua contoh dijalankan ulang dan
+  `runs/000-baseline/metrics.json` serta
+  `runs/002-wdbc-baseline/metrics.json` keluar tanpa selisih. Empat
+  README terjemahan lain belum memuat bagian ini.
 - `jeumpa-market` sekarang berisi fondasi Fase 5 (ADR-0007): parser bar
   OHLCV, split kronologis per tahun (2012–2018 / 2019 / 2020 / 2021 /
   2022+), embargo satu hari, aturan celah 5 menit, fitur lag return yang
@@ -48,10 +66,10 @@ setiap perubahan dokumentasi.
   untuk batch penuh dan satu baris, plus baseline Gate 1
   (`SoftmaxRegression` pada fitur mentah) di harness yang sama dengan
   `black_box`. Bukti `runs/013-ncm-latency/` (seed 1337, kedua tugas)
-  mencatat metrik identik dengan `runs/004` dan NCM routed 0,94/8,92 µs
+  mencatat metrik identik dengan `runs/004-ncm-baseline` dan NCM routed 0,94/8,92 µs
   per baris versus 0,047/0,078 µs untuk baseline logistic — 20× dan 114×
   lebih lambat di p50. Early exit tidak membuat NCM lebih murah daripada
-  baseline; kesimpulan berhenti di `runs/004` tidak berubah.
+  baseline; kesimpulan berhenti di `runs/004-ncm-baseline` tidak berubah.
 - `jeumpa-ncm::codec`: format kanonik `jeumpa-residual-codebook` v1 untuk
   menyimpan codebook tokenizer tanpa dependensi baru — `ResidualVq::to_text`
   dan `from_text`. Nilai disimpan sebagai bit `f32` heksadesimal sehingga
@@ -133,7 +151,8 @@ setiap perubahan dokumentasi.
   Input non-finite, bentuk codebook yang rusak, jumlah kode salah, dan
   kode di luar jangkauan ditolak. 10 tes unit + 1 doctest; belum ada
   klaim metrik dan codebook belum dilatih. Kode stabil antar-jalan
-  dibuktikan, bukan diasumsikan: `data/golden-tokenizer.txt` menyimpan
+  dibuktikan, bukan diasumsikan:
+  `crates/jeumpa-ncm/data/golden-tokenizer.txt` menyimpan
   codebook dan kode harapan yang ditulis tangan, bin `ncm_codes`
   mencetak kode untuk fixture itu, dan `tests/stability.rs`
   menjalankannya tiga kali sebagai proses anak lalu membandingkan

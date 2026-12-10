@@ -4,6 +4,21 @@ Jeumpa is intended to have mirrors on GitHub, GitLab, and Codeberg.
 A mirror is valid only when the intended refs and commit histories have
 been reconciled; similar repository names do not prove synchronization.
 
+## Observed state (2026-12-09)
+
+Authenticated reads on 2026-12-09 returned the same `main` on all three
+hosts:
+
+- **GitHub** `github.com/mulkymalikuldhrs/jeumpa`: `ff4936d`.
+- **Codeberg** `codeberg.org/mulkymalikuldhr/jeumpa`: `ff4936d`.
+- **GitLab** `gitlab.com/mulkymalikuldhr/jeumpa`: `ff4936d`, and `HEAD`
+  points at `refs/heads/main`.
+
+GitLab `main` was at `92032e2` and fast-forwarded `92032e2..ff4936d`; no
+force push was used. The GitLab token available to this worktree was
+accepted on both `ls-remote` and `push`, so the 2026-12-08 rejection no
+longer applies. Read the hashes again before quoting them.
+
 ## Observed state (2026-12-08, after the `main` reconciliation)
 
 Reads on 2026-12-08, after `main` on GitHub and Codeberg was brought to the
@@ -23,13 +38,12 @@ Later on 2026-12-08, `main` advanced again with the Fase 5 split commit
 GitHub and Codeberg and read back with `git ls-remote`. Re-read the hashes
 instead of quoting any from this file, because every push moves `main`.
 
-- **GitLab** `gitlab.com/mulkymalikuldhr/jeumpa`: **not read**. Anonymous
-  access is refused and the personal access token available to this
-  worktree is rejected on both `ls-remote` and `push` (`HTTP Basic: Access
-  denied ... incorrect, expired, or improperly scoped`), so no GitLab ref
-  is asserted. An expired or mis-scoped credential is an access problem,
-  not evidence about the repository; rotate the token and re-read before
-  claiming synchronization.
+- **GitLab** `gitlab.com/mulkymalikuldhr/jeumpa`: not read on 2026-12-08;
+  the token available then was rejected on both `ls-remote` and `push`
+  (`HTTP Basic: Access denied ... incorrect, expired, or improperly
+  scoped`), so no GitLab ref was asserted. **Superseded on 2026-12-09:** the
+  token was accepted, and `main` is now the same commit as the other two
+  hosts (see the 2026-12-09 section above).
 
 ### What "reconciled" means here
 
@@ -42,9 +56,10 @@ the divergence described in the 2026-12-04 section no longer applies to
 these two hosts. The `main` history was brought forward without a force
 push; the Codeberg `main` fast-forward `92032e2..a1df65f` is recorded above.
 
-GitLab is the exception: because no ref could be read, nothing is claimed
-about its `main`, `gate3-replay-offline`, or whether it received the
-reconciled history.
+GitLab was the exception on 2026-12-08: no ref could be read then, so
+nothing was claimed about its `main` or `gate3-replay-offline`. On
+2026-12-09 GitLab was read and its `main` fast-forwarded to the same
+commit, so all three hosts now agree.
 
 The hashes above are a snapshot taken before the commit that adds this
 paragraph, which itself moves `main` by one commit. Re-read with
@@ -77,8 +92,8 @@ remote URL, file or log.
 Note (2026-12-08): this subsection records the 2026-12-04 read and is kept
 for history. GitHub and Codeberg `main` now point at the same commit and
 `gate3-replay-offline` is an ancestor of it, so the divergence described
-here no longer applies to those two hosts; the GitLab half remains
-unverified.
+here no longer applies to those two hosts; the GitLab half was verified
+on 2026-12-09, when GitLab `main` reached the same commit.
 
 `git merge-base --is-ancestor` says GitLab/Codeberg `main` (`207eb14`)
 is **not** an ancestor of GitHub `main` (`10fc9d7`). GitHub `main` has

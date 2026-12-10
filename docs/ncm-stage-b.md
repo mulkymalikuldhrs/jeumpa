@@ -67,10 +67,10 @@ angka baru yang dihitung ulang dengan aturan berbeda.
 
 | Metrik | Baseline Gate 1 | Sumber |
 |---|---|---|
-| Accuracy | sintetis 0,675; WDBC 0,982 | `runs/001`, `runs/002` |
-| Brier | sintetis 0,4362; WDBC 0,0243 | `runs/001`, `runs/002` |
-| NLL | sintetis 0,7272; WDBC 0,0484 | `runs/001`, `runs/002` |
-| ECE (15 bin) | sintetis 0,1009; WDBC 0,0184 | `runs/001`, `runs/002` |
+| Accuracy | sintetis 0,675; WDBC 0,982 | `runs/001-probability-baseline/`, `runs/002-wdbc-baseline/` |
+| Brier | sintetis 0,4362; WDBC 0,0243 | `runs/001-probability-baseline/`, `runs/002-wdbc-baseline/` |
+| NLL | sintetis 0,7272; WDBC 0,0484 | `runs/001-probability-baseline/`, `runs/002-wdbc-baseline/` |
+| ECE (15 bin) | sintetis 0,1009; WDBC 0,0184 | `runs/001-probability-baseline/`, `runs/002-wdbc-baseline/` |
 
 Yang wajib dilaporkan untuk NCM, per seed dan agregat:
 

@@ -19,10 +19,10 @@ di harness yang sama, sehingga "latensi terhadap baseline" tidak punya
 angka sebanding. Berkas ini mengisi kedua celah itu.
 
 Model, split, dan konfigurasi **tidak berubah**: berkas ini memakai split
-dan model beku yang sama dengan `runs/004` seed 1337. Yang ditambahkan
+dan model beku yang sama dengan `runs/004-ncm-baseline` seed 1337. Yang ditambahkan
 hanya pengukuran waktu; metrik non-latensi identik byte demi byte dengan
-`runs/004` (diperiksa dengan membandingkan semua field kecuali
-`latency`, `session`, `limits`, dan `date`). `runs/004` tidak ditimpa.
+`runs/004-ncm-baseline` (diperiksa dengan membandingkan semua field kecuali
+`latency`, `session`, `limits`, dan `date`). `runs/004-ncm-baseline` tidak ditimpa.
 
 ## Metode
 
@@ -39,7 +39,7 @@ hanya pengukuran waktu; metrik non-latensi identik byte demi byte dengan
 - **Baseline Gate 1**: `SoftmaxRegression` (logistic pada fitur mentah)
   yang juga dipakai memilih ambang exit pada validation, dieksekusi
   sebagai Rust murni di harness yang sama. Ini bukan eksekutor ONNX
-  `runs/006`; angka ONNX tetap dirujuk terpisah di bagian batas.
+  `runs/006-replay-latency-offline`; angka ONNX tetap dirujuk terpisah di bagian batas.
 
 ## Hasil — sintetis (120 baris test, exit rate 0,825)
 
@@ -77,7 +77,7 @@ terburuk early exit, bukan rata-rata 10 seed.
   daripada baseline, jadi penghematan itu tidak menghasilkan keunggulan.
 - Syarat §6 poin 5 ("latensi p95 lebih rendah ≥ 20 % pada metrik
   probabilitas setara") tidak terpenuhi; digabung dengan Brier/NLL yang
-  lebih buruk, keputusan berhenti di `runs/004` tidak berubah.
+  lebih buruk, keputusan berhenti di `runs/004-ncm-baseline` tidak berubah.
 
 ## Batas
 
@@ -85,12 +85,13 @@ terburuk early exit, bukan rata-rata 10 seed.
   memeriksa rasio). Latensi absolut bukan properti model dan tidak bisa
   dibandingkan lintas mesin.
 - Baseline diukur sebagai `SoftmaxRegression::logits` Rust murni, bukan
-  eksekutor ONNX Gate 1. Angka ONNX tercatat di `runs/006` (linear, batch
+  eksekutor ONNX Gate 1. Angka ONNX tercatat di
+  `runs/006-replay-latency-offline` (linear, batch
   57 baris, p95 0,0136 ms = 0,239 µs/baris; satu baris p95 1,66 µs).
   Perbandingan lintas harness itu hanya indikatif — dan tetap menunjukkan
   baseline lebih murah.
 - Hanya seed 1337 per tugas. Latensi tidak diagregasi 10 seed karena
   variasi antar-seed adalah noise host, bukan properti model; metrik
-  kualitas tetap dilaporkan 10 seed di `runs/004`.
+  kualitas tetap dilaporkan 10 seed di `runs/004-ncm-baseline`.
 - Angka ini tidak boleh dipakai untuk menyimpulkan NCM secara umum, hanya
   implementasi ini pada dua tugas ini.

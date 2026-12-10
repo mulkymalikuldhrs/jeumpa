@@ -78,8 +78,11 @@ akan muncul sebagai keluaran yang berbeda dan menggagalkan tes.
   sama lewat `train/codebook.py` (bit-identik dengan `train_codebooks`,
   dicek `codebook_parity`) dan mengukur rekonstruksi pada final test WDBC:
   MSE 6,21 ± 1,15 (R² 0,777) versus 27,31 untuk codebook acak, 77,4 % lebih
-  rendah. Angka itu properti tokenizer, bukan model: belum ada bukti bahwa
-  rekonstruksi ini cukup untuk klasifikasi, dan hasil tahap B tetap negatif.
+  rendah. Angka itu properti tokenizer, bukan model: kelas masih terbaca
+  setelah rekonstruksi (`runs/017-tokenization-probe/`: akurasi 0,9509
+  versus 0,9649 pada fitur asli), tetapi probabilitasnya memburuk (NLL
+  0,201 versus 0,119, Brier 0,083 versus 0,056), dan hasil tahap B tetap
+  negatif.
   `codebook.vq` untuk 10 seed dimuat ulang Rust dan memulihkan kode train
   yang sama (`serialization.json`). Ukuran codebook juga disapu 1/2/3
   level × 8/16/32 entri (`runs/016-codebook-size-sweep/`): setiap

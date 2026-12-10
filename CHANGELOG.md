@@ -26,6 +26,16 @@ setiap perubahan dokumentasi.
   sebagai terukur. Tidak ada angka baru; Gate 3–5 tidak berubah status.
 
 ### Added
+- `crates/jeumpa-ncm/examples/tokenization_probe.rs` dan
+  `scripts/tokenization-probe.sh`: probe informasi kelas setelah
+  tokenisasi, bukti `runs/017-tokenization-probe/`. Softmax regression
+  yang sama dilatih pada fitur asli dan pada fitur hasil rekonstruksi
+  codebook (10 seed, 9 sel ukuran). Hasil: akurasi 0,9509 versus 0,9649
+  pada 3 level × 32 entri (bertahan 98,5 %, selisih di bawah SD
+  antar-seed 0,03), tetapi NLL 0,201 versus 0,119 dan Brier 0,083 versus
+  0,056, memburuk di semua 9 sel. Lantai kelas mayoritas 0,633. Jadi
+  tokenizer mempertahankan pemisahan kelas dan merusak kualitas
+  probabilitas; hasil tahap B tetap negatif dan Gate 4 tetap `[ ]`.
 - Sapu ukuran codebook `train/codebook_sweep.py` dan
   `scripts/codebook-sweep.sh`: 1/2/3 level x 8/16/32 entri pada WDBC,
   10 seed, bukti `runs/016-codebook-size-sweep/`. Semua 12 langkah

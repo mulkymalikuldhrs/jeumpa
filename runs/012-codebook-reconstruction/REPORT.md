@@ -155,9 +155,12 @@ jauh dari pusat mana pun.
   dengan kode yang sama (dibuktikan pada 10 seed).
 - **Belum bisa:** menyimpulkan bahwa tokenizer ini cukup untuk klasifikasi.
   Rekonstruksi yang baik tidak berarti kelas terpisah; tahap B tetap negatif
-  karena alasan arsitektur dan metrik, bukan hanya tokenisasi. Pertanyaan itu
-  butuh probe terpisah (mis. akurasi pada fitur hasil rekonstruksi), belum
-  diukur.
+  karena alasan arsitektur dan metrik, bukan hanya tokenisasi. Probe itu
+  kemudian diukur di `runs/017-tokenization-probe/`: akurasi pada fitur hasil
+  rekonstruksi 0,9509 versus 0,9649 pada fitur asli (L3-E32), jadi kelas
+  sebagian besar bertahan, tetapi NLL naik 0,119 → 0,201 dan Brier
+  0,056 → 0,083. Kualitas probabilitas, bukan pemisahan kelas, yang paling
+  banyak hilang.
 - Satu dataset, 569 baris; final test 57 baris. Selisih antar-seed besar
   (SD 1,15 pada test MSE) karena tiap seed memilih baris train yang berbeda.
 - Kontrol acak bukan pembanding VQ yang disetel; persentase perbaikan tidak

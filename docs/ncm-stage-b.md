@@ -208,6 +208,16 @@ train-test membesar dari 0,80 ke 3,32, dan 3 level × 8 entri mengalahkan
 1 level × 32 entri dengan lebih sedikit parameter. 4 level atau 64 entri
 tidak diukur, jadi tidak ada klaim di luar grid itu.
 
+Pertanyaan yang tersisa dari kedua run itu — apakah kelas masih terbaca
+setelah tokenisasi — diukur di `runs/017-tokenization-probe/` dengan
+classifier yang sama pada fitur asli dan fitur hasil rekonstruksi: akurasi
+final test 0,9509 versus 0,9649 pada codebook 3 level × 32 entri (selisih
+1,4 poin persen, di bawah SD antar-seed 0,03), tetapi NLL 0,201 versus
+0,119 dan Brier 0,083 versus 0,056. Jadi tokenizer mempertahankan
+pemisahan kelas, tetapi merusak kualitas probabilitas. Itu menjelaskan
+mengapa tahap B tetap negatif pada poin 5 walaupun tokenizer-nya tidak
+menghapus label.
+
 Codebook yang dilatih di `train/` juga ditulis dalam bentuk yang bisa
 dimuat tokenizer Rust: `codebook.vq`, format kanonik
 `jeumpa-residual-codebook` v1 (`docs/codebook-format.md`). Nilainya bit

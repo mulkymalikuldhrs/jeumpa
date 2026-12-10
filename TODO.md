@@ -186,6 +186,13 @@ NCM berarti Next-Concept Model. Kerjakan berurutan, satu tahap per waktu.
   (960 parameter, MSE 10,66). Tidak ada plateau di dalam grid; 4 level
   atau 64 entri tidak diukur, jadi tidak ada klaim di luarnya. Status
   Gate 4 tetap `[ ]`.
+- [x] Ukur apakah informasi kelas bertahan setelah tokenisasi (probe yang
+  diminta laporan 012): softmax regression yang sama dilatih pada fitur
+  asli dan pada fitur hasil rekonstruksi, split dan seed sama, bukti
+  `runs/017-tokenization-probe/`. Hasil 10 seed: akurasi 0,9509 versus
+  0,9649 pada L3-E32 (bertahan 98,5 %), NLL 0,201 versus 0,119, Brier
+  0,083 versus 0,056. Jadi kelas bertahan tetapi kualitas probabilitas
+  turun di semua 9 sel. Lantai mayoritas 0,633. Gate 4 tetap `[ ]`.
 - [x] Format simpan codebook yang stabil dan bisa dibaca ulang: `codebook.vq`
   format `jeumpa-residual-codebook` v1 (bit `f32` heksadesimal + checksum
   FNV-1a 64) ditulis `train/codebook.py`, dimuat

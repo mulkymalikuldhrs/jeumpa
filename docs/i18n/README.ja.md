@@ -94,8 +94,8 @@ attention と hierarchical モデルは研究オプションのままで、確�
 - 確立済み：decision head はライブラリとして存在し
   `schemas/decision.schema.json` を通過します。ONNX/Rust parity 1e-5、
   プロセス間 replay、latency、peak RAM は測定済みです
-  （`runs/006-replay-latency-offline/`）。未確立：HTTP serving API または
-  CLI、リクエスト検証、time-series モデル。
+  （`runs/006-replay-latency-offline/`）。未確立：HTTP serving API、
+  リクエスト検証、time-series モデル。CLI 予測は `jeumpa-serve` で利用できます。
 - reliability bins は `metrics.json` に保存しました。OOD/unbound は
   validation で false-positive 0.05 に閾値を固定：WDBC test では
   confidence 検出器が 6/57（FPR 0.105）、特徴距離が 4/57（0.070）。
@@ -146,7 +146,7 @@ conformal が宣言した仮定の下で候補集合を作り、decision head �
 | 3 · Rust inference | ONNX、parity、replay、latency/RAM | **条件付き合格**：parity 1e-5、プロセス間 replay 一致、p95 0.0136/0.0698 ms、~6 MB RAM、オフライン replay 一致。2 vCPU/4 GiB ホスト、小規模グラフ |
 | 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究：Stage A は実測済み（`runs/008-ncm-tokenizer/`）；Stage B は 10 seed で実測して**停止**。NLL 0.751/0.228 対 Gate 1 baseline 0.671/0.119 のため Gate 4 は未達のまま（`runs/004-ncm-baseline/` が正、初回実行は `runs/009-ncm-baseline/` に保存） |
 | 5 · Domain extension | time-series/market、backtest、anti-leakage、risk gate | **進行中**：固定した Bitstamp データで target、horizon（5/60/1440 分）、年暦ごとの時系列 split と 1 日 embargo を測定済み（`runs/015-phase5-split/`）。baseline、backtest コスト、モデルは未実施のため Gate 5 は未達 |
-| 6 · Serving | structured API、CLI。WASM は後 | 計画 |
+| 6 · Serving | structured API、CLI。WASM は後 | **着手**：`jeumpa-serve predict` が bundle を読み、1 行の JSON を採点します（10 テスト）。HTTP API、出力 schema 検証、WASM は未実装のため Gate 6 は未達 |
 | 7 · Agent tools | sandbox、diff review、audit log | 保留 |
 
 詳細は [英語版 README](../../README.md)、[`TODO.md`](../../TODO.md)、

@@ -99,8 +99,8 @@ kon syarat keu mesin probabilitas.
   keluarannya lolos `schemas/decision.schema.json`; parity ONNX/Rust
   lulus bak toleransi 1e-5, replay lintas proses saban, p95 0,0136/0,0698
   ms per batch 57 baris, ngon peak RAM 5.524/6.176 KB bak host 2 vCPU/4
-  GiB. Nyang goh na: server atawa CLI HTTP, validasi request, ngon model
-  time-series.
+  GiB. Nyang goh na: API HTTP, validasi request, ngon model time-series; CLI
+prediksi ka na lam `jeumpa-serve`.
 - Reliability bins ka geusimpan lam `metrics.json`. Baseline OOD/unbound
   geupasang ambang false-positive 0,05 bak validation: bak test WDBC
   detektor confidence geutanda 6 dari 57 (FPR 0,105), detektor jarak fitur
@@ -155,7 +155,7 @@ geutuléh, hasil geupeugah keu po proyek, ngon bukti lam commit.
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **lulus ngon batas**: parity 1e-5, replay lintas proses saban, p95 0,0136/0,0698 ms dan ~6 MB RAM, replay offline saban; host 2 vCPU/4 GiB ngon graph ubeut |
 | 4 · Hierarchical/NCM | hanya meunyoe benchmark geubuktikan manfaat | riset opsional: Tahap A ka-ukur (`runs/008-ncm-tokenizer/`); Tahap B ka-ukur bak 10 seed dan **geupeuhe** — NLL 0,751/0,228 lawan 0,671/0,119 baseline Gate 1, jadi Gate 4 mantong teuhah (`runs/004-ncm-baseline/`, kanonik; arsip run pertama bak `runs/009-ncm-baseline/`) |
 | 5 · Domain extension | time-series/pasar, backtest, anti-leakage, risk gate | **teungoh geujalankan**: target, horizon (5/60/1.440 menit), ngon split kronologis meunutoi thon ngon embargo saboh uroe ka-ukur bak dataset Bitstamp nyang geupin (`runs/015-phase5-split/`); baseline, biaya backtest, ngon model gohlom na, jadi Gate 5 mantong `[ ]` |
-| 6 · Serving | API terstruktur dan CLI; WASM leupah | rencana |
+| 6 · Serving | API terstruktur dan CLI; WASM leupah | **ka geupeumula**: `jeumpa-serve predict` geumuah bundle dan geunilai saboh baris JSON (10 tes); API HTTP, validasi skema keluaran, ngon WASM gohlom na, jadi Gate 6 mantong teuhah |
 | 7 · Agent tools | sandbox, diff review, audit log | teuhah |
 
 Dokumen utama: [README](../../README.md). Daftar tugas:

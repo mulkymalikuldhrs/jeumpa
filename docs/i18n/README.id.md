@@ -123,15 +123,17 @@ kedua detektor hampir buta.
 Fase 3 sudah terukur: kepala keputusan ada sebagai pustaka dan keluarannya
 lolos `schemas/decision.schema.json`; parity ONNX/Rust lulus pada toleransi
 1e-5, replay lintas proses identik, p95 0,0136/0,0698 ms per batch 57 baris,
-dan peak RAM 5.524/6.176 KB pada host 2 vCPU/4 GiB. Yang belum ada: server
-atau CLI HTTP, validasi request, dan model time-series. Snapshot ini juga
+dan peak RAM 5.524/6.176 KB pada host 2 vCPU/4 GiB. Yang belum ada: API
+HTTP, validasi request, dan model time-series; CLI prediksi sudah ada di
+`jeumpa-serve`. Snapshot ini juga
 tidak memuat implementasi attention maupun crate `jeumpa-aceh`;
 dokumentasi lama menyebutnya ada, dan itu keliru.
 
 ## Pakai sekarang
 
-Belum ada CLI atau API HTTP (Gate 6 masih terbuka). Bagian yang sudah
-jalan adalah library Rust dan contoh yang mereproduksi run tercatat.
+Ada CLI kecil (`jeumpa-serve predict`), tetapi belum ada API HTTP (Gate 6
+masih terbuka). Bagian lain yang sudah jalan adalah library Rust dan
+contoh yang mereproduksi run tercatat.
 Semua perintah ini berjalan offline dan hanya butuh toolchain Rust:
 
 ```bash
@@ -141,6 +143,18 @@ cargo run --release -p jeumpa-core   --example xor_baseline     # Gate 0
 cargo run --release -p jeumpa-decide --example wdbc_baseline    # Gate 1–2
 ./scripts/gate3.sh                                             # parity, replay, latency
 ```
+
+CLI memuat bundle tercatat dan menilai satu baris fitur mentah:
+
+```bash
+# satu baris JSON berisi 30 angka dari baris pertama WDBC
+printf '{"features":[%s]}\n' "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)" \
+  | cargo run --release -p jeumpa-serve -- predict --bundle runs/002-wdbc-baseline
+```
+
+Keluarnya satu baris JSON berisi `probabilities`, `prediction`, dan
+`prediction_index`. Tanpa `--json`, baris dibaca dari standard input.
+Input yang salah keluar dengan kode 2. Tidak butuh jaringan.
 
 Setiap contoh menulis ulang `runs/<sesi>/metrics.json` miliknya. Pada
 2026-12-10 kedua contoh di atas mereproduksi berkas yang sudah di-commit
@@ -182,7 +196,7 @@ tindakan lanjutan.
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **lulus dengan batas**: parity 1e-5, replay lintas proses identik, p95 0,0136/0,0698 ms dan ~6 MB RAM, replay offline identik; host 2 vCPU/4 GiB dan graph kecil |
 | 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional: Tahap A terukur (`runs/008-ncm-tokenizer/`); Tahap B diukur pada 10 seed dan **dihentikan** — NLL 0,751/0,228 versus 0,671/0,119 untuk baseline Gate 1, jadi Gate 4 tetap terbuka (`runs/004-ncm-baseline/`, kanonik; arsip run pertama di `runs/009-ncm-baseline/`) |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | **berjalan**: target, horizon (5/60/1.440 menit), dan split kronologis per tahun dengan embargo satu hari sudah terukur pada dataset Bitstamp yang dipin (`runs/015-phase5-split/`); baseline, biaya backtest, dan model belum ada, jadi Gate 5 tetap `[ ]` |
-| 6 · Serving | structured API dan CLI; WASM belakangan | rencana |
+| 6 · Serving | structured API dan CLI; WASM belakangan | **dimulai**: `jeumpa-serve predict` memuat bundle dan menilai satu baris JSON (10 tes); API HTTP, validasi skema keluaran, dan WASM belum ada, jadi Gate 6 tetap terbuka |
 | 7 · Agent tools | sandbox, diff review, audit log | ditunda |
 
 Daftar tugas: [`TODO.md`](../../TODO.md). Syarat gate:

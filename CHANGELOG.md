@@ -46,6 +46,18 @@ setiap perubahan dokumentasi.
   blok `latency` yang mengikuti harness terbaru.
 
 ### Added
+- CLI `jeumpa-serve predict`: memuat bundle v1 (`model.json` +
+  `model.onnx`), menerapkan z-score dari bundle, menjalankan graph lewat
+  `jeumpa-onnx` tanpa jaringan, lalu mencetak satu baris JSON berisi
+  `probabilities`, `prediction`, dan `prediction_index`. Input lewat
+  `--json` atau satu baris stdin; input salah keluar dengan kode 2.
+  `jeumpa-serve` kini punya `src/lib.rs` (tipe `Bundle`, `Prediction`,
+  `ServeError`), 10 tes integrasi di `tests/cli.rs`, dan `USABLE.md`.
+  Satu tes membandingkan baris fixture dengan referensi onnxruntime
+  (`runs/002-wdbc-baseline/python_reference.json`, selisih < 2e-4). Gate 6
+  tetap terbuka: keluaran belum divalidasi terhadap
+  `schemas/decision.schema.json` dan API HTTP belum ada. README en/id dan
+  baris roadmap di empat terjemahan lain diperbarui dari "belum ada CLI".
 - `crates/jeumpa-ncm/examples/tokenization_probe.rs` dan
   `scripts/tokenization-probe.sh`: probe informasi kelas setelah
   tokenisasi, bukti `runs/017-tokenization-probe/`. Softmax regression

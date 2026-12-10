@@ -147,6 +147,14 @@ diklaim.
 - [ ] Tidak ada live execution atau transaksi otomatis.
 
 ## Gate 6 · Serving
+
+Dimulai 2026-12-11 dengan CLI kecil: `jeumpa-serve predict --bundle <dir>
+--json '<baris>'` memuat bundle v1, menjalankan graph lewat `jeumpa-onnx`
+tanpa jaringan, dan mencetak probabilitas serta kelas terpilih. Ada 10 tes,
+termasuk satu baris fixture yang dibandingkan dengan referensi onnxruntime
+(selisih di bawah 2e-4). Kotak di bawah tetap terbuka karena keluaran CLI
+belum divalidasi terhadap `schemas/decision.schema.json` dan belum ada API.
+
 - [ ] Output sesuai JSON Schema.
 - [ ] Jalur decide tidak memanggil LLM atau network.
 - [ ] Model/config/schema version tercatat.

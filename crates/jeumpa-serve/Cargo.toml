@@ -7,3 +7,10 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+# The CLI executes the committed model graph with the restricted executor
+# (ADR-0004); it does not need a general ONNX runtime.
+jeumpa-onnx = { path = "../jeumpa-onnx" }
+
+[dev-dependencies]
+# The integration tests read the committed bundle and parity fixtures.
+jeumpa-onnx = { path = "../jeumpa-onnx" }

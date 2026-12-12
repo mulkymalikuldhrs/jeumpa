@@ -136,7 +136,7 @@ fn rejects_a_get_with_405_and_allow_header() {
 #[test]
 fn rejects_an_unknown_path_with_404() {
     let bundle = bundle();
-    let response = handle(&bundle, &request("POST", "/health", ""));
+    let response = handle(&bundle, &request("POST", "/nope", ""));
     assert_eq!(response.status, 404);
     assert!(response.body.contains("/predict"), "{}", response.body);
 }

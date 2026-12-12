@@ -161,6 +161,15 @@ buruk dijawab 400, badan terlalu besar 413, metode salah 405, jalur salah
 404. Ada 11 tes HTTP, salah satunya bicara HTTP ke soket sungguhan di
 127.0.0.1, dan satu tes CLI menjalankan `serve` lalu mengirim permintaan.
 
+Ditambah 2026-12-12: lapisan kompatibilitas protokol (`src/compat.rs`)
+untuk OpenAI chat/completions, Anthropic Messages, dan Ollama
+chat/generate/tags, plus `GET /v1/models` dan `GET /health`. Semua rute
+membaca satu baris JSON berisi fitur dan menjawab dengan kelas yang sama.
+Ada 12 tes tambahan; satu tes memeriksa 57 baris fixture dan memastikan
+`/predict`, `/v1/chat/completions`, `/v1/messages`, dan `/api/generate`
+memilih kelas yang sama dengan referensi onnxruntime. `Dockerfile` dan
+`docs/deploy.md` mencatat cara menjalankannya di host.
+
 Kotak di bawah tetap terbuka karena keluaran belum divalidasi terhadap
 `schemas/decision.schema.json`, belum ada API keputusan lengkap (abstain,
 policy), dan server melayani satu koneksi pada satu waktu.

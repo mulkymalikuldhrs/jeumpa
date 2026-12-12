@@ -171,6 +171,15 @@ JSON, sama dengan keluaran CLI. Input salah dijawab 400 dengan field
 `error`. Server hanya memakai standard library dan tidak membuka
 koneksi keluar.
 
+Alat lain bisa memanggil prediksi yang sama lewat protokolnya sendiri:
+`POST /v1/chat/completions` dan `POST /v1/completions` (OpenAI, vLLM,
+llama.cpp), `POST /v1/messages` (Anthropic), serta `POST /api/chat`,
+`POST /api/generate`, `GET /api/tags` (Ollama). Semuanya membaca baris
+JSON dari prompt atau pesan pengguna, lalu menjawab dengan nama kelas.
+Ini bukan model bahasa: tidak ada generasi teks bebas. Cara pasang,
+Docker, systemd, dan contoh per protokol ada di
+[`docs/deploy.md`](../deploy.md).
+
 Setiap contoh menulis ulang `runs/<sesi>/metrics.json` miliknya. Pada
 2026-12-10 kedua contoh di atas mereproduksi berkas yang sudah di-commit
 tanpa selisih. `./scripts/gate3.sh` juga butuh data terpin di `data/`.
@@ -211,7 +220,7 @@ tindakan lanjutan.
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **lulus dengan batas**: parity 1e-5, replay lintas proses identik, p95 0,0136/0,0698 ms dan ~6 MB RAM, replay offline identik; host 2 vCPU/4 GiB dan graph kecil |
 | 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional: Tahap A terukur (`runs/008-ncm-tokenizer/`); Tahap B diukur pada 10 seed dan **dihentikan** — NLL 0,751/0,228 versus 0,671/0,119 untuk baseline Gate 1, jadi Gate 4 tetap terbuka (`runs/004-ncm-baseline/`, kanonik; arsip run pertama di `runs/009-ncm-baseline/`) |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | **berjalan**: target, horizon (5/60/1.440 menit), dan split kronologis per tahun dengan embargo satu hari sudah terukur pada dataset Bitstamp yang dipin (`runs/015-phase5-split/`); baseline, biaya backtest, dan model belum ada, jadi Gate 5 tetap `[ ]` |
-| 6 · Serving | structured API dan CLI; WASM belakangan | **dimulai**: `jeumpa-serve predict` dan `POST /predict` memuat bundle lalu menilai satu baris JSON (21 tes, satu lewat soket sungguhan); validasi skema keluaran, banyak koneksi sekaligus, dan WASM belum ada, jadi Gate 6 tetap terbuka |
+| 6 · Serving | structured API dan CLI; WASM belakangan | **dimulai**: `jeumpa-serve predict` dan `POST /predict` memuat bundle lalu menilai satu baris JSON (33 tes, satu lewat soket sungguhan); validasi skema keluaran, banyak koneksi sekaligus, dan WASM belum ada, jadi Gate 6 tetap terbuka |
 | 7 · Agent tools | sandbox, diff review, audit log | ditunda |
 
 Daftar tugas: [`TODO.md`](../../TODO.md). Syarat gate:

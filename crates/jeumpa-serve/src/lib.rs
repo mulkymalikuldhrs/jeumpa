@@ -18,6 +18,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod compat;
 pub mod http;
 
 use jeumpa_onnx::{parse_json, Json, OnnxModel};
@@ -322,25 +323,55 @@ impl Bundle {
 /// Jalur ini dipakai CLI dan endpoint HTTP, sehingga keduanya memberi
 /// keluaran yang sama untuk masukan yang sama.
 pub fn predict_line(bundle: &Bundle, line: &str) -> Result<String, String> {
+    let report = evaluate_line(bundle, line)?;
+    Ok(render_line(bundle, &report))
+}
+
+/// Hasil satu baris masukan, tanpa teks JSON.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Report {
+    /// Probabilitas per kelas, urutannya sama dengan `classes`.
+    pub probabilities: Vec<f32>,
+    /// Indeks kelas dengan probabilitas terbesar.
+    pub index: usize,
+    /// Nama kelas terpilih.
+    pub label: String,
+}
+
+/// Menilai satu baris masukan dan mengembalikan bagian-bagiannya.
+///
+/// Lapisan kompatibilitas memakainya untuk menyusun bentuk balasan yang
+/// berbeda-beda dari satu hasil yang sama.
+pub fn evaluate_line(bundle: &Bundle, line: &str) -> Result<Report, String> {
     let features = parse_features(line, bundle.features())?;
     let prediction = bundle
         .predict(&features)
         .map_err(|error| error.to_string())?;
     let label = prediction
         .label(bundle.classes())
-        .ok_or_else(|| "graph returned an index outside the class list".to_string())?;
+        .ok_or_else(|| "graph returned an index outside the class list".to_string())?
+        .to_string();
+    Ok(Report {
+        probabilities: prediction.probabilities,
+        index: prediction.index,
+        label,
+    })
+}
 
+/// Menyusun objek JSON yang dicetak CLI dan endpoint `/predict`.
+fn render_line(bundle: &Bundle, report: &Report) -> String {
+    let label = report.label.as_str();
+    let probabilities: Vec<String> = report
+        .probabilities
+        .iter()
+        .map(|value| format!("{value}"))
+        .collect();
     let classes: Vec<String> = bundle
         .classes()
         .iter()
         .map(|name| format!("\"{}\"", escape(name)))
         .collect();
-    let probabilities: Vec<String> = prediction
-        .probabilities
-        .iter()
-        .map(|value| format!("{value}"))
-        .collect();
-    Ok(format!(
+    format!(
         "{{\"model\":\"{}\",\"kind\":\"{}\",\"session\":\"{}\",\"classes\":[{}],\"probabilities\":[{}],\"prediction\":\"{}\",\"prediction_index\":{},\"temperature\":{}}}",
         escape(bundle.name()),
         escape(bundle.kind()),
@@ -348,9 +379,9 @@ pub fn predict_line(bundle: &Bundle, line: &str) -> Result<String, String> {
         classes.join(","),
         probabilities.join(","),
         escape(label),
-        prediction.index,
+        report.index,
         bundle.temperature()
-    ))
+    )
 }
 
 /// Menerima `{"features": [...]}` atau array angka langsung.
@@ -384,7 +415,7 @@ fn parse_features(line: &str, expected: usize) -> Result<Vec<f32>, String> {
     Ok(features)
 }
 
-fn escape(value: &str) -> String {
+pub(crate) fn escape(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for character in value.chars() {
         match character {

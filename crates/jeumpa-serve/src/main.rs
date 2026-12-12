@@ -39,6 +39,16 @@ serve: POST /predict with the same JSON line in the body returns the same
 JSON object. Errors return 400 with an `error` field. The server needs no
 network access beyond its own listener.
 
+Other protocols read the same JSON line from a prompt or a message:
+  POST /v1/chat/completions   OpenAI chat (also vLLM, llama.cpp)
+  POST /v1/completions        OpenAI completions (also vLLM, llama.cpp)
+  GET  /v1/models             OpenAI model list
+  POST /v1/messages           Anthropic Messages
+  POST /api/chat              Ollama chat
+  POST /api/generate          Ollama generate
+  GET  /api/tags              Ollama model list
+  GET  /health                liveness check
+
 Exit codes: 0 success, 2 usage or input error.";
 
 fn main() -> ExitCode {

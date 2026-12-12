@@ -46,6 +46,21 @@ setiap perubahan dokumentasi.
   blok `latency` yang mengikuti harness terbaru.
 
 ### Added
+- Lapisan kompatibilitas protokol di `jeumpa-serve` (`src/compat.rs`):
+  `POST /v1/chat/completions` dan `POST /v1/completions` (OpenAI, vLLM,
+  llama.cpp), `GET /v1/models`, `POST /v1/messages` (Anthropic),
+  `POST /api/chat`, `POST /api/generate`, `GET /api/tags` (Ollama), dan
+  `GET /health`. Semua rute membaca satu baris JSON berisi 30 angka dari
+  `prompt` atau isi pesan, lalu menjawab dengan nama kelas dari bundle;
+  setiap balasan juga memuat objek `jeumpa` dengan probabilitas. `stream:
+  true` didukung sebagai satu potongan (SSE untuk OpenAI, NDJSON untuk
+  Ollama). Ada 12 tes di `tests/compat.rs`, termasuk satu tes yang
+  memeriksa 57 baris fixture: `/predict`, `/v1/chat/completions`,
+  `/v1/messages`, dan `/api/generate` memilih kelas yang sama dengan
+  referensi onnxruntime di `runs/002-wdbc-baseline/python_reference.json`.
+  Ditambah `Dockerfile` dan `docs/deploy.md` (host, Docker, systemd,
+  contoh per protokol). Ini bukan model bahasa: tidak ada generasi teks
+  bebas dan tidak ada panggilan LLM.
 - Endpoint HTTP `POST /predict` di `jeumpa-serve` (`src/http.rs`), di atas
   `Bundle::predict`: satu baris JSON masuk, satu objek JSON keluar, sama
   dengan keluaran CLI. Server memakai `std::net` tanpa dependensi baru;

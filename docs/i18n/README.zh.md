@@ -138,7 +138,7 @@ confidence 分数。
 | 3 · Rust inference | ONNX 导出/加载、parity、replay、latency/RAM | **带限制通过**：parity 1e-5、跨进程 replay 一致、p95 0.0136/0.0698 ms、~6 MB RAM、离线 replay 一致；2 vCPU/4 GiB 主机、小型图 |
 | 4 · Hierarchical models | NCM/residual VQ、early exit，仅在 benchmark 证明后 | 可选研究：Stage A 已实测（`runs/008-ncm-tokenizer/`）；Stage B 在 10 seed 上实测并**停止**，NLL 0.751/0.228 对 Gate 1 baseline 的 0.671/0.119，所以 Gate 4 保持开放（`runs/004-ncm-baseline/`，规范证据；首次运行存档 `runs/009-ncm-baseline/`） |
 | 5 · Domain extension | time-series/market 分布、backtest、anti-leakage、risk gate | **进行中**：在固定的 Bitstamp 数据集上已测 target、horizon（5/60/1440 分钟）与按年历的时序 split 加一天 embargo（`runs/015-phase5-split/`）；尚无 baseline、回测成本或模型，Gate 5 保持开放 |
-| 6 · Serving | structured API、CLI；运行时稳定后做 WASM | **已开始**：`jeumpa-serve predict` 与 `POST /predict` 加载 bundle 并对一行 JSON 打分（21 个测试，其中一个走真实套接字）；输出 schema 校验、并发连接与 WASM 尚未完成，Gate 6 仍开放 |
+| 6 · Serving | structured API、CLI；运行时稳定后做 WASM | **已开始**：`jeumpa-serve predict` 与 `POST /predict` 加载 bundle 并对一行 JSON 打分（33 个测试，其中一个走真实套接字）；输出 schema 校验、并发连接与 WASM 尚未完成，Gate 6 仍开放 |
 | 7 · Agent tools | sandbox、diff review、audit log | 暂缓 |
 
 详情见[主 README](../../README.md)、[`TODO.md`](../../TODO.md)、

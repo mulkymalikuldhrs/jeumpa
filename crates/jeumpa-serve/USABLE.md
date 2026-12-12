@@ -60,10 +60,35 @@ Server memakai `std::net` saja, tanpa dependensi baru, dan tidak membuka
 koneksi keluar. Batas waktu baca dan tulis 5 detik. Satu koneksi dilayani
 lalu ditutup (`Connection: close`).
 
+## Protokol lain
+
+Alat yang sudah ada bisa memanggil prediksi yang sama tanpa perubahan
+kode. Semuanya membaca satu baris JSON berisi 30 angka dari teks masukan
+(`prompt` atau isi pesan pengguna):
+
+| Rute | Bentuk | Untuk |
+|---|---|---|
+| `POST /v1/chat/completions` | OpenAI chat, termasuk `stream: true` | OpenAI SDK, vLLM, llama.cpp |
+| `POST /v1/completions` | OpenAI completions | vLLM, llama.cpp |
+| `GET /v1/models` | daftar model | OpenAI SDK, vLLM |
+| `POST /v1/messages` | Anthropic Messages | Anthropic SDK |
+| `POST /api/chat` | Ollama chat, NDJSON | klien Ollama |
+| `POST /api/generate` | Ollama generate, NDJSON | klien Ollama |
+| `GET /api/tags` | daftar model | klien Ollama |
+| `GET /health` | status | load balancer |
+
+Jawabannya nama kelas dari bundle, bukan teks bebas. Ini bukan model
+bahasa dan tidak memanggil LLM. Setiap balasan juga memuat objek `jeumpa`
+berisi probabilitas, indeks, dan temperature.
+
+Cara pasang di host, Docker, systemd, dan contoh `curl` per protokol ada
+di [`docs/deploy.md`](../../docs/deploy.md).
+
 ## Yang sudah dibuktikan tes
 
-`cargo test -p jeumpa-serve` menjalankan 21 tes: 11 di `tests/cli.rs`
-(termasuk pemuatan bundle) dan 10 di `tests/http.rs`.
+`cargo test -p jeumpa-serve` menjalankan 33 tes: 11 di `tests/cli.rs`
+(termasuk pemuatan bundle), 10 di `tests/http.rs`, dan 12 di
+`tests/compat.rs`.
 
 1. Bundle tercatat dimuat: nama, jenis, sesi, 30 fitur, dua kelas, T.
 2. Prediksi berupa distribusi: dua nilai, non-negatif, jumlah 1 (toleransi
@@ -99,7 +124,10 @@ Semua tes memakai berkas yang sudah di-commit, bukan fixture sementara.
   memberi probabilitas dan kelas, bukan objek keputusan lengkap dengan
   abstain dan policy.
 - HTTP-nya kecil: satu koneksi pada satu waktu, tanpa TLS, tanpa autentikasi,
-  tanpa batas laju, tanpa pencatatan audit, dan hanya `POST /predict`.
+  tanpa batas laju, dan tanpa pencatatan audit.
+- Protokol OpenAI, Anthropic, dan Ollama hanya dipenuhi sebagian: tidak ada
+  token per token, tidak ada `tools`, tidak ada `logprobs`, dan tidak ada
+  riwayat percakapan. Yang dibaca hanya satu baris JSON berisi fitur.
 - Keluaran HTTP sama dengan CLI: probabilitas dan kelas, bukan objek
   keputusan lengkap dengan abstain dan policy.
 - Latensi CLI dan HTTP belum diukur; angka latensi yang ada di `runs/`

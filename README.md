@@ -96,6 +96,15 @@ curl -X POST --data-binary "$(printf '{"features":[%s]}' \
 object the CLI prints. Bad input returns 400 with an `error` field. The
 server uses only the standard library and makes no outgoing connection.
 
+Existing tools can call the same prediction through their own protocol:
+`POST /v1/chat/completions` and `POST /v1/completions` (OpenAI, vLLM,
+llama.cpp), `POST /v1/messages` (Anthropic), and `POST /api/chat`,
+`POST /api/generate`, `GET /api/tags` (Ollama). Each one reads the JSON
+line from the prompt or the user message and answers with the class name.
+This is not a language model: it does not generate free text. Setup,
+Docker, systemd, and per-protocol examples are in
+[`docs/deploy.md`](docs/deploy.md).
+
 Each example rewrites its own `runs/<session>/metrics.json`. On
 2026-12-10 the two examples above reproduced the committed files with no
 diff. `./scripts/gate3.sh` also needs the pinned data under `data/`.
@@ -151,7 +160,7 @@ One phase, one gate. A gate passes only when all five exist: green tests, metric
 | 3 · Rust inference | ONNX contract/export/load, Python↔Rust parity, replay, latency/RAM | **passed with stated limits**: contract/export/parity for linear and MLP, cross-process replay identical, p95 0.014/0.070 ms and ~6 MB resident RAM, offline replay identical. Measured on a 2 vCPU/4 GiB host, small graphs only |
 | 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research: Stage A measured (`runs/008-ncm-tokenizer/`); Stage B coarse-to-fine and early exit measured on 10 seeds and **stopped** — NLL 0.751/0.228 vs 0.671/0.119 for the Gate 1 baseline, so Gate 4 stays open. Canonical evidence: `runs/004-ncm-baseline/` (the 2026-12-06 rerun at the path ADR-0006 §7 requires). `runs/009-ncm-baseline/` keeps the 2026-12-05 first run as a record; its per-seed numbers are identical and only `session`, latency and session metadata differ |
 | 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | **in progress**: target, horizon (5/60/1,440 minutes) and a chronological year split with a one-day embargo are measured on the pinned Bitstamp dataset (`runs/015-phase5-split/`); no baseline, backtest cost, or model yet, so Gate 5 stays open |
-| 6 · Serving | structured API, CLI; WASM after runtime stability | **started**: `jeumpa-serve predict` and `POST /predict` load a bundle and score one JSON row (21 tests, incl. one over a real socket); output schema validation, more than one connection at a time, and WASM are not done, so Gate 6 stays open |
+| 6 · Serving | structured API, CLI; WASM after runtime stability | **started**: `jeumpa-serve predict` and `POST /predict` load a bundle and score one JSON row (33 tests, incl. one over a real socket); output schema validation, more than one connection at a time, and WASM are not done, so Gate 6 stays open |
 | 7 · Agent tools | sandbox, diff review, audit log | deferred |
 
 Detailed tasks: [`TODO.md`](TODO.md). Gate definitions: [`docs/criteria.md`](docs/criteria.md). Decision history: [`docs/adr/`](docs/adr/).
@@ -163,7 +172,7 @@ crates/jeumpa-core/      tensors · numeric ops · deterministic primitives
 crates/jeumpa-decide/    probability · calibration · conformal · decisions
 crates/jeumpa-ncm/       residual-VQ tokenizer + stage-B predictor (measured, stopped)
 crates/jeumpa-market/    time-series split · anti-lookahead · backtest and risk gate planned
-crates/jeumpa-serve/     CLI predict + POST /predict over HTTP · WASM planned
+crates/jeumpa-serve/     CLI predict + HTTP: /predict, OpenAI, Anthropic, Ollama shapes
 train/                   Python ONLY for training and evaluation (ADR-0002)
 docs/                    architecture · design · criteria · ADR · i18n
 configs/ schemas/        model/data configs · validated output schemas

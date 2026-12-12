@@ -18,7 +18,8 @@
 
 #![forbid(unsafe_code)]
 
-use crate::{predict_line, Bundle};
+use crate::compat;
+use crate::{escape, predict_line, Bundle};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::time::Duration;
@@ -36,20 +37,23 @@ pub struct Response {
     pub status: u16,
     /// Alasan status, misalnya `OK`.
     pub reason: &'static str,
-    /// Badan balasan, selalu JSON dan selalu diakhiri satu baris baru.
+    /// Badan balasan.
     pub body: String,
+    /// Tipe isi balasan.
+    pub content_type: &'static str,
 }
 
 impl Response {
-    fn json(status: u16, reason: &'static str, body: String) -> Self {
+    pub(crate) fn json(status: u16, reason: &'static str, body: String) -> Self {
         Self {
             status,
             reason,
             body,
+            content_type: "application/json",
         }
     }
 
-    fn error(status: u16, reason: &'static str, message: &str) -> Self {
+    pub(crate) fn error(status: u16, reason: &'static str, message: &str) -> Self {
         Self::json(
             status,
             reason,
@@ -57,12 +61,33 @@ impl Response {
         )
     }
 
+    /// Balasan bertahap ala OpenAI.
+    pub(crate) fn stream(status: u16, reason: &'static str, body: String) -> Self {
+        Self {
+            status,
+            reason,
+            body,
+            content_type: "text/event-stream",
+        }
+    }
+
+    /// Balasan bertahap ala Ollama.
+    pub(crate) fn ndjson(status: u16, reason: &'static str, body: String) -> Self {
+        Self {
+            status,
+            reason,
+            body,
+            content_type: "application/x-ndjson",
+        }
+    }
+
     /// Balasan lengkap sebagai byte siap kirim.
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut head = format!(
-            "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n",
+            "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n",
             self.status,
             self.reason,
+            self.content_type,
             self.body.len()
         );
         if self.status == 405 {
@@ -90,6 +115,17 @@ pub fn handle(bundle: &Bundle, request: &[u8]) -> Response {
         return Response::error(400, "Bad Request", "malformed request line");
     }
     let path = path_field.split('?').next().unwrap_or(path_field);
+
+    if let Some(response) = compat::dispatch(bundle, method, path, &request[head_end..]) {
+        if !response.body.ends_with('\n') {
+            return Response::json(
+                response.status,
+                response.reason,
+                format!("{}\n", response.body),
+            );
+        }
+        return response;
+    }
 
     if path != "/predict" {
         return Response::error(404, "Not Found", "unknown path, use /predict");
@@ -208,19 +244,4 @@ pub fn serve(
         served += 1;
     }
     Ok(served)
-}
-
-fn escape(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for character in value.chars() {
-        match character {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            other => out.push(other),
-        }
-    }
-    out
 }

@@ -158,7 +158,7 @@ Predictor оценивает исход, calibration проверяет надё
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **пройдена с оговоркой**: parity 1e-5, межпроцессный replay идентичен, p95 0.0136/0.0698 мс и ~6 МБ RAM, офлайн-replay идентичен; хост 2 vCPU/4 GiB, малые графы |
 | 4 · Hierarchical/NCM | только при доказанной пользе на benchmark | опциональное исследование: Stage A измерен (`runs/008-ncm-tokenizer/`); Stage B измерен на 10 seed и **остановлен** — NLL 0.751/0.228 против 0.671/0.119 у baseline Gate 1, поэтому Gate 4 остаётся открытым (`runs/004-ncm-baseline/` — канонический; первый запуск сохранён в `runs/009-ncm-baseline/`) |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | **в работе**: на закреплённом наборе Bitstamp измерены target, horizon (5/60/1440 минут) и хронологический split по годам с однодневным embargo (`runs/015-phase5-split/`); baseline, стоимость backtest и модель ещё не сделаны, Gate 5 открыт |
-| 6 · Serving | structured API, CLI; WASM позже | **начато**: `jeumpa-serve predict` и `POST /predict` загружают bundle и оценивают одну строку JSON (21 тест, один через реальный сокет); проверка выходного schema, несколько одновременных соединений и WASM не сделаны, поэтому Gate 6 открыт |
+| 6 · Serving | structured API, CLI; WASM позже | **начато**: `jeumpa-serve predict` и `POST /predict` загружают bundle и оценивают одну строку JSON (33 теста, один через реальный сокет); проверка выходного schema, несколько одновременных соединений и WASM не сделаны, поэтому Gate 6 открыт |
 | 7 · Agent tools | sandbox, diff review, audit log | отложено |
 
 Подробности: [основной README](../../README.md), [`TODO.md`](../../TODO.md),

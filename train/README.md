@@ -29,6 +29,21 @@ ke ONNX, lalu jalankan di Rust.
   lalu membandingkannya dengan interval bootstrap 10 seed di
   `runs/004-seed-sweep/summary.json`. Hanya stdlib. Hasil:
   `runs/014-repeated-kfold/`.
+- `bayes_ceiling.py` — batas akurasi tugas sintetis Fase 1: Monte Carlo
+  pengklasifikasi Bayes (pusat terdekat) pada 200.000 sampel, seed tetap,
+  lalu sapuan skala pemisahan pusat. Hanya stdlib. Jalankan dari akar repo:
+  `python3 train/bayes_ceiling.py`; hasilnya di
+  `runs/018-bayes-ceiling/`. Gunanya menjawab apakah akurasi masih bisa
+  naik: tidak, model sudah di batas 0,7165.
+- `kronos_compare.py` — pembanding Kronos untuk Fase 5. Membaca
+  `plan.csv` dari `jeumpa-market/examples/phase5_scores.rs`, menjalankan
+  Kronos (PyTorch, CPU) pada konteks 512 bar, dan menulis
+  `predictions.csv` + `model.json`; metriknya dihitung Rust dengan baris
+  dan label yang sama. Butuh `torch`, `pandas`, `numpy`, `einops`,
+  `safetensors`, dan repo Kronos di `--kronos-repo`. Hasil:
+  `runs/020-kronos-comparison/`. Versi pustaka dicatat di `model.json`
+  setiap run, bukan di `requirements.txt`, karena harness ini memakai
+  versi yang tersedia di mesin uji.
 - `requirements.txt` — versi `numpy`, `onnx`, dan `onnxruntime` yang
   dipakai saat bukti parity dibuat.
 

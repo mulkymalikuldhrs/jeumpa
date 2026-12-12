@@ -1,0 +1,15 @@
+{
+  "session": "020-phase5-scores-plan",
+  "date": "2026-12-12",
+  "command": "cargo run --release -p jeumpa-market --example phase5_scores -- plan",
+  "dataset": {"path": "data/btcusd-bitstamp-1min/btcusd_1-min_data.csv", "sha256": "1ad97b18a08cdd3c23a672986f45adc4e8674aac745752652b39c199749fef4a", "rows_data": 7852603, "rows_kept": 6540184, "rows_dropped_zero_volume_flat": 1312419, "license": "CC BY-SA 4.0"},
+  "split": {"source": "runs/015-phase5-split/summary.json", "roles": ["train", "validation", "probability_calibration", "conformal_calibration", "test"], "purge_bars": 1440, "gap_rule_seconds": 300, "eval_role": "test"},
+  "label": "ln(close(t+H)/close(t)); kelas down/flat/up dari kuantil 33/67 train",
+  "plan_file": "runs/020-kronos-comparison/plan.csv",
+  "total_planned_rows": 900,
+  "horizons": [
+    {"minutes": 5, "eligible_test_rows": 2530478, "planned_rows": 300, "stride": 8435, "q33": -0.000585800070, "q67": 0.000697241376},
+    {"minutes": 60, "eligible_test_rows": 2524677, "planned_rows": 300, "stride": 8416, "q33": -0.002017828136, "q67": 0.002575817825},
+    {"minutes": 1440, "eligible_test_rows": 2428438, "planned_rows": 300, "stride": 8095, "q33": -0.013791144420, "q67": 0.022847069272}
+  ]
+}

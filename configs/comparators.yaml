@@ -1,0 +1,85 @@
+# Pembanding model luar. Setiap entri mencatat asal, lisensi, dan bukti
+# angkanya. Aturan repo tetap: tidak ada angka tanpa berkas di runs/.
+# Model luar berbicara lewat satu berkas:
+#
+#   predictions.csv : horizon_minutes,timestamp_unix,p_down,p_flat,p_up
+#   model.json      : name, version, license, source, notes
+#
+# lalu dinilai dengan baris, label, dan metrik yang sama:
+#
+#   cargo run --release -p jeumpa-market --example phase5_scores -- plan
+#   cargo run --release -p jeumpa-market --example phase5_scores -- score <pred_dir> <out_dir>
+#
+# Sebutkan juga apakah model melihat data yang sama. Model yang dilatih pada
+# data sesudah 2018 tidak sebanding dengan model yang dilatih di repo ini;
+# itu batas, bukan kesalahan hitung.
+
+kronos_mini:
+  name: NeoQuasar/Kronos-mini
+  family: Kronos
+  task: financial K-line forecast (OHLCV, autoregressive)
+  source: https://github.com/shiyu-coder/Kronos
+  weights: https://huggingface.co/NeoQuasar/Kronos-mini
+  tokenizer: NeoQuasar/Kronos-Tokenizer-2k
+  version: "Kronos-1.0 (4.1M parameters, context 2048)"
+  license: MIT
+  parameters: 4100000
+  weights_in_repo: false
+  harness: train/kronos_compare.py
+  status: measured
+  evidence: runs/020-kronos-comparison/
+  notes: "Kronos memberi satu ramalan titik; distribusi kelas di sini berasal dari 8 jalur sampel per baris (T=1.0, top_p=0.9) di CPU."
+
+kev:
+  name: Kev (0.8B / 4B / 9B / 27B)
+  family: Kev
+  task: decision model, typed questions, calibrated probabilities
+  source: https://github.com/jaredpalmer/kev
+  weights: https://huggingface.co/collections/jaredpalmer/kev
+  api: POST /v1/systemone (same shape as TypeSafe System One)
+  license: Apache-2.0
+  status: not-measured
+  notes: "Butuh unduhan bobot 1,6–55 GB dan satu GPU 24 GB untuk 9B; belum dijalankan di mesin uji 2 vCPU / 4 GiB. Jeumpa sudah menjawab bentuk API yang sama di POST /v1/systemone, jadi pembanding bisa memakai jalur yang sama."
+
+jev:
+  name: Jev (TypeSafe System One)
+  family: Jev
+  task: hosted decision model, calibrated probabilities
+  source: https://docs.typesafe.ai/api/system-one
+  api: POST /v1/systemone
+  license: hosted service, terms of TypeSafe
+  status: not-measured
+  notes: "Butuh akun dan kunci API. Tidak ada kunci di repo ini, jadi tidak ada angka. Jeumpa menjawab bentuk API yang sama, sehingga perbandingan hanya perlu mengganti alamat dan kunci."
+
+laya:
+  name: Laya
+  family: Laya
+  task: decision engine over text (WDBC fixture, 30 features rendered as text)
+  source: https://github.com/NandhaKishorM/laya
+  version: "laya 0.5.12, checkpoint 421M according to the model card"
+  license: Apache-2.0
+  weights_in_repo: false
+  harness: train/laya_compare.py
+  status: measured
+  evidence: runs/007-laya-comparison/
+  notes: "Dijalankan sebagai pembanding Gate 1, bukan jalur keputusan. Laya mengembalikan satu kelas untuk semua 57 baris (kolaps)."
+
+ncm:
+  name: jeumpa-ncm (residual-VQ tokenizer + coarse-to-fine predictor)
+  family: NCM
+  task: in-repo, synthetic 3-class and WDBC
+  source: crates/jeumpa-ncm
+  license: Apache-2.0 (repo)
+  parameters: 3472
+  status: measured-negative
+  evidence: runs/004-ncm-baseline/, runs/013-ncm-latency/
+  notes: "NLL 0,7507/0,2277 versus logistic 0,6709/0,1189. Gate 4 tidak lulus; pekerjaan berhenti sampai ada rancangan baru."
+
+baseline_logistic:
+  name: softmax regression per horizon (jeumpa-decide)
+  task: Phase 5 baseline, 5/60/1440 minutes
+  source: crates/jeumpa-market/examples/phase5_baseline.rs
+  license: Apache-2.0 (repo)
+  parameters: 15
+  status: measured
+  evidence: runs/019-phase5-baseline/

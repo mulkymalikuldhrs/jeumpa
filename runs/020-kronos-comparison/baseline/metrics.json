@@ -1,0 +1,35 @@
+{
+  "session": "020-phase5-scores",
+  "date": "2026-12-12",
+  "command": "cargo run --release -p jeumpa-market --example phase5_scores -- score",
+  "dataset": {"path": "data/btcusd-bitstamp-1min/btcusd_1-min_data.csv", "sha256": "1ad97b18a08cdd3c23a672986f45adc4e8674aac745752652b39c199749fef4a", "rows_kept": 6540184, "license": "CC BY-SA 4.0"},
+  "split": {"source": "runs/015-phase5-split/summary.json", "eval_role": "test", "purge_bars": 1440, "gap_rule_seconds": 300},
+  "metric_definitions": {"brier": "multiclass, jeumpa_decide::brier_multiclass", "nll": "jeumpa_decide::nll, epsilon 0.000000000001", "ece": "equal-width, 15 bin", "accuracy": "argmax equals label"},
+  "plan_file": "runs/020-kronos-comparison/plan.csv",
+  "predictions_file": "runs/020-kronos-comparison/baseline/predictions.csv",
+  "prediction_rows": {"unknown": 0, "duplicate": 0, "bad": 0},
+  "model": {
+  "name": "softmax_regression (jeumpa-decide)",
+  "version": "phase5 baseline, 0.5 learning rate, 500 epochs, l2 0.001, seed 20261212",
+  "license": "Apache-2.0",
+  "source": "crates/jeumpa-market/examples/phase5_scores.rs baseline mode",
+  "parameters": "15 per horizon (4 features + bias, 3 classes)",
+  "method": "softmax regression on the four jeumpa-market features, z-score from train only, thresholds from train only",
+  "dataset": "data/btcusd-bitstamp-1min/btcusd_1-min_data.csv",
+  "horizons": [
+    {"minutes": 5, "params": 15, "train_rows": 2342458, "fit_rows": 292808, "stride": 8, "predicted_rows": 300},
+    {"minutes": 60, "params": 15, "train_rows": 1983742, "fit_rows": 283392, "stride": 7, "predicted_rows": 300}
+  ]
+},
+  "horizons": [
+    {"minutes": 5, "planned_rows": 300, "scored_rows": 300, "missing_rows": 0, "non_finite_rows": 0, "coverage": 1.000000, "class_counts": {"down": 80, "flat": 158, "up": 62}, "model": {"brier": 0.607561, "nll": 1.015176, "ece": 0.115424, "accuracy": 0.523333}},
+    {"minutes": 60, "planned_rows": 300, "scored_rows": 300, "missing_rows": 0, "non_finite_rows": 0, "coverage": 1.000000, "class_counts": {"down": 94, "flat": 149, "up": 57}, "model": {"brier": 0.606752, "nll": 1.013910, "ece": 0.129846, "accuracy": 0.510000}},
+    {"minutes": 1440, "planned_rows": 300, "scored_rows": 0, "status": "no predictions for this horizon"}
+  ],
+  "limits": [
+    "only the rows in plan.csv are scored; coverage is reported per horizon",
+    "no spread, fee, slippage, or latency in this score",
+    "a point forecast must be turned into probabilities by its own harness; how that is done is part of model.json notes",
+    "the split is chronological, so an external model that saw later data in pre-training is not comparable to a model trained here"
+  ]
+}

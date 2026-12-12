@@ -19,9 +19,11 @@
 #![forbid(unsafe_code)]
 
 pub mod compat;
+pub mod decide;
 pub mod http;
 pub mod learn;
 
+use jeumpa_core::hash::sha256_hex;
 use jeumpa_onnx::{parse_json, Json, OnnxModel};
 use std::fmt;
 use std::fs;
@@ -106,6 +108,7 @@ pub struct Bundle {
     mean: Vec<f32>,
     std: Vec<f32>,
     temperature: f32,
+    config_hash: String,
 }
 
 impl Bundle {
@@ -229,6 +232,14 @@ impl Bundle {
         let onnx = OnnxModel::from_bytes(&onnx_bytes)
             .map_err(|error| ServeError::Onnx(format!("{error:?}")))?;
 
+        // Satu nilai yang mewakili bundle: teks `model.json` lalu bit
+        // `model.onnx`. Dipakai sebagai `metadata.config_hash` di objek
+        // keputusan, sehingga keluaran menyebut versi artefak yang benar.
+        let mut material = Vec::with_capacity(text.len() + onnx_bytes.len());
+        material.extend_from_slice(text.as_bytes());
+        material.extend_from_slice(&onnx_bytes);
+        let config_hash = sha256_hex(&material);
+
         Ok(Self {
             model: onnx,
             name,
@@ -238,6 +249,7 @@ impl Bundle {
             mean,
             std,
             temperature,
+            config_hash,
         })
     }
 
@@ -269,6 +281,11 @@ impl Bundle {
     /// Temperature yang sudah tertanam di graph.
     pub fn temperature(&self) -> f32 {
         self.temperature
+    }
+
+    /// SHA-256 `model.json` + `model.onnx`, dipakai sebagai `config_hash`.
+    pub fn config_hash(&self) -> &str {
+        &self.config_hash
     }
 
     /// Statistik z-score yang tercatat di bundle: `(mean, std)`.

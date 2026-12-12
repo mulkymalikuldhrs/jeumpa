@@ -8,6 +8,8 @@
 //! ```text
 //! jeumpa-serve predict --bundle runs/002-wdbc-baseline \
 //!   --json '{"features": [17.99, 10.38, 122.8, ...]}'
+//! jeumpa-serve decide --bundle runs/002-wdbc-baseline \
+//!   --json '{"features": [17.99, 10.38, 122.8, ...]}'
 //! echo '{"features": [...]}' | jeumpa-serve predict --bundle runs/002-wdbc-baseline
 //! jeumpa-serve serve --bundle runs/002-wdbc-baseline --addr 127.0.0.1:8080
 //! ```
@@ -16,6 +18,7 @@
 //! `prediction`, dan `prediction_index`. Kesalahan ditulis ke stderr dan
 //! keluar dengan kode 2.
 
+use jeumpa_serve::decide::{decide_line, DecideOptions, DEFAULT_THRESHOLD};
 use jeumpa_serve::learn::{Learning, LearningOptions};
 use jeumpa_serve::{http, predict_line, Bundle};
 use std::io::Read;
@@ -28,6 +31,8 @@ jeumpa-serve — structured prediction from a model bundle
 
 Usage:
   jeumpa-serve predict --bundle <dir|model.json> [--json <line>]
+  jeumpa-serve decide  --bundle <dir|model.json> [--json <line>]
+                       [--threshold 0.60] [--no-abstain]
   jeumpa-serve serve   --bundle <dir|model.json> [--addr 127.0.0.1:8080]
                        [--data <dir>] [--max-latency-ms 500]
                        [--max-error-rate 0.05] [--checkpoint-every 200]
@@ -41,6 +46,15 @@ predict: the input line is one JSON object with a `features` array, or a
 bare array of numbers. Without --json, one line is read from standard
 input. Output is one JSON object: probabilities, prediction,
 prediction_index.
+
+decide: the same input line, but the output is one JSON object shaped by
+schemas/decision.schema.json: prediction, uncertainty, decision, metadata.
+`prediction_set` holds the top class; there is no conformal calibrator for
+this bundle, so `calibrated` is false and `nominal_coverage` is null. With
+the default threshold 0.60 a top probability below it abstains
+(decision.choice is null). --no-abstain always answers and reports
+`abstain_disabled`. The output is checked against the schema before it is
+printed.
 
 serve: POST /predict with the same JSON line in the body returns the same
 JSON object. Errors return 400 with an `error` field. The server needs no
@@ -81,6 +95,13 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Some("predict") => match run_predict(&args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(message) => {
+                eprintln!("jeumpa-serve: {message}");
+                ExitCode::from(2)
+            }
+        },
+        Some("decide") => match run_decide(&args[1..]) {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => {
                 eprintln!("jeumpa-serve: {message}");
@@ -137,6 +158,60 @@ fn run_predict(args: &[String]) -> Result<(), String> {
 
     let bundle = Bundle::load(&bundle_path).map_err(|error| error.to_string())?;
     let output = predict_line(&bundle, &line)?;
+    println!("{output}");
+    Ok(())
+}
+
+fn run_decide(args: &[String]) -> Result<(), String> {
+    let mut bundle_path: Option<String> = None;
+    let mut json_line: Option<String> = None;
+    let mut threshold = DEFAULT_THRESHOLD;
+    let mut allow_abstain = true;
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--bundle" | "--model" => {
+                bundle_path = Some(args.get(index + 1).ok_or("--bundle needs a path")?.clone());
+                index += 2;
+            }
+            "--json" | "--input" => {
+                json_line = Some(args.get(index + 1).ok_or("--json needs a value")?.clone());
+                index += 2;
+            }
+            "--threshold" => {
+                let raw = args.get(index + 1).ok_or("--threshold needs a number")?;
+                threshold = raw
+                    .parse::<f32>()
+                    .map_err(|_| format!("--threshold needs a number, got `{raw}`"))?;
+                if !threshold.is_finite() || !(0.0..=1.0).contains(&threshold) {
+                    return Err(String::from(
+                        "--threshold needs a finite number between 0 and 1",
+                    ));
+                }
+                index += 2;
+            }
+            "--no-abstain" => {
+                allow_abstain = false;
+                index += 1;
+            }
+            "--help" | "-h" => {
+                println!("{USAGE}");
+                return Ok(());
+            }
+            other => return Err(format!("unknown option `{other}`")),
+        }
+    }
+    let bundle_path = bundle_path.ok_or("--bundle is required")?;
+    let line = match json_line {
+        Some(line) => line,
+        None => read_one_line()?,
+    };
+    let bundle = Bundle::load(&bundle_path).map_err(|error| error.to_string())?;
+    let options = DecideOptions {
+        threshold,
+        allow_abstain,
+    };
+    let output = decide_line(&bundle, &line, &options)?;
     println!("{output}");
     Ok(())
 }

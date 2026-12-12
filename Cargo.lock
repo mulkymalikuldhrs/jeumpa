@@ -41,5 +41,7 @@ dependencies = [
 name = "jeumpa-serve"
 version = "0.1.0"
 dependencies = [
+ "jeumpa-core",
+ "jeumpa-decide",
  "jeumpa-onnx",
 ]

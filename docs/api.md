@@ -3,6 +3,12 @@
 Kontrak ini mendeskripsikan target API. Endpoint belum dianggap
 terimplementasi sampai Gate serving lulus.
 
+Bentuk **response** di bawah sudah dihasilkan hari ini oleh perintah CLI
+`jeumpa-serve decide --bundle <dir> --json '<baris>'`, dan keluaran itu
+diperiksa terhadap `schemas/decision.schema.json` sebelum dicetak. Yang
+belum ada adalah endpoint `POST /v1/decide` dengan `state`/`question`
+seperti contoh request di bawah; CLI hanya menerima satu baris fitur.
+
 ## Jalur utama — `POST /v1/decide`
 
 Tidak memanggil LLM dan tidak membuka koneksi keluar. Input harus

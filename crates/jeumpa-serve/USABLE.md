@@ -1,9 +1,10 @@
 # jeumpa-serve — USABLE
 
 Status: **dapat dipakai untuk satu prediksi per baris, dari satu bundle,**
-lewat CLI atau satu endpoint HTTP, dengan pencatatan interaksi, checkpoint,
-dan pemulihan model otomatis. Fase 6 baru dimulai; validasi keluaran
-terhadap JSON Schema, banyak koneksi sekaligus, dan WASM belum ada.
+lewat CLI atau satu endpoint HTTP, dengan objek keputusan sesuai
+`schemas/decision.schema.json`, pencatatan interaksi, checkpoint, dan
+pemulihan model otomatis. Banyak koneksi sekaligus, TLS, dan WASM belum
+ada.
 
 Model **tidak** berubah bobot saat inference. Yang berjalan sendiri adalah
 pengumpulan data dan pemulihan ke model yang pernah divalidasi; training
@@ -33,6 +34,35 @@ Keluaran: satu baris JSON.
 ```json
 {"model":"logistic_regression","kind":"softmax_regression","session":"002-wdbc-baseline","classes":["benign","malignant"],"probabilities":[0.000000000000000000000000024613577,1],"prediction":"malignant","prediction_index":1,"temperature":0.3993583}
 ```
+
+### Keputusan terstruktur
+
+`decide` memakai baris masukan yang sama, tetapi keluarannya objek
+keputusan sesuai `schemas/decision.schema.json`:
+
+```bash
+cargo run --release -p jeumpa-serve -- decide \
+  --bundle runs/002-wdbc-baseline --json '{"features":[17.99,10.38,122.8,...]}'
+```
+
+Keluaran yang benar-benar dicetak (baris WDBC pertama, 12 Desember 2026):
+
+```json
+{"prediction":{"type":"binary","classes":["benign","malignant"],"probabilities":[2.46e-26,1],"selected":"malignant"},"uncertainty":{"calibrated":false,"calibration_method":null,"prediction_set":["malignant"],"nominal_coverage":null,"unbound":false,"abstain":false,"reason_codes":[]},"decision":{"choice":"malignant","reason_code":"policy_satisfied"},"metadata":{"model":"logistic_regression@002-wdbc-baseline","config_hash":"b55a07de…","schema_version":"1","ms":0}}
+```
+
+- `probabilities` berasal dari graph bundle. `prediction_set` berisi satu
+  kelas teratas karena belum ada kalibrator conformal untuk bundle ini;
+  karena itu `calibrated` bernilai `false` dan `nominal_coverage` `null`.
+- Policy mengikuti ambang `--threshold` (bawaan 0,60). Bila probabilitas
+  teratas di bawah ambang, keluarannya `abstain: true`, `choice: null`, dan
+  `reason_code: low_confidence`; distribusinya tetap dilaporkan.
+- `--no-abstain` selalu menjawab, dengan `reason_code: abstain_disabled`,
+  supaya keputusan yang dipaksa tetap terlihat.
+- `metadata.config_hash` adalah SHA-256 `model.json` + `model.onnx`, dan
+  `metadata.ms` adalah waktu prediksi yang diukur.
+- Keluaran diperiksa terhadap skema sebelum dicetak. Bila kode dan skema
+  berbeda, perintah gagal (kode 2) alih-alih mencetak dokumen tidak sah.
 
 - `--json` berisi objek `{"features": [...]}` atau array angka langsung.
 - Tanpa `--json`, satu baris tidak kosong dibaca dari standard input.
@@ -190,9 +220,12 @@ Semua tes memakai berkas yang sudah di-commit, bukan fixture sementara.
 
 - Satu keluarga artefak (v1: softmax regression dan MLP satu layer hidden),
   satu dataset publik (WDBC), satu bundle tercatat.
-- Keluaran belum divalidasi terhadap `schemas/decision.schema.json`; CLI ini
-  memberi probabilitas dan kelas, bukan objek keputusan lengkap dengan
-  abstain dan policy.
+- Objek keputusan baru tersedia lewat CLI `decide`. Endpoint HTTP masih
+  memberi probabilitas dan kelas, belum objek keputusan.
+- Belum ada kalibrator conformal untuk bundle mana pun, jadi `prediction_set`
+  selalu satu kelas dan `calibrated` selalu `false`. Policy abstain karena
+  itu hanya memakai ambang probabilitas, bukan set conformal.
+- Permintaan belum divalidasi terhadap skema JSON sendiri; baru keluarannya.
 - HTTP-nya kecil: satu koneksi pada satu waktu, tanpa TLS, tanpa autentikasi,
   tanpa batas laju, dan tanpa pencatatan audit.
 - Protokol OpenAI, Anthropic, dan Ollama hanya dipenuhi sebagian: tidak ada

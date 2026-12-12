@@ -6,6 +6,16 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- `jeumpa-serve decide`: CLI yang memuat bundle dan mencetak objek keputusan
+  sesuai `schemas/decision.schema.json` (`prediction`, `uncertainty`,
+  `decision`, `metadata`). Probabilitas dari graph, `prediction_set` satu
+  kelas teratas (belum ada kalibrator conformal, jadi `calibrated: false`),
+  policy ambang Gate 2 dengan `--threshold` dan `--no-abstain`,
+  `config_hash` SHA-256 `model.json` + `model.onnx`, dan `ms` terukur.
+  Keluaran diperiksa terhadap skema sebelum dicetak. Validator tanpa
+  dependensi baru di `jeumpa_decide::schema`, dipakai bersama skema yang
+  di-commit; enam tes di `crates/jeumpa-serve/tests/decide.rs` plus lima tes
+  validator.
 - Jalur skor bersama untuk model luar pada Fase 5: contoh
   `jeumpa-market/examples/phase5_scores.rs` menulis `plan.csv` (baris test
   berlabel, ambang kuantil train, aturan celah 5 menit) lalu menilai

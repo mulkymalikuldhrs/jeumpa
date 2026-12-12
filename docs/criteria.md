@@ -179,6 +179,12 @@ Ada 12 tes tambahan; satu tes memeriksa 57 baris fixture dan memastikan
 memilih kelas yang sama dengan referensi onnxruntime. `Dockerfile` dan
 `docs/deploy.md` mencatat cara menjalankannya di host.
 
+Ditambah 2026-12-12: perintah `jeumpa-serve decide` mengeluarkan objek
+keputusan sesuai `schemas/decision.schema.json` dari bundle yang sama,
+lengkap dengan `config_hash` SHA-256 artefak dan `ms` terukur. Satu kelas
+teratas dipakai sebagai `prediction_set` karena belum ada kalibrator
+conformal; policy abstain memakai ambang, bukan set conformal.
+
 Ditambah 2026-12-12: rute `POST /v1/systemone`, protokol yang dipakai Kev
 dan Jev. Pertanyaan `choice` dijawab dengan probabilitas bundle; `noul`,
 `score`, dan `box` dijawab `400` dengan `{"detail": ...}`. Tiga tes di
@@ -205,7 +211,13 @@ Kotak di bawah tetap terbuka karena keluaran belum divalidasi terhadap
 `schemas/decision.schema.json`, belum ada API keputusan lengkap (abstain,
 policy), dan server melayani satu koneksi pada satu waktu.
 
-- [ ] Output sesuai JSON Schema.
+- [x] Output sesuai JSON Schema, untuk CLI: `jeumpa-serve decide`
+  mengeluarkan objek `prediction` / `uncertainty` / `decision` / `metadata`
+  dan memeriksanya terhadap `schemas/decision.schema.json` sebelum mencetak
+  (validator tanpa dependensi di `jeumpa_decide::schema`). Enam tes di
+  `crates/jeumpa-serve/tests/decide.rs` menutup jawaban, abstain karena
+  ambang, `--no-abstain`, determinisme, kelengkapan metadata, dan masukan
+  salah. Endpoint HTTP belum mengeluarkan objek ini.
 - [ ] Jalur decide tidak memanggil LLM atau network.
 - [ ] Model/config/schema version tercatat.
 - [ ] Uji API dan CLI berhasil.

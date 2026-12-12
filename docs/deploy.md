@@ -192,6 +192,9 @@ Tidak ada token per token, karena jawabannya satu kelas.
 - Badan permintaan dibatasi 1 MiB, karena agen mengirim system prompt panjang.
 - Tanpa TLS, tanpa autentikasi, tanpa batas laju, tanpa pencatatan audit.
   Ini juga berlaku untuk `/feedback`.
-- Keluaran belum divalidasi terhadap `schemas/decision.schema.json`.
+- Endpoint HTTP masih mengembalikan probabilitas dan kelas, bukan objek
+  keputusan. Objek keputusan sesuai `schemas/decision.schema.json` baru
+  tersedia lewat CLI `jeumpa-serve decide`, yang memeriksa keluarannya
+  terhadap skema itu sebelum dicetak.
 - Latensi dan RAM untuk jalur HTTP belum diukur; angka di `runs/` milik
   eksekutor ONNX.

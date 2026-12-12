@@ -141,7 +141,7 @@ Tidak ada token per token, karena jawabannya satu kelas.
 
 - Satu koneksi dilayani pada satu waktu; tidak ada kumpulan utas.
 - Batas waktu baca dan tulis 5 detik per koneksi.
-- Badan permintaan dibatasi 64 KiB.
+- Badan permintaan dibatasi 1 MiB, karena agen mengirim system prompt panjang.
 - Tanpa TLS, tanpa autentikasi, tanpa batas laju, tanpa pencatatan audit.
 - Keluaran belum divalidasi terhadap `schemas/decision.schema.json`.
 - Latensi dan RAM untuk jalur HTTP belum diukur; angka di `runs/` milik

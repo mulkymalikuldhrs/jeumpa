@@ -282,6 +282,28 @@ fn ollama_generate_answers_in_both_modes() {
 }
 
 #[test]
+fn finds_the_features_behind_a_long_system_prompt() {
+    // ZeroClaw sends a system prompt of tens of kilobytes and may add a
+    // closing message after the user turn. The numbers must still be found.
+    let system = "x".repeat(70_000);
+    let body = format!(
+        "{{\"messages\":[{{\"role\":\"system\",\"content\":\"{system}\"}},{{\"role\":\"user\",\"content\":\"{}\"}},{{\"role\":\"user\",\"content\":\"thanks\"}}]}}",
+        array_text(&first_wdbc_row())
+    );
+    let response = post("/v1/chat/completions", &body);
+    assert_eq!(response.status, 200, "{}", response.body);
+    let json = json_of(&response);
+    assert_eq!(
+        json.get("choices")
+            .and_then(|c| c.as_array())
+            .and_then(|c| c[0].get("message"))
+            .and_then(|m| m.get("content"))
+            .and_then(Json::as_str),
+        Some("malignant")
+    );
+}
+
+#[test]
 fn bad_requests_are_rejected() {
     let missing = post("/v1/chat/completions", "{}");
     assert_eq!(missing.status, 400);

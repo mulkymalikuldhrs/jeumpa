@@ -24,8 +24,9 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::time::Duration;
 
-/// Batas badan permintaan. Satu baris 30 angka jauh di bawah angka ini.
-pub const MAX_BODY_BYTES: usize = 64 * 1024;
+/// Batas badan permintaan. Satu baris 30 angka jauh di bawah angka ini,
+/// tetapi agen seperti ZeroClaw mengirim system prompt puluhan kilobyte.
+pub const MAX_BODY_BYTES: usize = 1024 * 1024;
 
 /// Batas tunggu baca dan tulis per koneksi.
 const IO_TIMEOUT: Duration = Duration::from_secs(5);

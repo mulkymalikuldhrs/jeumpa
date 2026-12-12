@@ -120,28 +120,34 @@ fn json_slice(text: &str) -> Option<&str> {
     }
 }
 
-/// Isi teks dari pesan chat: string biasa, atau daftar blok `{"text": ...}`.
+/// Mencari baris fitur di semua pesan, dari pesan terakhir ke pesan pertama.
+///
+/// Agen seperti ZeroClaw mengirim system prompt panjang dan kadang menambah
+/// pesan penutup, jadi pesan terakhir belum tentu yang berisi angka.
 fn messages_text(bundle: &Bundle, messages: &[Json]) -> Result<crate::Report, String> {
-    let mut best: Option<String> = None;
-    for message in messages {
-        if let Some(content) = message.get("content") {
-            match content {
-                Json::String(text) => best = Some(text.clone()),
-                Json::Array(blocks) => {
-                    for block in blocks {
-                        if let Some(text) = block.get("text").and_then(Json::as_str) {
-                            best = Some(text.to_string());
-                        }
-                    }
-                }
-                _ => {}
+    let mut last_error =
+        String::from("no message content to read; put the JSON line in the user message");
+    for message in messages.iter().rev() {
+        let Some(content) = message.get("content") else {
+            continue;
+        };
+        let texts: Vec<String> = match content {
+            Json::String(text) => vec![text.clone()],
+            Json::Array(blocks) => blocks
+                .iter()
+                .filter_map(|block| block.get("text").and_then(Json::as_str))
+                .map(str::to_string)
+                .collect(),
+            _ => Vec::new(),
+        };
+        for text in texts {
+            match features_from_text(bundle, &text) {
+                Ok(report) => return Ok(report),
+                Err(message) => last_error = message,
             }
         }
     }
-    let text = best.ok_or_else(|| {
-        "no message content to read; put the JSON line in the user message".to_string()
-    })?;
-    features_from_text(bundle, &text)
+    Err(last_error)
 }
 
 fn openai_models(bundle: &Bundle) -> Response {

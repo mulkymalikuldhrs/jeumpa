@@ -46,6 +46,13 @@ setiap perubahan dokumentasi.
   blok `latency` yang mengikuti harness terbaru.
 
 ### Added
+- Uji sambungan dengan tiga agen nyata, dicatat di `docs/integrations.md`:
+  opencode 1.19.6, NullClaw 2026.5.29, dan ZeroClaw 0.9.0 semuanya
+  menjawab `malignant` lewat `jeumpa-serve`. Dari uji itu dua hal berubah:
+  batas badan permintaan naik dari 64 KiB ke 1 MiB (ZeroClaw mengirim
+  system prompt ~64 KB), dan pencarian fitur di rute chat sekarang
+  memeriksa semua pesan dari yang terakhir ke yang pertama, bukan hanya
+  pesan terakhir. Ada satu tes baru untuk system prompt 70 KB.
 - Lapisan kompatibilitas protokol di `jeumpa-serve` (`src/compat.rs`):
   `POST /v1/chat/completions` dan `POST /v1/completions` (OpenAI, vLLM,
   llama.cpp), `GET /v1/models`, `POST /v1/messages` (Anthropic),

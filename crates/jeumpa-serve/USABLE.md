@@ -54,7 +54,7 @@ curl -X POST --data-binary "$(printf '{"features":[%s]}' \
 | 404 | jalur selain `/predict` |
 | 405 | metode selain `POST` (balasan memuat `Allow: POST`) |
 | 411 | `POST` tanpa `Content-Length` |
-| 413 | badan lebih dari 64 KiB |
+| 413 | badan lebih dari 1 MiB |
 
 Server memakai `std::net` saja, tanpa dependensi baru, dan tidak membuka
 koneksi keluar. Batas waktu baca dan tulis 5 detik. Satu koneksi dilayani

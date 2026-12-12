@@ -103,7 +103,8 @@ llama.cpp), `POST /v1/messages` (Anthropic), and `POST /api/chat`,
 line from the prompt or the user message and answers with the class name.
 This is not a language model: it does not generate free text. Setup,
 Docker, systemd, and per-protocol examples are in
-[`docs/deploy.md`](docs/deploy.md).
+[`docs/deploy.md`](docs/deploy.md). Working configs for opencode,
+NullClaw, and ZeroClaw are in [`docs/integrations.md`](docs/integrations.md).
 
 Each example rewrites its own `runs/<session>/metrics.json`. On
 2026-12-10 the two examples above reproduced the committed files with no

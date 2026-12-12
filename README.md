@@ -57,10 +57,12 @@ Parameter count includes every learned neural component loaded for one inference
 
 ## Use it now
 
-A small CLI exists (`jeumpa-serve predict`); there is no HTTP API yet
-(Gate 6 is open). The working parts are the Rust libraries, that CLI, and
-the examples that reproduce the recorded runs. Everything below runs
-offline and needs only a Rust toolchain:
+A small CLI (`jeumpa-serve predict`) and a small HTTP endpoint
+(`POST /predict`) exist. A decision API that validates its output against
+the schema does not exist yet, so Gate 6 stays open. The working parts are
+the Rust libraries, that CLI, the endpoint, and the examples that
+reproduce the recorded runs. Everything below runs offline and needs only
+a Rust toolchain:
 
 ```bash
 cargo test --all                                               # every test
@@ -98,8 +100,8 @@ server uses only the standard library and makes no outgoing connection.
 
 Existing tools can call the same prediction through their own protocol:
 `POST /v1/chat/completions` and `POST /v1/completions` (OpenAI, vLLM,
-llama.cpp), `POST /v1/messages` (Anthropic), and `POST /api/chat`,
-`POST /api/generate`, `GET /api/tags` (Ollama). Each one reads the JSON
+llama.cpp), `POST /v1/messages` (Anthropic), `POST /api/chat`, `POST /api/generate`,
+`GET /api/tags` (Ollama), and `POST /v1/systemone` (Kev, Jev). Each one reads the JSON
 line from the prompt or the user message and answers with the class name.
 This is not a language model: it does not generate free text. Setup,
 Docker, systemd, and per-protocol examples are in
@@ -118,6 +120,7 @@ diff. `./scripts/gate3.sh` also needs the pinned data under `data/`.
 - **Phase 0 — numerical foundation: passed.** Matrix operations, a deterministic RNG, SHA-256, dense layers, and an MLP with hand-written backprop and gradient checks are implemented in `jeumpa-core`.
 - **Phase 1 — probability baseline: passed on a synthetic task and on real data.** Prior, softmax regression, and a small MLP are compared in `runs/001-probability-baseline/metrics.json` (synthetic) and `runs/002-wdbc-baseline/metrics.json` (WDBC, UCI ID 17, CC BY 4.0, 569 samples, 30 features), both with Brier, NLL, accuracy, confusion matrix, five-way splits, and a measured ECE.
 - The XOR baseline is measured in `runs/000-baseline/metrics.json`: 2,000 epochs, learning rate 0.5, seed 42, 17 parameters, 4/4 correct. The final error is exactly zero at `f32` precision because tanh saturated; that is an artifact of a four-point task, not an accuracy claim.
+- The synthetic task has a hard accuracy ceiling. Its three centres sit about 1.85 standard deviations apart, so the Bayes classifier itself reaches only 0.7165 (nearest-centre Monte Carlo, 200,000 samples, `runs/018-bayes-ceiling/`). The measured 10-seed mean of 0.7175 is at that ceiling, not below it, and no model can pass 0.72 on this task without changing the data. A 1.4× wider separation would raise the ceiling to 0.8339 and 2× to 0.9413; that is a new dataset, not a better model. The real-data task is the accuracy claim: WDBC averages 0.9667 over 10 seeds.
 - On the synthetic baseline the selected model is softmax regression, not the MLP: seed 1337 gave test accuracy 0.675 vs 0.625 and NLL 0.727 vs 0.858. A 10-seed sweep (`runs/004-seed-sweep/`) shows what a single seed hides: synthetic accuracy spans 0.625–0.817 (mean 0.718, population SD 0.054), validation picked softmax regression in 10/10 seeds, and its NLL beat the MLP in 9/10. Per-metric variance is in `summary.json`: NLL SD 0.076 synthetic and 0.096 on WDBC (where the range is 0.008–0.348), ECE SD about 0.016 on both, and conformal-coverage SD 0.032 and 0.049. On WDBC the same sweep picked softmax regression in 6/10 seeds and the MLP in 4/10, with equal mean accuracy (0.965); their means differ only on NLL (0.119 vs 0.185). A paired bootstrap over seeds — logistic minus MLP on the same split, 10,000 resamples, `paired_logistic_vs_mlp` in `summary.json` — puts the synthetic difference at +0.034 accuracy (95 % CI 0.015–0.052) and −0.101 NLL (−0.146 to −0.059), and the WDBC difference at 0.000 accuracy (−0.007 to 0.007) and −0.066 NLL (−0.104 to −0.028). So logistic really is the better of the two on NLL for both tasks and on accuracy only on the synthetic one; the equal WDBC accuracy is a tie, not a win. A larger model was not automatically better, but "always selected" holds only on the synthetic task.
 - WDBC is a much easier task, and its 57-sample test split gives roughly ±3.5 percentage points at 95%. Across 10 seeds its test accuracy ranges 0.912–1.000. Raw accuracy is not comparable across the two runs; only the pipeline and the model-selection pattern are.
 - Temperature scaling (T = 1.183) lowered test NLL 0.727 → 0.717 and Brier 0.436 → 0.432, but ECE rose 0.0979 → 0.1009. Calibration is not a monotone improvement in every metric, and 120 test samples are a small sample. The 10-seed sweep confirms the direction: temperature lowered NLL on 8/10 synthetic and 8/10 WDBC seeds, but mean ECE rose on both tasks (0.0986 → 0.1026 and 0.0365 → 0.0386), so calibration is not an ECE improvement in general. That mean shift (+0.004 and +0.002) is smaller than the seed-to-seed SD of ECE (0.017 and 0.016), so even the 10-seed average does not establish a direction.
@@ -173,7 +176,7 @@ crates/jeumpa-core/      tensors · numeric ops · deterministic primitives
 crates/jeumpa-decide/    probability · calibration · conformal · decisions
 crates/jeumpa-ncm/       residual-VQ tokenizer + stage-B predictor (measured, stopped)
 crates/jeumpa-market/    time-series split · anti-lookahead · backtest and risk gate planned
-crates/jeumpa-serve/     CLI predict + HTTP: /predict, OpenAI, Anthropic, Ollama shapes
+crates/jeumpa-serve/     CLI predict + HTTP: /predict, OpenAI, Anthropic, Ollama, System One shapes
 train/                   Python ONLY for training and evaluation (ADR-0002)
 docs/                    architecture · design · criteria · ADR · i18n
 configs/ schemas/        model/data configs · validated output schemas

@@ -60,7 +60,11 @@ Attention и иерархические модели остаются иссле
   модель не оказалась автоматически лучше. На 10 seed
   (`runs/004-seed-sweep/`) средняя accuracy выбранной модели 0.7175
   (0.6250–0.8167), NLL 0.6709; validation выбрала softmax regression
-  в 10/10 seed, NLL 0.6709 против 0.7716 у MLP.
+  в 10/10 seed, NLL 0.6709 против 0.7716 у MLP. У этой синтетической
+  задачи есть потолок точности: центры классов разнесены примерно на
+  1,85 стандартного отклонения, поэтому даже байесовский классификатор
+  даёт только 0.7165 (`runs/018-bayes-ceiling/`). Среднее 0.7175 уже на
+  этом потолке, и без изменения данных ни одна модель не превысит 0.72.
 - Temperature scaling (T = 1.183) снизил test NLL 0.727 → 0.717 и
   Brier 0.436 → 0.432, но ECE вырос 0.0979 → 0.1009. Калибровка не
   улучшает все метрики монотонно, а 120 test-примеров — маленькая
@@ -118,6 +122,74 @@ Attention и иерархические модели остаются иссле
   при реальном сдвиге оба детектора почти слепы.
 - В этом снимке нет реализации attention и нет crate `jeumpa-aceh`.
   Обратные утверждения в ранних версиях документации исправлены здесь.
+  `main` был прочитан 2026-12-10 на всех трёх хостах и вернул одинаковый
+  commit на GitHub, Codeberg и GitLab; каждый push был fast-forward, force
+  push не использовался. Ветка `gate3-replay-offline` была прочитана в тот
+  же день через `git ls-remote` и была `414da23` на GitHub, GitLab,
+  Codeberg и `origin` — тот же commit, что и в локальном ref, и ancestor
+  `main`. Перед цитированием хешей прочитайте их заново
+  (`docs/mirrors.md`).
+
+## Как использовать сейчас
+
+Есть небольшой CLI (`jeumpa-serve predict`) и небольшой HTTP-эндпоинт
+(`POST /predict`). API решений с проверкой схемы ещё нет, поэтому Gate 6
+остаётся открытым. Работают Rust-библиотеки, этот CLI и примеры, которые
+воспроизводят записанные run. Все команды ниже идут offline и требуют
+только toolchain Rust:
+
+```bash
+cargo test --all                                               # все тесты
+./scripts/verify.sh                                            # fmt, clippy, тесты, документы
+cargo run --release -p jeumpa-core   --example xor_baseline     # Gate 0
+cargo run --release -p jeumpa-decide --example wdbc_baseline    # Gate 1–2
+./scripts/gate3.sh                                             # parity, replay, latency
+```
+
+CLI загружает зафиксированный bundle и оценивает одну строку сырых
+признаков:
+
+```bash
+# одна строка JSON с 30 числами первой строки WDBC
+printf '{"features":[%s]}\n' "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)" \
+  | cargo run --release -p jeumpa-serve -- predict --bundle runs/002-wdbc-baseline
+```
+
+Вывод — одна строка JSON с `probabilities`, `prediction` и
+`prediction_index`. Без `--json` строка читается из standard input,
+а неверный ввод завершается с кодом 2. Сеть не нужна.
+
+Тот же прогноз доступен по HTTP:
+
+```bash
+cargo run --release -p jeumpa-serve -- serve \
+  --bundle runs/002-wdbc-baseline --addr 127.0.0.1:8080
+curl -X POST --data-binary "$(printf '{"features":[%s]}' \
+  "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)")" \
+  http://127.0.0.1:8080/predict
+```
+
+`POST /predict` принимает одну строку JSON и возвращает один объект JSON,
+как и CLI. Неверный ввод получает 400 с полем `error`. Сервер использует
+только стандартную библиотеку и не открывает исходящих соединений.
+
+Другие инструменты могут вызывать тот же прогноз своим протоколом:
+`POST /v1/chat/completions` и `POST /v1/completions` (OpenAI, vLLM,
+llama.cpp), `POST /v1/messages` (Anthropic), а также `POST /api/chat`,
+`POST /api/generate`, `GET /api/tags` (Ollama), `POST /v1/systemone`
+(System One, Kev/Jev). Каждый читает строку JSON
+из prompt или сообщения пользователя и отвечает именем класса. Это не
+языковая модель: свободный текст не генерируется. Установка, Docker,
+systemd и примеры для каждого протокола — в [`docs/deploy.md`](../deploy.md).
+Рабочие конфигурации для opencode, NullClaw и ZeroClaw — в
+[`docs/integrations.md`](../integrations.md).
+
+Каждый пример перезаписывает свой `runs/<session>/metrics.json`. 2026-12-10
+оба примера выше воспроизвели зафиксированные файлы без разницы.
+`./scripts/gate3.sh` тоже требует закреплённые данные в `data/`.
+`./scripts/sync-remotes.sh main --check` сообщает о расхождении зеркал и
+требует `GH_TOKEN`, `GL_TOKEN` и `CB_TOKEN` в окружении. Список команд:
+[`docs/testing.md`](../testing.md).
 
 ## Архитектура
 

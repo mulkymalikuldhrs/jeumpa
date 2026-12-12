@@ -61,7 +61,11 @@ kon syarat keu mesin probabilitas.
   Model nyang leubeh rayek hana otomatis leubeh get. Bak 10 seed
   (`runs/004-seed-sweep/`), akurasi model nyang geupiléh rata-rata 0,7175
   (0,6250–0,8167) ngon NLL 0,6709; validasi tetap geupiléh softmax
-  regression 10/10, ngon NLL 0,6709 lawan MLP 0,7716.
+  regression 10/10, ngon NLL 0,6709 lawan MLP 0,7716. Tugas sintetis nyoe
+  na cit batas akurasi: pusat kelas jih hanya geupeucré saboh 1,85
+  simpangan baku, jadi pengklasifikasi Bayes pun cuma 0,7165
+  (`runs/018-bayes-ceiling/`). Rata-rata 0,7175 nyan ka di batas, dan hana
+  model nyang jeuet leuwat 0,72 tanpa geuubah data.
 - Temperature scaling (T = 1,183) geupeutren test NLL 0,727 → 0,717
   ngon Brier 0,436 → 0,432, tapi ECE naik 0,0979 → 0,1009. Calibration
   kon selalu peubagot tiep metrik, ngon 120 sampel test nyan ubeut that.
@@ -115,7 +119,74 @@ time-series; CLI prediksi dan endpoint HTTP ubeut ka na lam `jeumpa-serve`.
   Bak pergeseran nyata, dua detektor nyan hana jeuet that.
 - Snapshot nyoe hana memuat implementasi attention dan hana crate
   `jeumpa-aceh`. Dokumentasi yamun nyang peugah seubalek nyan ka
-  geupeubeutoi disino.
+  geupeubeutoi disino. `main` geubaca bak 2026-12-10 di lhèe host dan
+  geupeuwoe commit nyang saban bak GitHub, Codeberg, ngon GitLab; tiep
+  push nyan fast-forward dan hana force push. Branch `gate3-replay-offline`
+  geubaca uroe nyang saban ngon `git ls-remote` dan nyan `414da23` bak
+  GitHub, GitLab, Codeberg, ngon `origin` — commit nyang saban ngon ref
+  lokal, dan nyan saboh ancestor nibak `main`. Baca ulang hash nyan
+  sigohlom geuquote (`docs/mirrors.md`).
+
+## Pakai jinoe
+
+Na CLI ubeut (`jeumpa-serve predict`) ngon endpoint HTTP ubeut
+(`POST /predict`). API keputusan nyang ka geupeuriksa ngon skema gohlom
+na, jadi Gate 6 mantong teuhah. Bagian laen nyang ka jalan nyan library
+Rust, CLI nyan, ngon contoh nyang geuulang run nyang ka geucatat. Mandum
+paréntah nyoe jalan offline dan hanya peureulèe toolchain Rust:
+
+```bash
+cargo test --all                                               # mandum tes
+./scripts/verify.sh                                            # fmt, clippy, tes, dokumen
+cargo run --release -p jeumpa-core   --example xor_baseline     # Gate 0
+cargo run --release -p jeumpa-decide --example wdbc_baseline    # Gate 1–2
+./scripts/gate3.sh                                             # parity, replay, latency
+```
+
+CLI geumuah bundle nyang ka geucatat dan geunilai saboh baris fitur mentah:
+
+```bash
+# saboh baris JSON ngon 30 angka nibak baris phon WDBC
+printf '{"features":[%s]}\n' "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)" \
+  | cargo run --release -p jeumpa-serve -- predict --bundle runs/002-wdbc-baseline
+```
+
+Geupeuwoe saboh baris JSON ngon `probabilities`, `prediction`, ngon
+`prediction_index`. Meunyoe `--json` hana, baris geubaca nibak standard
+input, dan input nyang salah teubiet ngon kode 2. Hana peureulèe jaringan.
+
+Prediksi nyang saban na cit lewat HTTP:
+
+```bash
+cargo run --release -p jeumpa-serve -- serve \
+  --bundle runs/002-wdbc-baseline --addr 127.0.0.1:8080
+curl -X POST --data-binary "$(printf '{"features":[%s]}' \
+  "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)")" \
+  http://127.0.0.1:8080/predict
+```
+
+`POST /predict` geuteurimong saboh baris JSON dan geupeuwoe saboh objek
+JSON, saban ngon keluaran CLI. Input nyang salah geujaweub 400 ngon field
+`error`. Server hanya nganggön standard library dan hana peuhah koneksi
+keu luwa.
+
+Alat laen jeuet geupikeu prediksi nyang saban lewat protokol droe:
+`POST /v1/chat/completions` dan `POST /v1/completions` (OpenAI, vLLM,
+llama.cpp), `POST /v1/messages` (Anthropic), serta `POST /api/chat`,
+`POST /api/generate`, `GET /api/tags` (Ollama), dan `POST /v1/systemone`
+(System One, Kev/Jev). Mandum geubaca baris JSON
+nibak prompt atawa peusan pengguna, lalu geujaweub ngon nan kelas. Nyoe
+kon model basa: hana generasi teks bibah. Cara pasang, Docker, systemd,
+gon contoh per protokol na lam [`docs/deploy.md`](../deploy.md).
+Konfigurasi keurija keu opencode, NullClaw, ngon ZeroClaw na lam
+[`docs/integrations.md`](../integrations.md).
+
+Tiep contoh geupeuwoe ulang `runs/<sesi>/metrics.json` droe. Bak
+2026-12-10 dua contoh di ateuh geuulang berkas nyang ka geucommit tanpa
+bida. `./scripts/gate3.sh` peureulèe cit data nyang ka geupin lam `data/`.
+`./scripts/sync-remotes.sh main --check` geupeugah bida cermin dan
+peureulèe `GH_TOKEN`, `GL_TOKEN`, ngon `CB_TOKEN` lam environment. Daftar
+paréntah: [`docs/testing.md`](../testing.md).
 
 ## Arsitektur
 

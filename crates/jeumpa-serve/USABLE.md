@@ -77,6 +77,7 @@ kode. Semuanya membaca satu baris JSON berisi 30 angka dari teks masukan
 | `POST /v1/completions` | OpenAI completions | vLLM, llama.cpp |
 | `GET /v1/models` | daftar model | OpenAI SDK, vLLM |
 | `POST /v1/messages` | Anthropic Messages | Anthropic SDK |
+| `POST /v1/systemone` | System One, pertanyaan `choice` saja | Kev, Jev |
 | `POST /api/chat` | Ollama chat, NDJSON | klien Ollama |
 | `POST /api/generate` | Ollama generate, NDJSON | klien Ollama |
 | `GET /api/tags` | daftar model | klien Ollama |

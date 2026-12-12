@@ -5,7 +5,7 @@
 - Perangkat: CPU x86-64, Linux, build `--release`, 5 detik untuk 6,5 juta bar
 - Perintah: `./scripts/phase5-split.sh` (default `OUT=runs/015-phase5-split`)
 - Bukti: `runs/015-phase5-split/summary.json` (6,3 KB)
-- Kode: `crates/jeumpa-market/src/lib.rs` (13 tes unit) dan
+- Kode: `crates/jeumpa-market/src/lib.rs` (12 tes unit) dan
   `crates/jeumpa-market/examples/phase5_split.rs`
 
 ## Kenapa run ini ada

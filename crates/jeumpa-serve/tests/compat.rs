@@ -304,6 +304,98 @@ fn finds_the_features_behind_a_long_system_prompt() {
 }
 
 #[test]
+fn system_one_answers_a_choice_question() {
+    // Kev and Jev send a state and named questions in TypeSafe's System One
+    // shape. Jeumpa answers the `choice` type over the bundle's classes.
+    let body = format!(
+        "{{\"model\":\"jev-latest\",\"state\":\"{}\",\"questions\":{{\"diagnosis\":{{\"type\":\"choice\",\"instructions\":\"Which class is this row?\",\"criteria\":{{\"choices\":[\"benign\",\"malignant\"]}}}}}}}}",
+        array_text(&first_wdbc_row())
+    );
+    let response = post("/v1/systemone", &body);
+    assert_eq!(response.status, 200, "{}", response.body);
+    let json = json_of(&response);
+    assert_eq!(
+        json.get("model").and_then(Json::as_str),
+        Some("logistic_regression-002-wdbc-baseline")
+    );
+    let answer = json
+        .get("answers")
+        .and_then(|answers| answers.get("diagnosis"))
+        .expect("answer named after the question");
+    assert_eq!(answer.get("type").and_then(Json::as_str), Some("choice"));
+    assert_eq!(
+        answer.get("choice").and_then(Json::as_str),
+        Some("malignant")
+    );
+    let confidence = answer.get("confidence").and_then(Json::as_f64).unwrap();
+    let benign = answer
+        .get("probabilities")
+        .and_then(|value| value.get("benign"))
+        .and_then(Json::as_f64)
+        .expect("benign probability");
+    let malignant = answer
+        .get("probabilities")
+        .and_then(|value| value.get("malignant"))
+        .and_then(Json::as_f64)
+        .expect("malignant probability");
+    assert!((benign + malignant - 1.0).abs() < 1e-5);
+    assert!((confidence - malignant).abs() < 1e-6);
+    let usage = json.get("usage").expect("usage");
+    assert_eq!(usage.get("input_tokens").and_then(Json::as_f64), Some(30.0));
+}
+
+#[test]
+fn system_one_accepts_choice_lists_and_object_keys() {
+    let row = array_text(&first_wdbc_row());
+    let as_array = format!(
+        "{{\"state\":\"{row}\",\"questions\":{{\"label\":{{\"type\":\"choice\",\"criteria\":[\"malignant\",\"benign\"]}}}}}}"
+    );
+    let response = post("/v1/systemone", &as_array);
+    assert_eq!(response.status, 200, "{}", response.body);
+    let answer = json_of(&response)
+        .get("answers")
+        .and_then(|answers| answers.get("label"))
+        .cloned()
+        .expect("answer");
+    assert_eq!(
+        answer.get("choice").and_then(Json::as_str),
+        Some("malignant")
+    );
+
+    let as_object = format!(
+        "{{\"state\":\"{row}\",\"questions\":{{\"label\":{{\"type\":\"choice\",\"criteria\":{{\"benign\":\"not cancer\",\"malignant\":\"cancer\"}}}}}}}}"
+    );
+    let response = post("/v1/systemone", &as_object);
+    assert_eq!(response.status, 200, "{}", response.body);
+}
+
+#[test]
+fn system_one_rejects_what_the_bundle_cannot_answer() {
+    let row = array_text(&first_wdbc_row());
+    let noul = format!(
+        "{{\"state\":\"{row}\",\"questions\":{{\"spam\":{{\"type\":\"noul\",\"instructions\":\"Is this spam?\"}}}}}}"
+    );
+    let response = post("/v1/systemone", &noul);
+    assert_eq!(response.status, 400);
+    assert!(
+        response.body.contains("answers `choice` questions only"),
+        "{}",
+        response.body
+    );
+    assert!(response.body.contains("\"detail\""), "{}", response.body);
+
+    let unknown = format!(
+        "{{\"state\":\"{row}\",\"questions\":{{\"label\":{{\"type\":\"choice\",\"criteria\":{{\"choices\":[\"cat\",\"dog\"]}}}}}}}}"
+    );
+    let response = post("/v1/systemone", &unknown);
+    assert_eq!(response.status, 400);
+    assert!(response.body.contains("not a class"), "{}", response.body);
+
+    let no_state = post("/v1/systemone", "{\"questions\":{}}");
+    assert_eq!(no_state.status, 400);
+}
+
+#[test]
 fn bad_requests_are_rejected() {
     let missing = post("/v1/chat/completions", "{}");
     assert_eq!(missing.status, 400);

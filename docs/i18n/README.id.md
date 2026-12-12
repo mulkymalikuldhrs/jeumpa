@@ -65,6 +65,10 @@ regression, bukan MLP. Itu satu seed; pada sweep 10 seed
 (`runs/004-seed-sweep/`) akurasi model terpilih rata-rata 0,7175
 (0,6250–0,8167) dengan NLL 0,6709, validasi tetap memilih logistic di
 10/10 seed, dan NLL logistic (0,6709) lebih baik dari MLP (0,7716).
+Tugas sintetis ini juga punya batas akurasi: pusat kelasnya hanya terpisah
+sekitar 1,85 simpangan baku, jadi pengklasifikasi Bayes pun cuma mencapai
+0,7165 (`runs/018-bayes-ceiling/`). Rata-rata 0,7175 berarti sudah di
+batas, dan tidak ada model yang bisa melewati 0,72 tanpa mengubah data.
 
 Temperature scaling pada seed 1337 (T = 1,183) menurunkan NLL test
 0,7272 → 0,7173 dan Brier 0,4362 → 0,4315, tetapi ECE naik 0,0979 →
@@ -127,13 +131,20 @@ dan peak RAM 5.524/6.176 KB pada host 2 vCPU/4 GiB. Yang belum ada: validasi
 keluaran terhadap skema keputusan, dan model time-series; CLI prediksi
 dan endpoint HTTP kecil sudah ada di `jeumpa-serve`. Snapshot ini juga
 tidak memuat implementasi attention maupun crate `jeumpa-aceh`;
-dokumentasi lama menyebutnya ada, dan itu keliru.
+dokumentasi lama menyebutnya ada, dan itu keliru. `main` dibaca pada
+2026-12-10 di ketiga host dan mengembalikan commit yang sama di GitHub,
+Codeberg, dan GitLab; setiap push berupa fast-forward dan tidak ada force
+push. Branch `gate3-replay-offline` dibaca pada hari yang sama dengan
+`git ls-remote` dan bernilai `414da23` di GitHub, GitLab, Codeberg, dan
+`origin` — commit yang sama dengan ref lokal, dan merupakan ancestor dari
+`main`. Baca ulang hash itu sebelum mengutipnya (`docs/mirrors.md`).
 
 ## Pakai sekarang
 
-Ada CLI kecil (`jeumpa-serve predict`), tetapi belum ada API HTTP (Gate 6
-masih terbuka). Bagian lain yang sudah jalan adalah library Rust dan
-contoh yang mereproduksi run tercatat.
+Ada CLI kecil (`jeumpa-serve predict`) dan endpoint HTTP kecil
+(`POST /predict`). API keputusan yang divalidasi skema belum ada, jadi Gate
+6 masih terbuka. Bagian lain yang sudah jalan adalah library Rust, CLI itu,
+dan contoh yang mereproduksi run tercatat.
 Semua perintah ini berjalan offline dan hanya butuh toolchain Rust:
 
 ```bash
@@ -174,11 +185,13 @@ koneksi keluar.
 Alat lain bisa memanggil prediksi yang sama lewat protokolnya sendiri:
 `POST /v1/chat/completions` dan `POST /v1/completions` (OpenAI, vLLM,
 llama.cpp), `POST /v1/messages` (Anthropic), serta `POST /api/chat`,
-`POST /api/generate`, `GET /api/tags` (Ollama). Semuanya membaca baris
+`POST /api/generate`, `GET /api/tags` (Ollama), dan `POST /v1/systemone`
+(System One, Kev/Jev). Semuanya membaca baris
 JSON dari prompt atau pesan pengguna, lalu menjawab dengan nama kelas.
 Ini bukan model bahasa: tidak ada generasi teks bebas. Cara pasang,
 Docker, systemd, dan contoh per protokol ada di
-[`docs/deploy.md`](../deploy.md).
+[`docs/deploy.md`](../deploy.md). Konfigurasi yang berfungsi untuk opencode,
+NullClaw, dan ZeroClaw ada di [`docs/integrations.md`](../integrations.md).
 
 Setiap contoh menulis ulang `runs/<sesi>/metrics.json` miliknya. Pada
 2026-12-10 kedua contoh di atas mereproduksi berkas yang sudah di-commit

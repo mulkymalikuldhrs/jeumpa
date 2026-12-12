@@ -60,6 +60,7 @@ WantedBy=multi-user.target
 | `/v1/completions` | POST | OpenAI completions | vLLM, llama.cpp |
 | `/v1/models` | GET | daftar model | OpenAI SDK, vLLM |
 | `/v1/messages` | POST | Anthropic Messages | Anthropic SDK |
+| `/v1/systemone` | POST | System One (pertanyaan `choice`) | Kev, Jev |
 | `/api/chat` | POST | Ollama chat | klien Ollama |
 | `/api/generate` | POST | Ollama generate | klien Ollama |
 | `/api/tags` | GET | daftar model | klien Ollama |

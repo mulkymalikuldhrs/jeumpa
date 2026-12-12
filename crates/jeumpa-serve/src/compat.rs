@@ -1,4 +1,5 @@
-//! Lapisan kompatibilitas protokol: OpenAI, vLLM/llama.cpp, Anthropic, Ollama.
+//! Lapisan kompatibilitas protokol: OpenAI, vLLM/llama.cpp, Anthropic, Ollama,
+//! dan System One (Kev/Jev).
 //!
 //! Semua rute di sini memberi hasil yang sama dengan `/predict`. Yang berbeda
 //! hanya bentuk balasannya, supaya alat yang sudah ada bisa memanggil Jeumpa
@@ -13,6 +14,7 @@
 //! | `POST /api/chat` | Ollama chat | Ollama clients |
 //! | `POST /api/generate` | Ollama generate | Ollama clients |
 //! | `GET /api/tags` | Ollama model list | Ollama clients |
+//! | `POST /v1/systemone` | System One (pertanyaan `choice`) | Kev, Jev |
 //! | `GET /health` | status | load balancer |
 //!
 //! Masukan berupa teks yang memuat satu baris JSON dengan 30 angka:
@@ -30,11 +32,12 @@ use jeumpa_onnx::{parse_json, Json};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Jalur yang dikenal lapisan ini.
-pub const ROUTES: [&str; 8] = [
+pub const ROUTES: [&str; 9] = [
     "/v1/models",
     "/v1/chat/completions",
     "/v1/completions",
     "/v1/messages",
+    "/v1/systemone",
     "/api/chat",
     "/api/generate",
     "/api/tags",
@@ -75,6 +78,7 @@ pub fn dispatch(bundle: &Bundle, method: &str, path: &str, body: &[u8]) -> Optio
         ("POST", "/v1/chat/completions") => Some(openai_chat(bundle, body_json.as_ref()?)),
         ("POST", "/v1/completions") => Some(openai_completion(bundle, body_json.as_ref()?)),
         ("POST", "/v1/messages") => Some(anthropic_messages(bundle, body_json.as_ref()?)),
+        ("POST", "/v1/systemone") => Some(system_one(bundle, body_json.as_ref()?)),
         ("POST", "/api/chat") => Some(ollama_chat(bundle, body_json.as_ref()?)),
         ("POST", "/api/generate") => Some(ollama_generate(bundle, body_json.as_ref()?)),
         _ => Some(Response::error(
@@ -237,6 +241,155 @@ fn anthropic_messages(bundle: &Bundle, body: &Json) -> Response {
         jeumpa_detail(bundle, &report)
     );
     Response::json(200, "OK", body)
+}
+
+/// Balasan galat berbetuk System One: `{"detail": "..."}`.
+fn bad_request(detail: &str) -> Response {
+    Response::json(
+        400,
+        "Bad Request",
+        format!("{{\"detail\":\"{}\"}}\n", escape(detail)),
+    )
+}
+
+/// `POST /v1/systemone` — bentuk yang dipakai Kev (Apache-2.0) dan Jev.
+///
+/// Yang dijawab hanya pertanyaan `choice`: pilihan dari `criteria` dipetakan
+/// ke kelas bundle, lalu probabilitasnya dinormalkan ulang atas kelas yang
+/// disebut. Pertanyaan `noul`, `score`, dan `box` butuh jawaban bebas konteks
+/// yang tidak dimiliki model 62 parameter ini, jadi dijawab `400`.
+///
+/// `state` harus berupa teks yang memuat satu baris JSON berisi angka fitur,
+/// sama seperti rute lain di lapisan ini.
+fn system_one(bundle: &Bundle, body: &Json) -> Response {
+    let state = match body.get("state") {
+        Some(Json::String(text)) => text.clone(),
+        Some(_) => {
+            return bad_request(
+                "state must be a string that holds one JSON line of feature numbers",
+            )
+        }
+        None => return bad_request("state is required"),
+    };
+    let questions = match body.get("questions") {
+        Some(Json::Object(map)) if !map.is_empty() => map.clone(),
+        _ => return bad_request("questions must be an object with at least one question"),
+    };
+    let report = match features_from_text(bundle, &state) {
+        Ok(report) => report,
+        Err(detail) => return bad_request(&detail),
+    };
+    let mut answers: Vec<String> = Vec::new();
+    for (name, question) in &questions {
+        let kind = question.get("type").and_then(Json::as_str).unwrap_or("");
+        if kind != "choice" {
+            return bad_request(&format!(
+                "question `{name}` has type `{kind}`; this bundle answers `choice` questions only, over the classes {}",
+                class_list(bundle)
+            ));
+        }
+        let choices = match choice_names(question.get("criteria")) {
+            Ok(choices) => choices,
+            Err(detail) => return bad_request(&format!("question `{name}`: {detail}")),
+        };
+        match choice_answer(bundle, &report, &choices) {
+            Ok(answer) => answers.push(format!("\"{}\":{}", escape(name), answer)),
+            Err(detail) => return bad_request(&format!("question `{name}`: {detail}")),
+        }
+    }
+    let body = format!(
+        "{{\"model\":\"{}\",\"answers\":{{{}}},\"usage\":{{\"input_tokens\":{},\"output_tokens\":{}}},\"jeumpa\":{}}}\n",
+        escape(&model_id(bundle)),
+        answers.join(","),
+        bundle.features(),
+        questions.len(),
+        jeumpa_detail(bundle, &report)
+    );
+    Response::json(200, "OK", body)
+}
+
+/// Nama kelas bundle sebagai daftar untuk pesan galat.
+fn class_list(bundle: &Bundle) -> String {
+    bundle
+        .classes()
+        .iter()
+        .map(|name| format!("`{name}`"))
+        .collect::<Vec<String>>()
+        .join(", ")
+}
+
+/// Pilihan dari `criteria`: array nama, objek `{"choices": [...]}`, atau
+/// objek yang kuncinya nama pilihan.
+fn choice_names(criteria: Option<&Json>) -> Result<Vec<String>, String> {
+    let criteria = match criteria {
+        Some(criteria) => criteria,
+        None => return Err(String::from("criteria with the choices is required")),
+    };
+    let names: Vec<String> = match criteria {
+        Json::Array(items) => items
+            .iter()
+            .map(|item| {
+                item.as_str()
+                    .map(str::to_string)
+                    .ok_or_else(|| String::from("every choice must be a string"))
+            })
+            .collect::<Result<Vec<String>, String>>()?,
+        Json::Object(map) => match map.get("choices") {
+            Some(choices) => choice_names(Some(choices))?,
+            None => map.keys().cloned().collect(),
+        },
+        _ => return Err(String::from("criteria must be an array or an object")),
+    };
+    if names.is_empty() {
+        return Err(String::from("criteria has no choices"));
+    }
+    Ok(names)
+}
+
+/// Satu jawaban `choice`: pilihan dengan probabilitas terbesar di antara
+/// pilihan yang disebut, dengan probabilitas yang dinormalkan ulang.
+fn choice_answer(
+    bundle: &Bundle,
+    report: &crate::Report,
+    choices: &[String],
+) -> Result<String, String> {
+    let classes = bundle.classes();
+    let mut matched: Vec<(String, f32)> = Vec::new();
+    for choice in choices {
+        let index = classes
+            .iter()
+            .position(|class| class.eq_ignore_ascii_case(choice))
+            .ok_or_else(|| {
+                format!(
+                    "choice `{choice}` is not a class of this bundle; classes are {}",
+                    class_list(bundle)
+                )
+            })?;
+        matched.push((choice.clone(), report.probabilities[index]));
+    }
+    let total: f32 = matched.iter().map(|(_, probability)| *probability).sum();
+    if total <= 0.0 || !total.is_finite() {
+        return Err(format!(
+            "the choices name no class with a positive probability; classes are {}",
+            class_list(bundle)
+        ));
+    }
+    let mut best = &matched[0];
+    for entry in &matched {
+        if entry.1 > best.1 {
+            best = entry;
+        }
+    }
+    let probabilities: Vec<String> = matched
+        .iter()
+        .map(|(name, probability)| format!("\"{}\":{}", escape(name), probability / total))
+        .collect();
+    Ok(format!(
+        "{{\"type\":\"choice\",\"choice\":\"{}\",\"confidence\":{},\"probabilities\":{{{}}}}}",
+        escape(&best.0),
+        best.1 / total,
+        probabilities.join(",")
+    ))
 }
 
 fn ollama_tags(bundle: &Bundle) -> Response {

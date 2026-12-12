@@ -53,6 +53,9 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
   并没有自动更好。在 10 seed（`runs/004-seed-sweep/`）中，选中模型的
   平均 accuracy 为 0.7175（0.6250–0.8167），NLL 为 0.6709；validation
   在 10/10 seed 选中 softmax regression，NLL 0.6709 对 MLP 0.7716。
+  这个合成任务也有精度上限：类中心只相距约 1.85 个标准差，所以即使
+  Bayes 分类器也只有 0.7165（`runs/018-bayes-ceiling/`）。平均 0.7175
+  已经在这个上限上，不改变数据就没有模型能超过 0.72。
 - Temperature scaling（T = 1.183）使 test NLL 0.727 → 0.717、
   Brier 0.436 → 0.432，但 ECE 从 0.0979 上升到 0.1009。校准并非
   在每个指标上都单调改善，而且 120 个 test 样本很小。10 seed 中
@@ -99,7 +102,65 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
   平均 FPR 为 0.046/0.065。外部检出率合计为 0.029（每个 seed 的范围
   0–0.048）与 0.143（0.048–0.262），FNR 0.971/0.857。面对真实的分布偏移，两个检测器几乎失效。
 - 本快照不包含 attention 实现，也没有 `jeumpa-aceh` crate。早期
-  文档中的相反说法已在此更正。
+  文档中的相反说法已在此更正。`main` 在 2026-12-10 于三个主机上读取，
+  GitHub、Codeberg 和 GitLab 返回同一 commit；每次 push 都是 fast-forward，
+  没有使用 force push。分支 `gate3-replay-offline` 同一天用 `git ls-remote`
+  读取，在 GitHub、GitLab、Codeberg 和 `origin` 上都是 `414da23` —— 与本地
+  ref 相同，并且是 `main` 的祖先。引用这些 hash 之前请重新读取
+  （`docs/mirrors.md`）。
+
+## 现在可用
+
+已有小 CLI（`jeumpa-serve predict`）和小 HTTP 端点（`POST /predict`）。
+带 schema 校验的决策 API 尚未完成，所以 Gate 6 仍开放。其余可用部分是
+Rust 库、该 CLI，以及复现已记录 run 的示例。下面所有命令都离线运行，
+只需要 Rust toolchain：
+
+```bash
+cargo test --all                                               # 全部测试
+./scripts/verify.sh                                            # fmt、clippy、测试、文档
+cargo run --release -p jeumpa-core   --example xor_baseline     # Gate 0
+cargo run --release -p jeumpa-decide --example wdbc_baseline    # Gate 1–2
+./scripts/gate3.sh                                             # parity、replay、latency
+```
+
+CLI 加载已提交的 bundle 并为一行原始特征打分：
+
+```bash
+# 一行 JSON，包含 WDBC 第一行的 30 个数字
+printf '{"features":[%s]}\n' "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)" \
+  | cargo run --release -p jeumpa-serve -- predict --bundle runs/002-wdbc-baseline
+```
+
+输出一行 JSON，包含 `probabilities`、`prediction` 和 `prediction_index`。
+没有 `--json` 时从标准输入读取；输入错误以退出码 2 结束。不需要网络。
+
+同一个预测也可通过 HTTP 使用：
+
+```bash
+cargo run --release -p jeumpa-serve -- serve \
+  --bundle runs/002-wdbc-baseline --addr 127.0.0.1:8080
+curl -X POST --data-binary "$(printf '{"features":[%s]}' \
+  "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)")" \
+  http://127.0.0.1:8080/predict
+```
+
+`POST /predict` 接收一行 JSON 并返回一个 JSON 对象，与 CLI 输出相同。
+错误输入返回 400 和 `error` 字段。服务器只使用标准库，不建立对外连接。
+
+其他工具可以用自己的协议调用同一个预测：`POST /v1/chat/completions`
+和 `POST /v1/completions`（OpenAI、vLLM、llama.cpp）、`POST /v1/messages`
+（Anthropic）、`POST /api/chat`、`POST /api/generate`、`GET /api/tags`
+（Ollama）、`POST /v1/systemone`（System One，Kev/Jev）。它们从 prompt 或用户消息中读取那行 JSON，再回答类别名。
+这不是语言模型：不生成自由文本。安装、Docker、systemd 和各协议示例见
+[`docs/deploy.md`](../deploy.md)。opencode、NullClaw 和 ZeroClaw 的可用
+配置见 [`docs/integrations.md`](../integrations.md)。
+
+每个示例都会重写自己的 `runs/<session>/metrics.json`。2026-12-10 上述
+两个示例重新生成已提交的文件，没有任何差异。`./scripts/gate3.sh` 也需要
+`data/` 中固定的数据。`./scripts/sync-remotes.sh main --check` 报告镜像差异，
+需要环境中的 `GH_TOKEN`、`GL_TOKEN` 和 `CB_TOKEN`。命令清单：
+[`docs/testing.md`](../testing.md)。
 
 ## 架构概览
 

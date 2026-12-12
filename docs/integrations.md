@@ -105,6 +105,55 @@ ZeroClaw mengirim system prompt sekitar 64 KB; batas badan `jeumpa-serve`
 karena itu dinaikkan dari 64 KiB ke 1 MiB, dan pencarian fitur sekarang
 memeriksa semua pesan, bukan hanya pesan terakhir.
 
+## System One — Kev dan Jev
+
+Kev (Apache-2.0, `jaredpalmer/kev`) dan Jev (TypeSafe) berbicara protokol
+System One: satu `state` berisi teks, beberapa pertanyaan bertipe `noul`,
+`choice`, atau `score`, lalu balasan berisi probabilitas per pilihan.
+`jeumpa-serve` sekarang menerima `POST /v1/systemone` dengan bentuk yang
+sama. Ini pasangan yang wajar: keduanya menjawab dengan probabilitas, bukan
+teks.
+
+```bash
+curl -s http://127.0.0.1:8080/v1/systemone -d '{
+  "model": "jev-latest",
+  "state": "[17.99,10.38,122.8,1001,0.1184,0.2776,0.3001,0.1471,0.2419,0.07871,1.095,0.9053,8.589,153.4,0.006399,0.04904,0.05373,0.01587,0.03003,0.006193,25.38,17.33,184.6,2019,0.1622,0.6656,0.7119,0.2654,0.4601,0.1189]",
+  "questions": {
+    "diagnosis": {
+      "type": "choice",
+      "instructions": "Which class is this row?",
+      "criteria": { "choices": ["benign", "malignant"] }
+    }
+  }
+}'
+# {"model":"logistic_regression-002-wdbc-baseline","answers":{"diagnosis":{"type":"choice",
+#   "choice":"malignant","confidence":1,
+#   "probabilities":{"benign":2.4613577e-26,"malignant":1}}},...}
+# Jawaban di atas dicatat 2026-12-12 dari server yang sama; angkanya ekstrem
+# karena baris ini jauh di luar skala train untuk model 62 parameter.
+```
+
+Batasnya jelas:
+
+- Hanya pertanyaan `choice` yang dijawab. `noul`, `score`, dan `box`
+  dijawab `400` dengan `{"detail": ...}`, karena pilihan `true`/`false`
+  atau rubrik skor tidak bisa dibaca dari 30 angka fitur.
+- Nama pilihan pada `criteria` harus sama dengan kelas bundle (tanpa beda
+  huruf besar-kecil). Bila hanya sebagian kelas disebut, probabilitas
+  dinormalkan ulang atas kelas yang disebut.
+- `state` harus berupa teks berisi satu baris JSON angka fitur. `state`
+  berbentuk objek atau array belum dibaca.
+- `usage` melaporkan 30 token masuk (satu per angka) dan jumlah pertanyaan
+  sebagai token keluar. Itu hitungan kasar, bukan tokenizer.
+
+Klien yang bisa mengatur alamat dasar System One cukup diarahkan ke
+`http://127.0.0.1:8080/v1`; nama model yang dipakai adalah
+`logistic_regression-002-wdbc-baseline`.
+
+Belum ada perbandingan angka dengan Kev atau Jev. Keduanya butuh unduhan
+bobot puluhan GB (Kev) atau akun dan kunci (Jev), jadi tidak ada Brier,
+NLL, atau ECE dari mereka di `runs/`.
+
 ## Yang belum dicoba
 
 - **setepah**: tidak ditemukan sebagai alat yang bisa dipasang. Bila itu

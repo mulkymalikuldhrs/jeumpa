@@ -55,7 +55,11 @@ attention と hierarchical モデルは研究オプションのままで、確�
   自動的に良いわけではありませんでした。10 seed
   （`runs/004-seed-sweep/`）では選択モデルの accuracy が平均 0.7175
   （0.6250–0.8167）、NLL 0.6709 で、validation は 10/10 seed で softmax
-  regression を選択し、NLL は 0.6709 対 MLP 0.7716 でした。
+  regression を選択し、NLL は 0.6709 対 MLP 0.7716 でした。この合成
+  タスクには精度の上限があります。クラス中心の距離は約 1.85 標準偏差
+  しかないため、Bayes 分類器でも 0.7165 です
+  （`runs/018-bayes-ceiling/`）。平均 0.7175 はすでにその上限にあり、
+  データを変えなければ 0.72 を超えるモデルはありません。
 - Temperature scaling（T = 1.183）で test NLL 0.727 → 0.717、
   Brier 0.436 → 0.432 に下がりましたが、ECE は 0.0979 → 0.1009 に
   上昇しました。calibration はすべての指標を単調に改善するものでは
@@ -108,7 +112,73 @@ attention と hierarchical モデルは研究オプションのままで、確�
   0.046/0.065 でした。外部検出率は合算で 0.029（seed ごとの範囲
   0–0.048）と 0.143（0.048–0.262）、FNR 0.971/0.857 です。実分布シフトではどちらの検出器もほぼ盲目です。
 - このスナップショットに attention 実装はなく、`jeumpa-aceh` crate も
-  ありません。以前の文書の記述はここで訂正します。
+  ありません。以前の文書の記述はここで訂正します。`main` は 2026-12-10 に
+  3 つのホストで読み、GitHub、Codeberg、GitLab が同じ commit を返しました。
+  どの push も fast-forward で、force push は使っていません。branch
+  `gate3-replay-offline` も同じ日に `git ls-remote` で読み、GitHub、GitLab、
+  Codeberg、`origin` のすべてで `414da23` でした。ローカル ref と同じ
+  commit で、`main` の ancestor です。これらの hash は引用する前に
+  読み直してください（`docs/mirrors.md`）。
+
+## 今すぐ使う
+
+小さな CLI（`jeumpa-serve predict`）と小さな HTTP エンドポイント
+（`POST /predict`）があります。schema 検証付きの decision API は
+まだないため、Gate 6 は未達のままです。動いているのは Rust ライブラリ、
+その CLI、そして記録済み run を再現する例です。以下のコマンドはすべて
+offline で動き、Rust toolchain だけが必要です：
+
+```bash
+cargo test --all                                               # すべてのテスト
+./scripts/verify.sh                                            # fmt、clippy、テスト、文書
+cargo run --release -p jeumpa-core   --example xor_baseline     # Gate 0
+cargo run --release -p jeumpa-decide --example wdbc_baseline    # Gate 1–2
+./scripts/gate3.sh                                             # parity、replay、latency
+```
+
+CLI は固定済み bundle を読み、生の特徴 1 行を採点します：
+
+```bash
+# WDBC の 1 行目の 30 個の数値を含む JSON 1 行
+printf '{"features":[%s]}\n' "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)" \
+  | cargo run --release -p jeumpa-serve -- predict --bundle runs/002-wdbc-baseline
+```
+
+`probabilities`、`prediction`、`prediction_index` を含む JSON 1 行を
+出力します。`--json` がない場合は標準入力から読み、不正な入力は終了
+コード 2 で終わります。ネットワークは不要です。
+
+同じ予測は HTTP でも使えます：
+
+```bash
+cargo run --release -p jeumpa-serve -- serve \
+  --bundle runs/002-wdbc-baseline --addr 127.0.0.1:8080
+curl -X POST --data-binary "$(printf '{"features":[%s]}' \
+  "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)")" \
+  http://127.0.0.1:8080/predict
+```
+
+`POST /predict` は JSON 1 行を受け取り、CLI と同じ JSON オブジェクトを
+返します。不正な入力には 400 と `error` フィールドを返します。サーバーは
+標準ライブラリだけを使い、外向き接続を開きません。
+
+他のツールは自分のプロトコルで同じ予測を呼べます：
+`POST /v1/chat/completions` と `POST /v1/completions`（OpenAI、vLLM、
+llama.cpp）、`POST /v1/messages`（Anthropic）、`POST /api/chat`、
+`POST /api/generate`、`GET /api/tags`（Ollama）、`POST /v1/systemone`
+（System One、Kev/Jev）。いずれも prompt または
+ユーザーメッセージから JSON 1 行を読み、クラス名で答えます。言語モデル
+ではないため、自由なテキストは生成しません。導入、Docker、systemd、
+各プロトコルの例は [`docs/deploy.md`](../deploy.md) にあります。
+opencode、NullClaw、ZeroClaw の動作する設定は
+[`docs/integrations.md`](../integrations.md) にあります。
+
+各例は自分の `runs/<session>/metrics.json` を書き直します。2026-12-10 に
+上の 2 つの例は commit 済みのファイルを差分なしで再現しました。
+`./scripts/gate3.sh` も `data/` に固定したデータを必要とします。
+`./scripts/sync-remotes.sh main --check` はミラーのずれを報告し、
+環境の `GH_TOKEN`、`GL_TOKEN`、`CB_TOKEN` を必要とします。コマンド一覧：
+[`docs/testing.md`](../testing.md)。
 
 ## アーキテクチャ
 

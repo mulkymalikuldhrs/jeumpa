@@ -1,8 +1,13 @@
 # jeumpa-serve — USABLE
 
 Status: **dapat dipakai untuk satu prediksi per baris, dari satu bundle,**
-lewat CLI atau satu endpoint HTTP. Fase 6 baru dimulai; validasi keluaran
+lewat CLI atau satu endpoint HTTP, dengan pencatatan interaksi, checkpoint,
+dan pemulihan model otomatis. Fase 6 baru dimulai; validasi keluaran
 terhadap JSON Schema, banyak koneksi sekaligus, dan WASM belum ada.
+
+Model **tidak** berubah bobot saat inference. Yang berjalan sendiri adalah
+pengumpulan data dan pemulihan ke model yang pernah divalidasi; training
+tetap offline (`AGENTS.md` §9).
 
 ## Yang bisa dilakukan sekarang
 
@@ -76,6 +81,8 @@ kode. Semuanya membaca satu baris JSON berisi 30 angka dari teks masukan
 | `POST /api/generate` | Ollama generate, NDJSON | klien Ollama |
 | `GET /api/tags` | daftar model | klien Ollama |
 | `GET /health` | status | load balancer |
+| `POST /feedback` | tambah label sebenarnya | hanya dengan `--data` |
+| `GET /learn/status` | isi dataset, checkpoint, kesehatan | hanya dengan `--data` |
 
 Jawabannya nama kelas dari bundle, bukan teks bebas. Ini bukan model
 bahasa dan tidak memanggil LLM. Setiap balasan juga memuat objek `jeumpa`
@@ -84,11 +91,64 @@ berisi probabilitas, indeks, dan temperature.
 Cara pasang di host, Docker, systemd, dan contoh `curl` per protokol ada
 di [`docs/deploy.md`](../../docs/deploy.md).
 
+## Belajar dari interaksi
+
+Dengan `--data <dir>`, setiap prediksi dicatat menjadi satu baris dataset,
+dan label sebenarnya bisa ditambahkan belakangan:
+
+```bash
+./target/release/jeumpa-serve serve --bundle runs/002-wdbc-baseline \
+  --addr 127.0.0.1:8080 --data ./replay --checkpoint-every 200
+
+curl -s -X POST --data-binary '{"features":[17.99,...],"label":"malignant"}' \
+  http://127.0.0.1:8080/feedback
+curl -s http://127.0.0.1:8080/learn/status
+```
+
+Isi direktori data:
+
+| Berkas | Isi |
+|---|---|
+| `observations.jsonl` | satu baris per interaksi; kunci = hash FNV-1a 64 dari fitur |
+| `conflicts.jsonl` | label kedua yang berbeda untuk fitur yang sama |
+| `rejected.jsonl` | masukan atau baris rusak, beserta alasannya |
+| `checkpoints/cp-*/` | salinan dataset + model + checksum |
+
+Aturannya:
+
+- Masukan tidak sah (lebar salah, NaN, label asing) ditolak sebelum menulis.
+- Permintaan berulang dengan fitur sama dihitung `duplicate`, bukan baris baru.
+- Label berbeda untuk fitur yang sama masuk `conflicts.jsonl`; label pertama
+  tetap dipakai, jadi tidak ada baris yang saling bertentangan.
+- Baris terpotong tidak merusak dataset: saat dibuka, baris itu dipindah ke
+  `rejected.jsonl` dan berkasnya ditulis ulang.
+- Checkpoint dibuat setiap `--checkpoint-every` baris baru (bawaan 200); yang
+  disimpan paling banyak 5.
+- Bila p95 latency di atas `--max-latency-ms` (bawaan 500) atau laju galat di
+  atas `--max-error-rate` (bawaan 0,05) pada 20 permintaan terakhir atau
+  lebih, server memulihkan model dari checkpoint terbaru yang checksum-nya
+  cocok, lalu memuat ulang bundle. Checkpoint rusak dilewati.
+
+Perintah CLI:
+
+```bash
+jeumpa-serve learn status     --bundle runs/002-wdbc-baseline --data ./replay
+jeumpa-serve learn export     --bundle runs/002-wdbc-baseline --data ./replay --out train.jsonl
+jeumpa-serve learn checkpoint --bundle runs/002-wdbc-baseline --data ./replay
+jeumpa-serve learn restore    --bundle runs/002-wdbc-baseline --data ./replay [--checkpoint cp-...]
+jeumpa-serve learn list       --bundle runs/002-wdbc-baseline --data ./replay
+```
+
+`export` menulis baris berlabel sebagai `{"format":"jeumpa-replay-v1",
+"features":[...],"label":"...","prediction":"..."}` untuk training offline
+di `train/`. Promosi model hasil training tetap lewat gate; server tidak
+pernah mengubah bobot sendiri.
+
 ## Yang sudah dibuktikan tes
 
-`cargo test -p jeumpa-serve` menjalankan 33 tes: 11 di `tests/cli.rs`
-(termasuk pemuatan bundle), 10 di `tests/http.rs`, dan 12 di
-`tests/compat.rs`.
+`cargo test -p jeumpa-serve` menjalankan 47 tes: 11 di `tests/cli.rs`
+(termasuk pemuatan bundle), 10 di `tests/http.rs`, 13 di `tests/compat.rs`,
+dan 13 di `tests/learn.rs`.
 
 1. Bundle tercatat dimuat: nama, jenis, sesi, 30 fitur, dua kelas, T.
 2. Prediksi berupa distribusi: dua nilai, non-negatif, jumlah 1 (toleransi
@@ -113,6 +173,15 @@ di [`docs/deploy.md`](../../docs/deploy.md).
     JSON rusak, lebar salah, `GET`, jalur asing, badan kebesaran, dan
     `POST` tanpa `Content-Length` dijawab dengan kode yang benar; satu tes
     bicara HTTP ke soket sungguhan di 127.0.0.1.
+22–34. Belajar dari interaksi: baris ganda dikenali; keadaan bertahan
+    setelah dibuka ulang; label menimpa baris yang belum berlabel; label
+    kedua menjadi konflik tanpa menimpa; masukan buruk tidak menulis apa
+    pun; baris terpotong dikarantina saat dibuka; checkpoint menyalin model
+    dan `restore` mengembalikannya; checkpoint ber-checksum rusak dilewati
+    dan yang lebih lama dipakai; jendela kesehatan menandai latency dan
+    galat; checkpoint otomatis mengikuti jumlah baris; `/predict` mencatat
+    dan `/learn/status` melaporkannya; `/feedback` memberi label lewat HTTP;
+    kedua rute itu menjawab 503 tanpa `--data`.
 
 Semua tes memakai berkas yang sudah di-commit, bukan fixture sementara.
 
@@ -132,5 +201,12 @@ Semua tes memakai berkas yang sudah di-commit, bukan fixture sementara.
   keputusan lengkap dengan abstain dan policy.
 - Latensi CLI dan HTTP belum diukur; angka latensi yang ada di `runs/`
   adalah untuk eksekutor ONNX.
+- Dataset belajar berupa satu berkas JSONL tanpa indeks; status membaca
+  ulang seluruh berkas saat dibuka, jadi belum diuji untuk jutaan baris.
+- Pemulihan otomatis hanya mengembalikan model yang pernah di-checkpoint.
+  Ia tidak melatih ulang model, dan belum menguji model yang lebih buruk
+  dari checkpoint — itu tugas gate, bukan tugas server.
+- `POST /feedback` belum punya autentikasi; siapa pun yang bisa menjangkau
+  server bisa menambah data. Pasang di belakang proxy tepercaya.
 - Tidak ada jaringan dan tidak ada LLM di jalur ini; itu sifat kode, bukan
   hasil uji isolasi jaringan untuk CLI.

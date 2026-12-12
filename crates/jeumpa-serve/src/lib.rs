@@ -20,6 +20,7 @@
 
 pub mod compat;
 pub mod http;
+pub mod learn;
 
 use jeumpa_onnx::{parse_json, Json, OnnxModel};
 use std::fmt;
@@ -385,7 +386,7 @@ fn render_line(bundle: &Bundle, report: &Report) -> String {
 }
 
 /// Menerima `{"features": [...]}` atau array angka langsung.
-fn parse_features(line: &str, expected: usize) -> Result<Vec<f32>, String> {
+pub(crate) fn parse_features(line: &str, expected: usize) -> Result<Vec<f32>, String> {
     let json = parse_json(line).map_err(|error| format!("input is not valid JSON: {error}"))?;
     let entries = match &json {
         Json::Array(items) => items.as_slice(),

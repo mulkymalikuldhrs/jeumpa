@@ -16,9 +16,11 @@
 //! `prediction`, dan `prediction_index`. Kesalahan ditulis ke stderr dan
 //! keluar dengan kode 2.
 
+use jeumpa_serve::learn::{Learning, LearningOptions};
 use jeumpa_serve::{http, predict_line, Bundle};
 use std::io::Read;
 use std::net::TcpListener;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 const USAGE: &str = "\
@@ -27,6 +29,11 @@ jeumpa-serve — structured prediction from a model bundle
 Usage:
   jeumpa-serve predict --bundle <dir|model.json> [--json <line>]
   jeumpa-serve serve   --bundle <dir|model.json> [--addr 127.0.0.1:8080]
+                       [--data <dir>] [--max-latency-ms 500]
+                       [--max-error-rate 0.05] [--checkpoint-every 200]
+  jeumpa-serve learn   <status|export|checkpoint|restore|list>
+                       --bundle <dir> --data <dir> [--out <file>]
+                       [--checkpoint <name>]
   jeumpa-serve --version
   jeumpa-serve --help
 
@@ -38,6 +45,17 @@ prediction_index.
 serve: POST /predict with the same JSON line in the body returns the same
 JSON object. Errors return 400 with an `error` field. The server needs no
 network access beyond its own listener.
+
+serve --data: every prediction is appended to a dataset in that directory.
+POST /feedback with {\"features\": [...], \"label\": \"...\"} adds the true
+label. Rows are deduplicated by feature hash, a second different label goes
+to conflicts.jsonl, and broken rows go to rejected.jsonl. A checkpoint of
+the dataset and model is written every --checkpoint-every new rows. When p95
+latency passes --max-latency-ms or the error rate passes --max-error-rate,
+the server restores the newest intact checkpoint and reloads the model.
+
+learn: status (counts and health), export (labelled rows for training),
+checkpoint (write one now), restore (roll the model back), list (points).
 
 Other protocols read the same JSON line from a prompt or a message:
   POST /v1/chat/completions   OpenAI chat (also vLLM, llama.cpp)
@@ -70,6 +88,13 @@ fn main() -> ExitCode {
             }
         },
         Some("serve") => match run_serve(&args[1..]) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(message) => {
+                eprintln!("jeumpa-serve: {message}");
+                ExitCode::from(2)
+            }
+        },
+        Some("learn") => match run_learn(&args[1..]) {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => {
                 eprintln!("jeumpa-serve: {message}");
@@ -119,6 +144,8 @@ fn run_predict(args: &[String]) -> Result<(), String> {
 fn run_serve(args: &[String]) -> Result<(), String> {
     let mut bundle_path: Option<String> = None;
     let mut addr = "127.0.0.1:8080".to_string();
+    let mut data: Option<String> = None;
+    let mut options = LearningOptions::default();
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
@@ -130,6 +157,23 @@ fn run_serve(args: &[String]) -> Result<(), String> {
                 addr = args.get(index + 1).ok_or("--addr needs host:port")?.clone();
                 index += 2;
             }
+            "--data" => {
+                data = Some(args.get(index + 1).ok_or("--data needs a path")?.clone());
+                index += 2;
+            }
+            "--max-latency-ms" => {
+                options.max_latency_ms = parse_number(args, index, "--max-latency-ms")?;
+                index += 2;
+            }
+            "--max-error-rate" => {
+                options.max_error_rate = parse_number(args, index, "--max-error-rate")?;
+                index += 2;
+            }
+            "--checkpoint-every" => {
+                options.checkpoint_every =
+                    parse_number(args, index, "--checkpoint-every")? as usize;
+                index += 2;
+            }
             "--help" | "-h" => {
                 println!("{USAGE}");
                 return Ok(());
@@ -138,7 +182,7 @@ fn run_serve(args: &[String]) -> Result<(), String> {
         }
     }
     let bundle_path = bundle_path.ok_or("--bundle is required")?;
-    let bundle = Bundle::load(&bundle_path).map_err(|error| error.to_string())?;
+    let mut bundle = Bundle::load(&bundle_path).map_err(|error| error.to_string())?;
     let listener =
         TcpListener::bind(&addr).map_err(|error| format!("cannot listen on {addr}: {error}"))?;
     let local = listener
@@ -149,7 +193,141 @@ fn run_serve(args: &[String]) -> Result<(), String> {
         bundle.name(),
         bundle.session()
     );
-    http::serve(&bundle, listener, None).map_err(|error| format!("server stopped: {error}"))?;
+    let learning = match &data {
+        Some(dir) => {
+            let learning = Learning::open_with(dir, &bundle_path, options.clone())?;
+            let counts = learning.counts();
+            eprintln!(
+                "jeumpa-serve: learning in {dir} ({} rows, {} labelled, {} checkpoints)",
+                counts.records,
+                counts.labelled,
+                learning.checkpoints().len()
+            );
+            Some(learning)
+        }
+        None => None,
+    };
+    let result = match &learning {
+        Some(learning) => http::serve_learning(
+            &mut bundle,
+            Path::new(&bundle_path),
+            listener,
+            learning,
+            None,
+        ),
+        None => http::serve(&bundle, listener, None),
+    };
+    result.map_err(|error| format!("server stopped: {error}"))?;
+    Ok(())
+}
+
+fn parse_number(args: &[String], index: usize, flag: &str) -> Result<f64, String> {
+    let raw = args
+        .get(index + 1)
+        .ok_or(format!("{flag} needs a number"))?;
+    let value = raw
+        .parse::<f64>()
+        .map_err(|_| format!("{flag} needs a number, got `{raw}`"))?;
+    if !value.is_finite() || value < 0.0 {
+        return Err(format!("{flag} needs a finite number that is not negative"));
+    }
+    Ok(value)
+}
+
+fn run_learn(args: &[String]) -> Result<(), String> {
+    let action = args
+        .first()
+        .ok_or("learn needs an action: status, export, checkpoint, restore, or list")?;
+    if action == "--help" || action == "-h" {
+        println!("{USAGE}");
+        return Ok(());
+    }
+    let mut bundle_path: Option<String> = None;
+    let mut data: Option<String> = None;
+    let mut out: Option<String> = None;
+    let mut checkpoint: Option<String> = None;
+    let mut index = 1;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--bundle" | "--model" => {
+                bundle_path = Some(args.get(index + 1).ok_or("--bundle needs a path")?.clone());
+                index += 2;
+            }
+            "--data" => {
+                data = Some(args.get(index + 1).ok_or("--data needs a path")?.clone());
+                index += 2;
+            }
+            "--out" => {
+                out = Some(args.get(index + 1).ok_or("--out needs a path")?.clone());
+                index += 2;
+            }
+            "--checkpoint" => {
+                checkpoint = Some(
+                    args.get(index + 1)
+                        .ok_or("--checkpoint needs a name")?
+                        .clone(),
+                );
+                index += 2;
+            }
+            "--help" | "-h" => {
+                println!("{USAGE}");
+                return Ok(());
+            }
+            other => return Err(format!("unknown option `{other}`")),
+        }
+    }
+    let bundle_path = bundle_path.ok_or("--bundle is required")?;
+    let data = data.ok_or("--data is required")?;
+    let learning = Learning::open(&data, &bundle_path)?;
+    match action.as_str() {
+        "status" | "verify" => println!("{}", learning.status_json()),
+        "list" => {
+            let names: Vec<String> = learning
+                .checkpoints()
+                .into_iter()
+                .map(|checkpoint| {
+                    format!(
+                        "{{\"name\":\"{}\",\"created\":{},\"records\":{},\"labelled\":{}}}",
+                        checkpoint.name,
+                        checkpoint.created,
+                        checkpoint.records,
+                        checkpoint.labelled
+                    )
+                })
+                .collect();
+            println!("[");
+            if !names.is_empty() {
+                println!("{}", names.join(",\n"));
+            }
+            println!("]");
+        }
+        "export" => {
+            let out = out
+                .map(PathBuf::from)
+                .ok_or("--out is required for export")?;
+            let rows = learning.export(&out)?;
+            println!(
+                "{{\"status\":\"exported\",\"rows\":{rows},\"out\":\"{}\"}}",
+                out.display()
+            );
+        }
+        "checkpoint" => {
+            let path = learning.checkpoint(Some("manual"))?;
+            println!(
+                "{{\"status\":\"checkpoint\",\"path\":\"{}\"}}",
+                path.display()
+            );
+        }
+        "restore" => match learning.restore(checkpoint.as_deref())? {
+            Some(report) => println!("{}", report.to_json()),
+            None => println!("{{\"status\":\"nothing-to-restore\"}}"),
+        },
+        other => {
+            return Err(format!(
+                "unknown action `{other}`: use status, export, checkpoint, restore, or list"
+            ))
+        }
+    }
     Ok(())
 }
 

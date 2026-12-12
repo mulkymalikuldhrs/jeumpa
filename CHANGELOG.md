@@ -5,6 +5,22 @@ setiap perubahan dokumentasi.
 
 ## [Unreleased]
 
+### Added
+- Putaran belajar dari interaksi di `jeumpa-serve` (`src/learn.rs`).
+  `serve --data <dir>` menambahkan setiap prediksi ke `observations.jsonl`
+  dengan kunci hash FNV-1a 64 dari fitur; baris ganda tidak ditulis, label
+  kedua yang berbeda masuk `conflicts.jsonl` tanpa menimpa label pertama, dan
+  masukan tidak sah ditolak sebelum menyentuh dataset. Baris terpotong
+  dipindahkan ke `rejected.jsonl` saat dataset dibuka. `POST /feedback`
+  menambah label sebenarnya, `GET /learn/status` melaporkan isi dataset dan
+  kesehatan. Checkpoint menyimpan dataset, `model.json`, `model.onnx`, dan
+  checksum; `restore` memakai checkpoint terbaru yang utuh dan melewati yang
+  rusak. Bila p95 latency pada 20 sampel terakhir melewati 500 ms atau laju
+  galat melewati 0,05, server memulihkan model dari checkpoint dan memuat
+  ulang bundle. Bobot tidak berubah saat inference: `learn export` menulis
+  baris berlabel untuk training offline. 13 tes baru di `tests/learn.rs`
+  (47 tes di crate `jeumpa-serve`).
+
 ### Changed
 - Sepuluh perbaikan audit dokumentasi, tanpa angka atau status gate baru:
   path basi `data/golden-tokenizer.txt` dikoreksi menjadi

@@ -64,6 +64,8 @@ WantedBy=multi-user.target
 | `/api/generate` | POST | Ollama generate | klien Ollama |
 | `/api/tags` | GET | daftar model | klien Ollama |
 | `/health` | GET | status | load balancer |
+| `/feedback` | POST | tambah label sebenarnya | hanya dengan `--data` |
+| `/learn/status` | GET | isi dataset dan kesehatan | hanya dengan `--data` |
 
 Semua rute membaca **satu baris JSON berisi 30 angka** dari teks masukan:
 `{"features": [...]}` atau array angka langsung. Untuk rute chat, baris itu
@@ -126,6 +128,51 @@ print(reply.content[0].text)              # malignant
 Kunci API tidak diperiksa. Taruh server di belakang reverse proxy bila
 butuh TLS, kunci, atau batas laju.
 
+## Mencatat interaksi dan memulihkan model
+
+Tambahkan `--data <dir>` dan server mencatat setiap prediksi. Model tidak
+berubah bobot; yang berjalan sendiri adalah pengumpulan data, checkpoint,
+dan pemulihan ke model yang pernah divalidasi.
+
+```bash
+./target/release/jeumpa-serve serve \
+  --bundle runs/002-wdbc-baseline \
+  --addr 0.0.0.0:8080 \
+  --data /var/lib/jeumpa/replay \
+  --checkpoint-every 200 \
+  --max-latency-ms 500 \
+  --max-error-rate 0.05
+```
+
+| Flag | Bawaan | Arti |
+|---|---:|---|
+| `--data` | mati | direktori dataset dan checkpoint |
+| `--checkpoint-every` | 200 | checkpoint tiap sekian baris baru; `0` mematikan |
+| `--max-latency-ms` | 500 | ambang p95 latency untuk pemulihan |
+| `--max-error-rate` | 0,05 | ambang laju galat untuk pemulihan |
+
+Memberi label dan melihat status:
+
+```bash
+ROW=$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)
+curl -s -X POST --data-binary "{\"features\":[$ROW],\"label\":\"malignant\"}" \
+  http://127.0.0.1:8080/feedback
+curl -s http://127.0.0.1:8080/learn/status
+```
+
+Isi direktori: `observations.jsonl` (satu baris per interaksi),
+`conflicts.jsonl` (label kedua yang berbeda), `rejected.jsonl` (masukan
+buruk beserta alasan), dan `checkpoints/cp-*/` (dataset + model + checksum).
+Perintah `jeumpa-serve learn status|export|checkpoint|restore|list` bekerja
+pada direktori yang sama; `export` menulis baris berlabel untuk training
+offline.
+
+Pemulihan otomatis berjalan setelah satu permintaan selesai: bila 20
+sampel terakhir melewati ambang latency atau galat, server memakai
+checkpoint terbaru yang checksum-nya cocok, menulis ulang
+`model.json`/`model.onnx` secara atomik, dan memuat ulang bundle. Checkpoint
+rusak dilewati; yang lebih lama dipakai.
+
 ## Aliran bertahap
 
 `stream: true` didukung sebagai satu potongan:
@@ -143,6 +190,7 @@ Tidak ada token per token, karena jawabannya satu kelas.
 - Batas waktu baca dan tulis 5 detik per koneksi.
 - Badan permintaan dibatasi 1 MiB, karena agen mengirim system prompt panjang.
 - Tanpa TLS, tanpa autentikasi, tanpa batas laju, tanpa pencatatan audit.
+  Ini juga berlaku untuk `/feedback`.
 - Keluaran belum divalidasi terhadap `schemas/decision.schema.json`.
 - Latensi dan RAM untuk jalur HTTP belum diukur; angka di `runs/` milik
   eksekutor ONNX.

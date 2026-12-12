@@ -249,10 +249,17 @@ Dataset, target, horizon, dan aturan pembanding ditetapkan di ADR-0007
 - [ ] Risk gate tetap terpisah; tidak ada live execution.
 
 ## Fase 6 · Serving
-- [ ] CLI untuk structured prediction.
-- [ ] API lokal hanya setelah core inference stabil.
+- [x] CLI untuk structured prediction: `jeumpa-serve predict --bundle ...`.
+- [x] API lokal: `POST /predict` plus rute kompatibilitas OpenAI, Anthropic,
+  dan Ollama, semuanya di atas `Bundle::predict` yang sama.
 - [ ] Validasi request/response dengan JSON Schema.
-- [ ] Pastikan endpoint keputusan tidak memanggil LLM atau jaringan keluar.
+- [x] Pastikan endpoint keputusan tidak memanggil LLM atau jaringan keluar
+  (kode memakai `std::net` dan `jeumpa-onnx` saja).
+- [x] Dataset replay dari interaksi, checkpoint, dan pemulihan otomatis
+  (`crates/jeumpa-serve/src/learn.rs`, 13 tes). Bobot tidak berubah saat
+  inference; `learn export` menyiapkan data untuk training offline.
+- [ ] Latih ulang dari data interaksi dan ukur apakah model membaik; jangan
+  menaikkan status gate tanpa angka di `runs/`.
 - [ ] WASM hanya setelah runtime CPU stabil.
 
 ## Fase 7 · Agen dan tooling — DEFERRED

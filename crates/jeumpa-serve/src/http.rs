@@ -19,10 +19,13 @@
 #![forbid(unsafe_code)]
 
 use crate::compat;
+use crate::learn::{Learning, Outcome};
 use crate::{escape, predict_line, Bundle};
+use jeumpa_onnx::{parse_json, Json};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::time::Duration;
+use std::path::Path;
+use std::time::{Duration, Instant};
 
 /// Batas badan permintaan. Satu baris 30 angka jauh di bawah angka ini,
 /// tetapi agen seperti ZeroClaw mengirim system prompt puluhan kilobyte.
@@ -100,10 +103,16 @@ impl Response {
     }
 }
 
-/// Menghasilkan balasan untuk satu permintaan mentah.
-///
-/// Fungsi ini murni: tidak membuka soket, sehingga bisa dites langsung.
+/// Menghasilkan balasan untuk satu permintaan mentah, tanpa mencatat.
 pub fn handle(bundle: &Bundle, request: &[u8]) -> Response {
+    handle_with(bundle, request, None)
+}
+
+/// Seperti [`handle`], tetapi juga mencatat interaksi bila belajar dinyalakan.
+///
+/// Fungsi ini murni terhadap soket: tidak membuka koneksi, sehingga bisa
+/// dites langsung.
+pub fn handle_with(bundle: &Bundle, request: &[u8], learning: Option<&Learning>) -> Response {
     let Some(head_end) = find_head_end(request) else {
         return Response::error(400, "Bad Request", "incomplete request head");
     };
@@ -125,6 +134,10 @@ pub fn handle(bundle: &Bundle, request: &[u8]) -> Response {
                 format!("{}\n", response.body),
             );
         }
+        return response;
+    }
+
+    if let Some(response) = learn_route(bundle, learning, method, path, &request[head_end..]) {
         return response;
     }
 
@@ -168,9 +181,125 @@ pub fn handle(bundle: &Bundle, request: &[u8]) -> Response {
     if text.is_empty() {
         return Response::error(400, "Bad Request", "request body needs one JSON line");
     }
-    match predict_line(bundle, text) {
+    let started = Instant::now();
+    let outcome = predict_line(bundle, text);
+    let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+    if let Some(learning) = learning {
+        if let Ok(ref json) = outcome {
+            if let Ok(features) = crate::parse_features(text, bundle.features()) {
+                let prediction = parse_json(json).ok().and_then(|parsed| {
+                    parsed
+                        .get("prediction")
+                        .and_then(Json::as_str)
+                        .map(str::to_string)
+                });
+                learning.record(
+                    &features,
+                    prediction.as_deref(),
+                    None,
+                    elapsed_ms,
+                    "predict",
+                );
+            }
+        }
+    }
+    match outcome {
         Ok(json) => Response::json(200, "OK", format!("{json}\n")),
         Err(message) => Response::error(400, "Bad Request", &message),
+    }
+}
+
+/// Rute belajar: `POST /feedback` dan `GET /learn/status`.
+fn learn_route(
+    bundle: &Bundle,
+    learning: Option<&Learning>,
+    method: &str,
+    path: &str,
+    body: &[u8],
+) -> Option<Response> {
+    match path {
+        "/feedback" => Some(feedback(bundle, learning, method, body)),
+        "/learn/status" => Some(learning_status(learning, method)),
+        _ => None,
+    }
+}
+
+fn feedback(bundle: &Bundle, learning: Option<&Learning>, method: &str, body: &[u8]) -> Response {
+    if method != "POST" {
+        return Response::error(405, "Method Not Allowed", "use POST");
+    }
+    let Some(learning) = learning else {
+        return Response::error(
+            503,
+            "Service Unavailable",
+            "learning is off; start the server with --data <dir>",
+        );
+    };
+    if body.len() > MAX_BODY_BYTES {
+        return Response::error(413, "Payload Too Large", "body is too large");
+    }
+    let text = match std::str::from_utf8(body) {
+        Ok(text) => text.trim(),
+        Err(_) => return Response::error(400, "Bad Request", "request body is not UTF-8"),
+    };
+    if text.is_empty() {
+        return Response::error(400, "Bad Request", "request body needs one JSON line");
+    }
+    let features = match crate::parse_features(text, bundle.features()) {
+        Ok(features) => features,
+        Err(message) => return Response::error(400, "Bad Request", &message),
+    };
+    let json = match parse_json(text) {
+        Ok(json) => json,
+        Err(_) => return Response::error(400, "Bad Request", "input is not valid JSON"),
+    };
+    let Some(label) = json.get("label").and_then(Json::as_str) else {
+        return Response::error(400, "Bad Request", "feedback needs a `label` string");
+    };
+    let prediction = json
+        .get("prediction")
+        .and_then(Json::as_str)
+        .map(str::to_string);
+    let outcome = learning.record(
+        &features,
+        prediction.as_deref(),
+        Some(label),
+        0.0,
+        "feedback",
+    );
+    let (status, reason, detail) = match &outcome {
+        Outcome::Rejected(message) => (400, "Bad Request", message.clone()),
+        Outcome::Full(limit) => (
+            429,
+            "Too Many Requests",
+            format!("dataset is full at {limit} records"),
+        ),
+        other => (200, "OK", other.as_str().to_string()),
+    };
+    let counts = learning.counts();
+    let body = format!(
+        "{{\"status\":\"{}\",\"detail\":\"{}\",\"records\":{},\"labelled\":{},\"duplicates\":{},\"conflicts\":{}}}\n",
+        escape(outcome.as_str()),
+        escape(&detail),
+        counts.records,
+        counts.labelled,
+        counts.duplicates,
+        counts.conflicts
+    );
+    Response::json(status, reason, body)
+}
+
+fn learning_status(learning: Option<&Learning>, method: &str) -> Response {
+    if method != "GET" {
+        return Response::error(405, "Method Not Allowed", "use GET");
+    }
+    match learning {
+        Some(learning) => Response::json(200, "OK", format!("{}\n", learning.status_json())),
+        None => Response::error(
+            503,
+            "Service Unavailable",
+            "learning is off; start the server with --data <dir>",
+        ),
     }
 }
 
@@ -188,6 +317,15 @@ fn find_head_end(request: &[u8]) -> Option<usize> {
 
 /// Melayani satu koneksi, lalu menutupnya.
 pub fn serve_one(bundle: &Bundle, stream: &mut TcpStream) -> std::io::Result<()> {
+    serve_one_with(bundle, stream, None)
+}
+
+/// Melayani satu koneksi dengan pencatatan bila belajar dinyalakan.
+pub fn serve_one_with(
+    bundle: &Bundle,
+    stream: &mut TcpStream,
+    learning: Option<&Learning>,
+) -> std::io::Result<()> {
     stream.set_read_timeout(Some(IO_TIMEOUT))?;
     stream.set_write_timeout(Some(IO_TIMEOUT))?;
     let mut request = Vec::new();
@@ -202,7 +340,12 @@ pub fn serve_one(bundle: &Bundle, stream: &mut TcpStream) -> std::io::Result<()>
         }
         request.extend_from_slice(&buffer[..read]);
     }
-    let response = handle(bundle, &request);
+    let started = Instant::now();
+    let response = handle_with(bundle, &request, learning);
+    if let Some(learning) = learning {
+        let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+        learning.observe(elapsed_ms, response.status < 500);
+    }
     stream.write_all(&response.to_bytes())?;
     stream.flush()
 }
@@ -243,6 +386,56 @@ pub fn serve(
             eprintln!("jeumpa-serve: connection error: {error}");
         }
         served += 1;
+    }
+    Ok(served)
+}
+
+/// Melayani koneksi sambil mencatat, membuat checkpoint berkala, dan
+/// memulihkan model bila latency atau galat melewati ambang.
+///
+/// Pemulihan menulis ulang `model.json`/`model.onnx` dari checkpoint terbaru
+/// yang checksum-nya cocok, lalu memuat ulang bundle. Ini rollback ke model
+/// yang pernah divalidasi, bukan perubahan bobot saat inference.
+pub fn serve_learning(
+    bundle: &mut Bundle,
+    bundle_dir: &Path,
+    listener: TcpListener,
+    learning: &Learning,
+    limit: Option<usize>,
+) -> std::io::Result<usize> {
+    let mut served = 0usize;
+    loop {
+        if limit.is_some_and(|limit| served >= limit) {
+            break;
+        }
+        let (mut stream, _) = listener.accept()?;
+        if let Err(error) = serve_one_with(bundle, &mut stream, Some(learning)) {
+            eprintln!("jeumpa-serve: connection error: {error}");
+        }
+        served += 1;
+        match learning.maybe_checkpoint() {
+            Ok(Some(path)) => eprintln!("jeumpa-serve: checkpoint {}", path.display()),
+            Ok(None) => {}
+            Err(error) => eprintln!("jeumpa-serve: checkpoint failed: {error}"),
+        }
+        let Some(reason) = learning.needs_restore() else {
+            continue;
+        };
+        eprintln!("jeumpa-serve: restore needed: {reason}");
+        match learning.restore(None) {
+            Ok(Some(report)) => match Bundle::load(bundle_dir) {
+                Ok(fresh) => {
+                    *bundle = fresh;
+                    learning.reset_health();
+                    eprintln!("jeumpa-serve: restored {}", report.checkpoint);
+                }
+                Err(error) => eprintln!(
+                    "jeumpa-serve: restored the files, but the bundle did not load: {error}"
+                ),
+            },
+            Ok(None) => eprintln!("jeumpa-serve: no intact checkpoint to restore"),
+            Err(error) => eprintln!("jeumpa-serve: restore failed: {error}"),
+        }
     }
     Ok(served)
 }

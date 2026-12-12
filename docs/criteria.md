@@ -170,6 +170,21 @@ Ada 12 tes tambahan; satu tes memeriksa 57 baris fixture dan memastikan
 memilih kelas yang sama dengan referensi onnxruntime. `Dockerfile` dan
 `docs/deploy.md` mencatat cara menjalankannya di host.
 
+Ditambah 2026-12-12: putaran belajar dari interaksi (`src/learn.rs`).
+`serve --data <dir>` menambahkan setiap prediksi ke `observations.jsonl`
+sebagai satu baris JSON dengan kunci hash FNV-1a 64 dari fitur. Baris ganda
+dihitung `duplicate`; label kedua yang berbeda masuk `conflicts.jsonl` tanpa
+menimpa label pertama; masukan tidak sah (lebar salah, NaN, label asing)
+ditolak sebelum menulis. Baris terpotong dipindahkan ke `rejected.jsonl`
+saat dataset dibuka ulang. Checkpoint menyimpan salinan dataset, `model.json`,
+`model.onnx`, dan checksum tiap berkas; `restore` memakai checkpoint terbaru
+yang checksum-nya cocok dan melewati yang rusak. Bila p95 latency pada
+jendela 20 sampel terakhir melewati 500 ms atau laju galat melewati 0,05,
+server memulihkan model dari checkpoint lalu memuat ulang bundle. Bobot
+model tidak berubah saat inference: `learn export` menulis baris berlabel
+untuk training offline, dan promosi tetap lewat gate. Ada 13 tes baru di
+`tests/learn.rs` (47 tes di crate ini).
+
 Kotak di bawah tetap terbuka karena keluaran belum divalidasi terhadap
 `schemas/decision.schema.json`, belum ada API keputusan lengkap (abstain,
 policy), dan server melayani satu koneksi pada satu waktu.
@@ -178,6 +193,10 @@ policy), dan server melayani satu koneksi pada satu waktu.
 - [ ] Jalur decide tidak memanggil LLM atau network.
 - [ ] Model/config/schema version tercatat.
 - [ ] Uji API dan CLI berhasil.
+- [x] Dataset replay, checkpoint, dan pemulihan dicatat dan diuji
+  (`src/learn.rs`, 13 tes). Ini bukti pengumpulan data dan rollback, bukan
+  bukti model yang makin baik: belum ada training ulang dari data itu, dan
+  belum ada angka akurasi dari data interaksi.
 
 ## Gate 7 · Agent
 - [ ] Sandbox membatasi filesystem dan network.

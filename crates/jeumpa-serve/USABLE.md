@@ -93,12 +93,26 @@ curl -X POST --data-binary "$(printf '{"features":[%s]}' \
 ```
 
 `POST /predict` membawa satu baris JSON di badan permintaan. Balasannya
-`200` dengan objek JSON yang sama seperti keluaran CLI. Kode lain:
+`200` dengan objek JSON yang sama seperti keluaran CLI.
+
+`POST /decision` memakai badan yang sama, tetapi balasannya objek keputusan
+yang sudah diperiksa terhadap `schemas/decision.schema.json` — sama dengan
+CLI `decide`. Kunci `threshold` (0–1) dan `no_abstain` (bool) boleh
+ditambahkan di badan:
+
+```bash
+curl -s -X POST --data-binary \
+  "$(printf '{"features":[%s],"threshold":0.9}' \
+  "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)")" \
+  http://127.0.0.1:8080/decision
+```
+
+Kode balasan:
 
 | Kode | Sebab |
 |---|---|
-| 400 | JSON tidak sah, lebar fitur salah, bukan angka |
-| 404 | jalur selain `/predict` |
+| 400 | JSON tidak sah, lebar fitur salah, bukan angka, policy tidak sah |
+| 404 | jalur selain `/predict` dan `/decision` |
 | 405 | metode selain `POST` (balasan memuat `Allow: POST`) |
 | 411 | `POST` tanpa `Content-Length` |
 | 413 | badan lebih dari 1 MiB |
@@ -189,9 +203,9 @@ pernah mengubah bobot sendiri.
 
 ## Yang sudah dibuktikan tes
 
-`cargo test -p jeumpa-serve` menjalankan 47 tes: 11 di `tests/cli.rs`
-(termasuk pemuatan bundle), 10 di `tests/http.rs`, 13 di `tests/compat.rs`,
-dan 13 di `tests/learn.rs`.
+`cargo test -p jeumpa-serve` menjalankan 61 tes: 11 di `tests/cli.rs`
+(termasuk pemuatan bundle), 16 di `tests/http.rs`, 13 di `tests/compat.rs`,
+13 di `tests/learn.rs`, dan 8 di `tests/decide.rs`.
 
 1. Bundle tercatat dimuat: nama, jenis, sesi, 30 fitur, dua kelas, T.
 2. Prediksi berupa distribusi: dua nilai, non-negatif, jumlah 1 (toleransi
@@ -216,7 +230,12 @@ dan 13 di `tests/learn.rs`.
     JSON rusak, lebar salah, `GET`, jalur asing, badan kebesaran, dan
     `POST` tanpa `Content-Length` dijawab dengan kode yang benar; satu tes
     bicara HTTP ke soket sungguhan di 127.0.0.1.
-22–34. Belajar dari interaksi: baris ganda dikenali; keadaan bertahan
+22–24. `POST /decision`: balasan 200 lolos skema dan memuat `metadata`
+    model, `config_hash` 64 heksadesimal, dan `schema_version`; `threshold`
+    di badan memicu abstain dan `no_abstain` memaksa jawaban; `threshold`
+    di luar 0–1, `no_abstain` bukan bool, baris salah, dan `GET` ditolak
+    dengan kode yang benar.
+25–37. Belajar dari interaksi: baris ganda dikenali; keadaan bertahan
     setelah dibuka ulang; label menimpa baris yang belum berlabel; label
     kedua menjadi konflik tanpa menimpa; masukan buruk tidak menulis apa
     pun; baris terpotong dikarantina saat dibuka; checkpoint menyalin model
@@ -232,8 +251,9 @@ Semua tes memakai berkas yang sudah di-commit, bukan fixture sementara.
 
 - Satu keluarga artefak (v1: softmax regression dan MLP satu layer hidden),
   satu dataset publik (WDBC), satu bundle tercatat.
-- Objek keputusan baru tersedia lewat CLI `decide`. Endpoint HTTP masih
-  memberi probabilitas dan kelas, belum objek keputusan.
+- Objek keputusan tersedia lewat CLI `decide`, `predict --decision`, dan
+  `POST /decision`. `/predict` dan rute protokol lain tetap memakai bentuk
+  pendek.
 - Belum ada kalibrator conformal untuk bundle mana pun, jadi `prediction_set`
   selalu satu kelas dan `calibrated` selalu `false`. Policy abstain karena
   itu hanya memakai ambang probabilitas, bukan set conformal.
@@ -243,10 +263,12 @@ Semua tes memakai berkas yang sudah di-commit, bukan fixture sementara.
 - Protokol OpenAI, Anthropic, dan Ollama hanya dipenuhi sebagian: tidak ada
   token per token, tidak ada `tools`, tidak ada `logprobs`, dan tidak ada
   riwayat percakapan. Yang dibaca hanya satu baris JSON berisi fitur.
-- Keluaran HTTP sama dengan CLI: probabilitas dan kelas, bukan objek
-  keputusan lengkap dengan abstain dan policy.
-- Latensi CLI dan HTTP belum diukur; angka latensi yang ada di `runs/`
-  adalah untuk eksekutor ONNX.
+- Permintaan belum divalidasi terhadap skema JSON tersendiri; baru
+  keluarannya. `/decision` menerima bentuk satu baris, bukan envelope
+  `state`/`question` di `docs/api.md`.
+- Latensi CLI sudah diukur (`runs/021-cli-latency/`): muat bundle p50
+  0,082 ms, satu baris p50 0,0038 ms, satu proses penuh p50 3,2 ms pada
+  host 4 core / 8 GiB. Latensi HTTP belum diukur.
 - Dataset belajar berupa satu berkas JSONL tanpa indeks; status membaca
   ulang seluruh berkas saat dibuka, jadi belum diuji untuk jutaan baris.
 - Pemulihan otomatis hanya mengembalikan model yang pernah di-checkpoint.
@@ -254,5 +276,7 @@ Semua tes memakai berkas yang sudah di-commit, bukan fixture sementara.
   dari checkpoint — itu tugas gate, bukan tugas server.
 - `POST /feedback` belum punya autentikasi; siapa pun yang bisa menjangkau
   server bisa menambah data. Pasang di belakang proxy tepercaya.
-- Tidak ada jaringan dan tidak ada LLM di jalur ini; itu sifat kode, bukan
-  hasil uji isolasi jaringan untuk CLI.
+- Jalur CLI `decide` sudah diuji tanpa jaringan: `./scripts/decision-offline.sh`
+  menjalankannya di dalam `unshare -rn` dan keluar 0
+  (`runs/022-decision-offline/`). Rute HTTP belum dijalankan di dalam ruang
+  nama jaringan.

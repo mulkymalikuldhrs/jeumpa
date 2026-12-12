@@ -157,6 +157,133 @@ fn requires_a_content_length() {
     assert_eq!(response.status, 411);
 }
 
+/// Baris fixture dengan satu kelas teratas di bawah 0,9, dikembalikan ke
+/// skala asli lewat mean/std bundle.
+fn uncertain_body(bundle: &Bundle) -> String {
+    let text = std::fs::read_to_string(repo_root().join("runs/003-onnx-parity/fixture.json"))
+        .expect("read fixture");
+    let json = parse_json(&text).expect("fixture json");
+    let rows = json.get("rows").and_then(Json::as_array).expect("rows");
+    let stored = rows[2]
+        .get("features")
+        .and_then(Json::as_array)
+        .expect("features");
+    let (mean, std) = bundle.preprocessing();
+    let values: Vec<String> = stored
+        .iter()
+        .enumerate()
+        .map(|(column, value)| {
+            let raw = value.as_f64().expect("number") as f32 * std[column] + mean[column];
+            raw.to_string()
+        })
+        .collect();
+    format!("{{\"features\":[{}]}}", values.join(","))
+}
+
+#[test]
+fn post_decision_returns_the_schema_checked_object() {
+    let bundle = bundle();
+    let response = handle(&bundle, &request("POST", "/decision", &object_body()));
+    assert_eq!(response.status, 200, "body: {}", response.body);
+    let text = response.body.trim();
+    jeumpa_decide::schema::validate_decision_json(text).expect("decision schema");
+    let json = parse_json(text).expect("json");
+    assert_eq!(
+        json.get("decision")
+            .and_then(|decision| decision.get("choice"))
+            .and_then(Json::as_str),
+        Some("malignant")
+    );
+    // The gate asks for model, config, and schema versions in the answer.
+    let metadata = json.get("metadata").expect("metadata");
+    assert_eq!(
+        metadata.get("model").and_then(Json::as_str),
+        Some("logistic_regression@002-wdbc-baseline")
+    );
+    let config_hash = metadata
+        .get("config_hash")
+        .and_then(Json::as_str)
+        .expect("config_hash");
+    assert_eq!(config_hash.len(), 64, "config_hash: {config_hash}");
+    assert!(!metadata
+        .get("schema_version")
+        .and_then(Json::as_str)
+        .expect("schema_version")
+        .is_empty());
+}
+
+#[test]
+fn post_decision_honours_the_policy_in_the_body() {
+    let bundle = bundle();
+    let uncertain = uncertain_body(&bundle);
+
+    // Same row, default threshold 0.60: the policy answers.
+    let answered = handle(&bundle, &request("POST", "/decision", &uncertain));
+    assert_eq!(answered.status, 200, "body: {}", answered.body);
+    let json = body_of(&answered);
+    assert!(json
+        .get("decision")
+        .and_then(|decision| decision.get("choice"))
+        .and_then(Json::as_str)
+        .is_some());
+
+    // Threshold 0.9 above the top probability: abstain, and the reason says
+    // low confidence rather than an empty set.
+    let with_threshold = uncertain.replace('}', ",\"threshold\":0.9}");
+    let abstained = handle(&bundle, &request("POST", "/decision", &with_threshold));
+    assert_eq!(abstained.status, 200, "body: {}", abstained.body);
+    jeumpa_decide::schema::validate_decision_json(abstained.body.trim()).expect("schema");
+    let json = body_of(&abstained);
+    assert_eq!(
+        json.get("decision")
+            .and_then(|decision| decision.get("choice"))
+            .and_then(Json::as_str),
+        None
+    );
+    assert_eq!(
+        json.get("uncertainty")
+            .and_then(|uncertainty| uncertainty.get("abstain"))
+            .and_then(Json::as_bool),
+        Some(true)
+    );
+
+    // no_abstain overrides the threshold and says why.
+    let forced = uncertain.replace('}', ",\"threshold\":0.9,\"no_abstain\":true}");
+    let forced = handle(&bundle, &request("POST", "/decision", &forced));
+    assert_eq!(forced.status, 200, "body: {}", forced.body);
+    let json = body_of(&forced);
+    assert!(json
+        .get("decision")
+        .and_then(|decision| decision.get("choice"))
+        .and_then(Json::as_str)
+        .is_some());
+}
+
+#[test]
+fn post_decision_rejects_a_bad_policy_or_row() {
+    let bundle = bundle();
+    let bad_threshold = object_body().replace('}', ",\"threshold\":1.5}");
+    let response = handle(&bundle, &request("POST", "/decision", &bad_threshold));
+    assert_eq!(response.status, 400);
+    assert!(
+        response.body.contains("between 0 and 1"),
+        "{}",
+        response.body
+    );
+
+    let bad_flag = object_body().replace('}', ",\"no_abstain\":\"yes\"}");
+    let response = handle(&bundle, &request("POST", "/decision", &bad_flag));
+    assert_eq!(response.status, 400);
+    assert!(response.body.contains("no_abstain"), "{}", response.body);
+
+    let bad_row = "{\"features\":[1,2,3]}";
+    let response = handle(&bundle, &request("POST", "/decision", bad_row));
+    assert_eq!(response.status, 400);
+
+    let get = handle(&bundle, &request("GET", "/decision", ""));
+    assert_eq!(get.status, 405);
+}
+
 #[test]
 fn serves_one_request_over_a_real_socket() {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");

@@ -60,8 +60,11 @@ the default threshold 0.60 a top probability below it abstains
 printed.
 
 serve: POST /predict with the same JSON line in the body returns the same
-JSON object. Errors return 400 with an `error` field. The server needs no
-network access beyond its own listener.
+JSON object. POST /decision takes the same body and returns the decision
+object of schemas/decision.schema.json, checked against the schema; the
+optional body keys `threshold` (0-1) and `no_abstain` (bool) set the policy.
+Errors return 400 with an `error` field. The server needs no network access
+beyond its own listener.
 
 serve --data: every prediction is appended to a dataset in that directory.
 POST /feedback with {\"features\": [...], \"label\": \"...\"} adds the true
@@ -83,6 +86,7 @@ Other protocols read the same JSON line from a prompt or a message:
   POST /api/generate          Ollama generate
   GET  /api/tags              Ollama model list
   GET  /health                liveness check
+  POST /decision              decision object, checked against the schema
 
 Exit codes: 0 success, 2 usage or input error.";
 

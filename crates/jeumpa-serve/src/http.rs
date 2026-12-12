@@ -15,10 +15,16 @@
 //! dijawab `400`, badan terlalu besar `413`, metode salah `405`, jalur salah
 //! `404`. Server menutup koneksi setelah satu permintaan dan tidak memanggil
 //! jaringan keluar maupun LLM.
+//!
+//! `POST /decision` memakai baris masukan yang sama, tetapi balasannya objek
+//! keputusan sesuai `schemas/decision.schema.json` (sama dengan CLI
+//! `jeumpa-serve decide`). Kunci `threshold` (0–1) dan `no_abstain` (bool)
+//! boleh ada di badan untuk mengubah policy; keduanya opsional.
 
 #![forbid(unsafe_code)]
 
 use crate::compat;
+use crate::decide::{decide_line, DecideOptions};
 use crate::learn::{Learning, Outcome};
 use crate::{escape, predict_line, Bundle};
 use jeumpa_onnx::{parse_json, Json};
@@ -141,46 +147,27 @@ pub fn handle_with(bundle: &Bundle, request: &[u8], learning: Option<&Learning>)
         return response;
     }
 
+    if path == "/decision" {
+        if method != "POST" {
+            return Response::error(405, "Method Not Allowed", "use POST");
+        }
+        let text = match read_body(&head, &request[head_end..]) {
+            Ok(text) => text,
+            Err(response) => return response,
+        };
+        return decision_route(bundle, text);
+    }
+
     if path != "/predict" {
-        return Response::error(404, "Not Found", "unknown path, use /predict");
+        return Response::error(404, "Not Found", "unknown path, use /predict or /decision");
     }
     if method != "POST" {
         return Response::error(405, "Method Not Allowed", "use POST");
     }
-
-    let mut content_length: Option<usize> = None;
-    for header in head.split("\r\n").skip(1) {
-        let Some((name, value)) = header.split_once(':') else {
-            continue;
-        };
-        if name.trim().eq_ignore_ascii_case("content-length") {
-            match value.trim().parse::<usize>() {
-                Ok(parsed) => content_length = Some(parsed),
-                Err(_) => {
-                    return Response::error(400, "Bad Request", "Content-Length is not a number")
-                }
-            }
-        }
-    }
-    let Some(length) = content_length else {
-        return Response::error(411, "Length Required", "POST needs Content-Length");
+    let text = match read_body(&head, &request[head_end..]) {
+        Ok(text) => text,
+        Err(response) => return response,
     };
-    if length > MAX_BODY_BYTES {
-        return Response::error(413, "Payload Too Large", "body is too large");
-    }
-    let body = &request[head_end..];
-    if body.len() < length {
-        return Response::error(400, "Bad Request", "body is shorter than Content-Length");
-    }
-    let body = &body[..length];
-
-    let text = match std::str::from_utf8(body) {
-        Ok(text) => text.trim(),
-        Err(_) => return Response::error(400, "Bad Request", "request body is not UTF-8"),
-    };
-    if text.is_empty() {
-        return Response::error(400, "Bad Request", "request body needs one JSON line");
-    }
     let started = Instant::now();
     let outcome = predict_line(bundle, text);
     let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
@@ -204,6 +191,101 @@ pub fn handle_with(bundle: &Bundle, request: &[u8], learning: Option<&Learning>)
         }
     }
     match outcome {
+        Ok(json) => Response::json(200, "OK", format!("{json}\n")),
+        Err(message) => Response::error(400, "Bad Request", &message),
+    }
+}
+
+/// Badan permintaan sebagai teks, atau balasan galat bila tidak sah.
+fn read_body<'a>(head: &str, rest: &'a [u8]) -> Result<&'a str, Response> {
+    let mut content_length: Option<usize> = None;
+    for header in head.split("\r\n").skip(1) {
+        let Some((name, value)) = header.split_once(':') else {
+            continue;
+        };
+        if name.trim().eq_ignore_ascii_case("content-length") {
+            match value.trim().parse::<usize>() {
+                Ok(parsed) => content_length = Some(parsed),
+                Err(_) => {
+                    return Err(Response::error(
+                        400,
+                        "Bad Request",
+                        "Content-Length is not a number",
+                    ))
+                }
+            }
+        }
+    }
+    let Some(length) = content_length else {
+        return Err(Response::error(
+            411,
+            "Length Required",
+            "POST needs Content-Length",
+        ));
+    };
+    if length > MAX_BODY_BYTES {
+        return Err(Response::error(
+            413,
+            "Payload Too Large",
+            "body is too large",
+        ));
+    }
+    if rest.len() < length {
+        return Err(Response::error(
+            400,
+            "Bad Request",
+            "body is shorter than Content-Length",
+        ));
+    }
+    let text = match std::str::from_utf8(&rest[..length]) {
+        Ok(text) => text.trim(),
+        Err(_) => {
+            return Err(Response::error(
+                400,
+                "Bad Request",
+                "request body is not UTF-8",
+            ))
+        }
+    };
+    if text.is_empty() {
+        return Err(Response::error(
+            400,
+            "Bad Request",
+            "request body needs one JSON line",
+        ));
+    }
+    Ok(text)
+}
+
+/// Policy dari badan permintaan. Kunci yang tidak ada memakai nilai bawaan.
+fn decision_options(text: &str) -> Result<DecideOptions, String> {
+    let mut options = DecideOptions::default();
+    let Ok(json) = parse_json(text) else {
+        // Bukan objek: `decide_line` yang melaporkan masukan tidak sah.
+        return Ok(options);
+    };
+    if let Some(value) = json.get("threshold") {
+        let threshold = value.as_f64().ok_or("`threshold` needs a number")? as f32;
+        if !threshold.is_finite() || !(0.0..=1.0).contains(&threshold) {
+            return Err(String::from(
+                "`threshold` needs a finite number between 0 and 1",
+            ));
+        }
+        options.threshold = threshold;
+    }
+    if let Some(value) = json.get("no_abstain") {
+        options.allow_abstain = !value.as_bool().ok_or("`no_abstain` needs true or false")?;
+    }
+    Ok(options)
+}
+
+/// `POST /decision`: objek keputusan yang sudah diperiksa terhadap skema.
+fn decision_route(bundle: &Bundle, text: &str) -> Response {
+    let options = match decision_options(text) {
+        Ok(options) => options,
+        Err(message) => return Response::error(400, "Bad Request", &message),
+    };
+    match decide_line(bundle, text, &options) {
         Ok(json) => Response::json(200, "OK", format!("{json}\n")),
         Err(message) => Response::error(400, "Bad Request", &message),
     }

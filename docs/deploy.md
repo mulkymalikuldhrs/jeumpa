@@ -56,6 +56,7 @@ WantedBy=multi-user.target
 | Rute | Metode | Bentuk | Untuk |
 |---|---|---|---|
 | `/predict` | POST | objek Jeumpa | pemakaian langsung |
+| `/decision` | POST | objek keputusan (`schemas/decision.schema.json`) | keputusan dengan policy |
 | `/v1/chat/completions` | POST | OpenAI chat | OpenAI SDK, vLLM, llama.cpp |
 | `/v1/completions` | POST | OpenAI completions | vLLM, llama.cpp |
 | `/v1/models` | GET | daftar model | OpenAI SDK, vLLM |
@@ -192,10 +193,11 @@ Tidak ada token per token, karena jawabannya satu kelas.
 - Badan permintaan dibatasi 1 MiB, karena agen mengirim system prompt panjang.
 - Tanpa TLS, tanpa autentikasi, tanpa batas laju, tanpa pencatatan audit.
   Ini juga berlaku untuk `/feedback`.
-- Endpoint HTTP masih mengembalikan probabilitas dan kelas, bukan objek
-  keputusan. Objek keputusan sesuai `schemas/decision.schema.json` baru
-  tersedia lewat CLI `jeumpa-serve decide`, yang memeriksa keluarannya
-  terhadap skema itu sebelum dicetak.
+- Objek keputusan sesuai `schemas/decision.schema.json` tersedia lewat CLI
+  `jeumpa-serve decide`, `predict --decision`, dan `POST /decision`. Ketiganya
+  memeriksa keluarannya terhadap skema sebelum mencetak atau mengirim.
+  `/predict` dan rute protokol lain tetap mengembalikan probabilitas dan
+  kelas saja.
 - Latensi dan RAM untuk jalur HTTP belum diukur. Latensi CLI sudah diukur
   di `runs/021-cli-latency/`: muat bundle p50 0,082 ms, satu baris p50
   0,0038 ms, satu proses penuh p50 3,2 ms pada host 4 core / 8 GiB. Angka

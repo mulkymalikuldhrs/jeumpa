@@ -1,0 +1,21 @@
+{
+  "session": "022-decision-offline",
+  "date": "2026-12-12",
+  "command": "./scripts/decision-offline.sh",
+  "bundle": {"path": "runs/002-wdbc-baseline", "row": "data/wdbc/wdbc.csv line 2"},
+  "host": {"cpu_vendor": "GenuineIntel", "cores": 4, "mem_total_kb": 8388608},
+  "method": {
+    "isolation": "unshare -rn (network namespace with no interfaces)",
+    "what_runs": "jeumpa-serve decide --bundle runs/002-wdbc-baseline --json <one row> with no network interface",
+    "output": "runs/022-decision-offline/decide-output.json, checked against schemas/decision.schema.json by the CLI before printing"
+  },
+  "results": {
+    "decide_without_network": "passed",
+    "exit_code": 0,
+    "output_sha256": "4e8af818ad70b52c6fa8cf62f21af76315b2f85481bcd7884615c514ad19de86"
+  },
+  "limits": [
+    "one bundle and one row; the isolation run proves the CLI path needs no network, not that every future path will",
+    "the HTTP route was not run inside the namespace, because loopback is down there; /decision is tested in crates/jeumpa-serve/tests/http.rs"
+  ]
+}

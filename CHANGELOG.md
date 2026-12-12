@@ -26,6 +26,13 @@ setiap perubahan dokumentasi.
   0,0038 ms, `decide` 0,0257 ms, proses penuh 3,2 ms. Batas: satu bundle 62
   parameter, tanpa HTTP, dan host-nya 4 core / 8 GiB, berbeda dari host
   Gate 3 (2 core / 4 GiB).
+- `POST /decision` di `jeumpa-serve`: badan yang sama dengan `/predict`,
+  balasan objek keputusan sesuai `schemas/decision.schema.json` yang
+diperiksa sebelum dikirim. Policy dari badan dengan `threshold` dan
+  `no_abstain`, nilai salah dijawab `400`. Tiga tes baru di `tests/http.rs`.
+- Bukti jalur keputusan tanpa jaringan: `scripts/decision-offline.sh`
+  menjalankan CLI `decide` di dalam `unshare -rn` dan menulis
+  `runs/022-decision-offline/metrics.json` (keluar 0, keluaran lolos skema).
 - Jalur skor bersama untuk model luar pada Fase 5: contoh
   `jeumpa-market/examples/phase5_scores.rs` menulis `plan.csv` (baris test
   berlabel, ambang kuantil train, aturan celah 5 menit) lalu menilai

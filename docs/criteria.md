@@ -205,7 +205,7 @@ jendela 20 sampel terakhir melewati 500 ms atau laju galat melewati 0,05,
 server memulihkan model dari checkpoint lalu memuat ulang bundle. Bobot
 model tidak berubah saat inference: `learn export` menulis baris berlabel
 untuk training offline, dan promosi tetap lewat gate. Ada 13 tes baru di
-`tests/learn.rs` (47 tes di crate ini).
+`tests/learn.rs` (61 tes di crate ini).
 
 Ditambah 2026-12-12: latensi CLI diukur dan disimpan sebagai bukti
 (`runs/021-cli-latency/`, harness `examples/cli_latency.rs`). Pada host
@@ -217,9 +217,18 @@ sampai ±0,7 ms untuk proses penuh. Batas: satu bundle 62 parameter, tanpa
 HTTP, tanpa permintaan bersamaan, dan host-nya berbeda dari host Gate 3
 (2 core, 4 GiB), jadi angka ini bukan klaim untuk graph besar.
 
-Kotak di bawah sebagian masih terbuka: belum ada API keputusan lengkap
-(abstain, policy) lewat HTTP, endpoint HTTP belum mengeluarkan objek
-keputusan, dan server melayani satu koneksi pada satu waktu.
+Ditambah 2026-12-12: `POST /decision` mengeluarkan objek keputusan yang
+sama dengan CLI, diperiksa terhadap skema sebelum dikirim. Policy bisa
+diatur dari badan dengan `threshold` dan `no_abstain`; nilai yang salah
+dijawab `400`. Ada tiga tes baru di `tests/http.rs` (16 tes di crate ini).
+Jalur `decide` juga dijalankan tanpa jaringan: `./scripts/decision-offline.sh`
+memanggilnya di dalam `unshare -rn` dan keluar 0, dengan bukti di
+`runs/022-decision-offline/metrics.json`.
+
+Kotak di bawah tetap terbuka untuk sisa pekerjaan: belum ada envelope
+`state`/`question` seperti di `docs/api.md`, permintaan belum diperiksa
+terhadap skema sendiri, dan server masih melayani satu koneksi pada satu
+waktu.
 
 - [x] Output sesuai JSON Schema, untuk CLI: `jeumpa-serve decide` dan
   `jeumpa-serve predict --decision`
@@ -229,11 +238,20 @@ keputusan, dan server melayani satu koneksi pada satu waktu.
   `crates/jeumpa-serve/tests/decide.rs` menutup jawaban, abstain karena
   ambang, `--no-abstain`, determinisme, kelengkapan metadata, masukan
   salah, `predict --decision`, dan kontrol negatif bahwa bentuk pendek
-  `predict` memang tidak lolos skema. Endpoint HTTP belum mengeluarkan
-  objek ini.
-- [ ] Jalur decide tidak memanggil LLM atau network.
-- [ ] Model/config/schema version tercatat.
-- [ ] Uji API dan CLI berhasil.
+  `predict` memang tidak lolos skema. `POST /decision` mengeluarkan objek
+  yang sama lewat HTTP, dengan tiga tes di `tests/http.rs`.
+- [x] Jalur decide tidak memanggil LLM atau network. Kode `decide_line`
+  hanya memakai `jeumpa-onnx` dan `std`; tidak ada klien jaringan di crate
+  ini. Uji isolasi: `unshare -rn ./target/release/jeumpa-serve decide` keluar
+  0 dan keluarannya lolos skema (`runs/022-decision-offline/`).
+- [x] Model/config/schema version tercatat. `metadata.model`
+  (`nama@sesi`), `metadata.config_hash` (SHA-256 64 heksadesimal), dan
+  `metadata.schema_version` ada di setiap objek keputusan; tes
+  `post_decision_returns_the_schema_checked_object` memeriksa ketiganya.
+- [x] Uji API dan CLI berhasil. CLI: 8 tes di `tests/decide.rs` dan 11 di
+  `tests/cli.rs`. HTTP: 16 tes di `tests/http.rs`, termasuk `POST /predict`
+  dan `POST /decision` lewat `handle` serta satu permintaan HTTP sungguhan
+  di 127.0.0.1.
 - [x] Dataset replay, checkpoint, dan pemulihan dicatat dan diuji
   (`src/learn.rs`, 13 tes). Ini bukti pengumpulan data dan rollback, bukan
   bukti model yang makin baik: belum ada training ulang dari data itu, dan

@@ -143,6 +143,80 @@ fn answered_decision_matches_the_schema() {
 }
 
 #[test]
+fn predict_with_decision_passes_the_schema() {
+    // The compact `predict` shape is a different contract; this flag makes
+    // `predict` emit the decision object, so one command covers both.
+    let bundle = bundle_arg();
+    let line = feature_line();
+    let output = run(&[
+        "predict",
+        "--bundle",
+        bundle.as_str(),
+        "--json",
+        line.as_str(),
+        "--decision",
+    ]);
+    assert!(
+        output.status.success(),
+        "predict --decision failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    let stdout = stdout.trim();
+    validate_decision_json(stdout).expect("schema");
+    validate(stdout, &schema_text()).expect("schema file on disk");
+    let json = parse_json(stdout).expect("JSON object");
+    assert_eq!(
+        field(&json, "decision", "choice").as_str(),
+        Some("malignant")
+    );
+    // Same numbers as `decide`: only `metadata.ms` may differ.
+    let strip = |text: &str| {
+        let start = text.find("\"ms\":").expect("ms field");
+        let end = text[start..].find('}').expect("closing brace") + start;
+        format!("{}{}", &text[..start], &text[end..])
+    };
+    assert_eq!(strip(stdout), strip(&decide(&["--json", &line])));
+}
+
+#[test]
+fn the_compact_predict_shape_is_not_the_decision_contract() {
+    // Why the flag exists: the short shape fails the schema on purpose.
+    let bundle = bundle_arg();
+    let line = feature_line();
+    let output = run(&[
+        "predict",
+        "--bundle",
+        bundle.as_str(),
+        "--json",
+        line.as_str(),
+    ]);
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    let json = parse_json(stdout.trim()).expect("JSON object");
+    assert_eq!(
+        json.get("prediction").and_then(Json::as_str),
+        Some("malignant")
+    );
+    assert!(
+        validate_decision_json(stdout.trim()).is_err(),
+        "the compact shape must not silently pass the decision schema"
+    );
+    // Policy flags belong to the decision shape and are rejected here.
+    let wrong_flag = run(&[
+        "predict",
+        "--bundle",
+        bundle.as_str(),
+        "--json",
+        line.as_str(),
+        "--threshold",
+        "0.9",
+    ]);
+    assert_eq!(wrong_flag.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&wrong_flag.stderr).contains("apply only with --decision"));
+}
+
+#[test]
 fn metadata_names_the_artefact_and_a_measured_latency() {
     let line = feature_line();
     let stdout = decide(&["--json", &line]);

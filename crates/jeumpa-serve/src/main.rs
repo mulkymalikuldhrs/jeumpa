@@ -31,6 +31,7 @@ jeumpa-serve — structured prediction from a model bundle
 
 Usage:
   jeumpa-serve predict --bundle <dir|model.json> [--json <line>]
+                       [--decision] [--threshold 0.60] [--no-abstain]
   jeumpa-serve decide  --bundle <dir|model.json> [--json <line>]
                        [--threshold 0.60] [--no-abstain]
   jeumpa-serve serve   --bundle <dir|model.json> [--addr 127.0.0.1:8080]
@@ -45,7 +46,9 @@ Usage:
 predict: the input line is one JSON object with a `features` array, or a
 bare array of numbers. Without --json, one line is read from standard
 input. Output is one JSON object: probabilities, prediction,
-prediction_index.
+prediction_index. With --decision the same row is printed as the decision
+object of schemas/decision.schema.json instead (the same output as
+`decide`), checked against the schema before it is written.
 
 decide: the same input line, but the output is one JSON object shaped by
 schemas/decision.schema.json: prediction, uncertainty, decision, metadata.
@@ -132,6 +135,9 @@ fn main() -> ExitCode {
 fn run_predict(args: &[String]) -> Result<(), String> {
     let mut bundle_path: Option<String> = None;
     let mut json_line: Option<String> = None;
+    let mut decision = false;
+    let mut threshold = DEFAULT_THRESHOLD;
+    let mut allow_abstain = true;
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
@@ -142,6 +148,19 @@ fn run_predict(args: &[String]) -> Result<(), String> {
             "--json" | "--input" => {
                 json_line = Some(args.get(index + 1).ok_or("--json needs a value")?.clone());
                 index += 2;
+            }
+            "--decision" => {
+                decision = true;
+                index += 1;
+            }
+            "--threshold" => {
+                let raw = args.get(index + 1).ok_or("--threshold needs a number")?;
+                threshold = parse_threshold(raw)?;
+                index += 2;
+            }
+            "--no-abstain" => {
+                allow_abstain = false;
+                index += 1;
             }
             "--help" | "-h" => {
                 println!("{USAGE}");
@@ -157,9 +176,38 @@ fn run_predict(args: &[String]) -> Result<(), String> {
     };
 
     let bundle = Bundle::load(&bundle_path).map_err(|error| error.to_string())?;
-    let output = predict_line(&bundle, &line)?;
+    let output = if decision {
+        decide_line(
+            &bundle,
+            &line,
+            &DecideOptions {
+                threshold,
+                allow_abstain,
+            },
+        )?
+    } else {
+        if threshold != DEFAULT_THRESHOLD || !allow_abstain {
+            return Err(String::from(
+                "--threshold and --no-abstain apply only with --decision",
+            ));
+        }
+        predict_line(&bundle, &line)?
+    };
     println!("{output}");
     Ok(())
+}
+
+/// Membaca ambang policy: bilangan finite antara 0 dan 1.
+fn parse_threshold(raw: &str) -> Result<f32, String> {
+    let value = raw
+        .parse::<f32>()
+        .map_err(|_| format!("--threshold needs a number, got `{raw}`"))?;
+    if !value.is_finite() || !(0.0..=1.0).contains(&value) {
+        return Err(String::from(
+            "--threshold needs a finite number between 0 and 1",
+        ));
+    }
+    Ok(value)
 }
 
 fn run_decide(args: &[String]) -> Result<(), String> {
@@ -180,14 +228,7 @@ fn run_decide(args: &[String]) -> Result<(), String> {
             }
             "--threshold" => {
                 let raw = args.get(index + 1).ok_or("--threshold needs a number")?;
-                threshold = raw
-                    .parse::<f32>()
-                    .map_err(|_| format!("--threshold needs a number, got `{raw}`"))?;
-                if !threshold.is_finite() || !(0.0..=1.0).contains(&threshold) {
-                    return Err(String::from(
-                        "--threshold needs a finite number between 0 and 1",
-                    ));
-                }
+                threshold = parse_threshold(raw)?;
                 index += 2;
             }
             "--no-abstain" => {

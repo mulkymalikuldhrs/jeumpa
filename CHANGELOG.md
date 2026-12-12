@@ -12,10 +12,13 @@ setiap perubahan dokumentasi.
   kelas teratas (belum ada kalibrator conformal, jadi `calibrated: false`),
   policy ambang Gate 2 dengan `--threshold` dan `--no-abstain`,
   `config_hash` SHA-256 `model.json` + `model.onnx`, dan `ms` terukur.
-  Keluaran diperiksa terhadap skema sebelum dicetak. Validator tanpa
-  dependensi baru di `jeumpa_decide::schema`, dipakai bersama skema yang
-  di-commit; enam tes di `crates/jeumpa-serve/tests/decide.rs` plus lima tes
-  validator.
+  Keluaran diperiksa terhadap skema sebelum dicetak. `predict --decision`
+  memberi keluaran yang sama persis, sedangkan `predict` tanpa flag tetap
+  mencetak bentuk pendek untuk endpoint HTTP dan lapisan protokol; satu tes
+  menjaga bahwa bentuk pendek itu tidak diam-diam dianggap lolos skema.
+  Validator tanpa dependensi baru di `jeumpa_decide::schema`, dipakai
+  bersama skema yang di-commit; delapan tes di
+  `crates/jeumpa-serve/tests/decide.rs` plus lima tes validator.
 - Jalur skor bersama untuk model luar pada Fase 5: contoh
   `jeumpa-market/examples/phase5_scores.rs` menulis `plan.csv` (baris test
   berlabel, ambang kuantil train, aturan celah 5 menit) lalu menilai

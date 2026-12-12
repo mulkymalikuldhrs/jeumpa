@@ -211,13 +211,16 @@ Kotak di bawah tetap terbuka karena keluaran belum divalidasi terhadap
 `schemas/decision.schema.json`, belum ada API keputusan lengkap (abstain,
 policy), dan server melayani satu koneksi pada satu waktu.
 
-- [x] Output sesuai JSON Schema, untuk CLI: `jeumpa-serve decide`
+- [x] Output sesuai JSON Schema, untuk CLI: `jeumpa-serve decide` dan
+  `jeumpa-serve predict --decision`
   mengeluarkan objek `prediction` / `uncertainty` / `decision` / `metadata`
   dan memeriksanya terhadap `schemas/decision.schema.json` sebelum mencetak
-  (validator tanpa dependensi di `jeumpa_decide::schema`). Enam tes di
+  (validator tanpa dependensi di `jeumpa_decide::schema`). Delapan tes di
   `crates/jeumpa-serve/tests/decide.rs` menutup jawaban, abstain karena
-  ambang, `--no-abstain`, determinisme, kelengkapan metadata, dan masukan
-  salah. Endpoint HTTP belum mengeluarkan objek ini.
+  ambang, `--no-abstain`, determinisme, kelengkapan metadata, masukan
+  salah, `predict --decision`, dan kontrol negatif bahwa bentuk pendek
+  `predict` memang tidak lolos skema. Endpoint HTTP belum mengeluarkan
+  objek ini.
 - [ ] Jalur decide tidak memanggil LLM atau network.
 - [ ] Model/config/schema version tercatat.
 - [ ] Uji API dan CLI berhasil.

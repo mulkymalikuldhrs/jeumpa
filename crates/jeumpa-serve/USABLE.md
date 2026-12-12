@@ -38,12 +38,22 @@ Keluaran: satu baris JSON.
 ### Keputusan terstruktur
 
 `decide` memakai baris masukan yang sama, tetapi keluarannya objek
-keputusan sesuai `schemas/decision.schema.json`:
+keputusan sesuai `schemas/decision.schema.json`. `predict --decision`
+memberi keluaran yang sama persis, jadi satu perintah sudah cukup:
 
 ```bash
 cargo run --release -p jeumpa-serve -- decide \
   --bundle runs/002-wdbc-baseline --json '{"features":[17.99,10.38,122.8,...]}'
+# sama dengan:
+cargo run --release -p jeumpa-serve -- predict --decision \
+  --bundle runs/002-wdbc-baseline --json '{"features":[17.99,10.38,122.8,...]}'
 ```
+
+Tanpa `--decision`, `predict` tetap mencetak bentuk pendek
+(`probabilities`, `prediction`, `prediction_index`) yang dipakai endpoint
+HTTP dan lapisan protokol. Bentuk pendek itu bukan objek keputusan dan
+tidak lolos skema; tes `the_compact_predict_shape_is_not_the_decision_contract`
+menjaganya supaya perbedaan itu tidak berubah diam-diam.
 
 Keluaran yang benar-benar dicetak (baris WDBC pertama, 12 Desember 2026):
 
@@ -63,6 +73,8 @@ Keluaran yang benar-benar dicetak (baris WDBC pertama, 12 Desember 2026):
   `metadata.ms` adalah waktu prediksi yang diukur.
 - Keluaran diperiksa terhadap skema sebelum dicetak. Bila kode dan skema
   berbeda, perintah gagal (kode 2) alih-alih mencetak dokumen tidak sah.
+- `--threshold` dan `--no-abstain` hanya berlaku bersama `--decision`; tanpa
+  flag itu perintah menolak, supaya policy tidak diam-diam diabaikan.
 
 - `--json` berisi objek `{"features": [...]}` atau array angka langsung.
 - Tanpa `--json`, satu baris tidak kosong dibaca dari standard input.

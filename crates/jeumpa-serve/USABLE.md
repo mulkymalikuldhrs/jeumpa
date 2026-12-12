@@ -1,8 +1,8 @@
 # jeumpa-serve — USABLE
 
-Status: **dapat dipakai untuk satu prediksi per baris, dari satu bundle.**
-Fase 6 baru dimulai; API HTTP, validasi keluaran terhadap JSON Schema, dan
-WASM belum ada.
+Status: **dapat dipakai untuk satu prediksi per baris, dari satu bundle,**
+lewat CLI atau satu endpoint HTTP. Fase 6 baru dimulai; validasi keluaran
+terhadap JSON Schema, banyak koneksi sekaligus, dan WASM belum ada.
 
 ## Yang bisa dilakukan sekarang
 
@@ -35,9 +35,35 @@ Keluaran: satu baris JSON.
   menulis pesan ke stderr dan keluar dengan kode 2.
 - `--help` dan `--version` tersedia.
 
+## Endpoint HTTP
+
+```bash
+cargo run --release -p jeumpa-serve -- serve \
+  --bundle runs/002-wdbc-baseline --addr 127.0.0.1:8080
+curl -X POST --data-binary "$(printf '{"features":[%s]}' \
+  "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)")" \
+  http://127.0.0.1:8080/predict
+```
+
+`POST /predict` membawa satu baris JSON di badan permintaan. Balasannya
+`200` dengan objek JSON yang sama seperti keluaran CLI. Kode lain:
+
+| Kode | Sebab |
+|---|---|
+| 400 | JSON tidak sah, lebar fitur salah, bukan angka |
+| 404 | jalur selain `/predict` |
+| 405 | metode selain `POST` (balasan memuat `Allow: POST`) |
+| 411 | `POST` tanpa `Content-Length` |
+| 413 | badan lebih dari 64 KiB |
+
+Server memakai `std::net` saja, tanpa dependensi baru, dan tidak membuka
+koneksi keluar. Batas waktu baca dan tulis 5 detik. Satu koneksi dilayani
+lalu ditutup (`Connection: close`).
+
 ## Yang sudah dibuktikan tes
 
-`cargo test -p jeumpa-serve` menjalankan 10 tes:
+`cargo test -p jeumpa-serve` menjalankan 21 tes: 11 di `tests/cli.rs`
+(termasuk pemuatan bundle) dan 10 di `tests/http.rs`.
 
 1. Bundle tercatat dimuat: nama, jenis, sesi, 30 fitur, dua kelas, T.
 2. Prediksi berupa distribusi: dua nilai, non-negatif, jumlah 1 (toleransi
@@ -53,7 +79,15 @@ Keluaran: satu baris JSON.
    argmax.
 8. CLI membaca dari standard input.
 9. CLI menolak input buruk dengan kode keluar 2.
-10. `--help` menyebut perintah `predict` dan `--bundle`.
+10. `--help` menyebut perintah `predict`, `serve`, dan `--addr`.
+11. `serve` benar-benar melayani satu permintaan: tes memilih port bebas,
+    menjalankan CLI, mengirim `POST /predict`, dan membaca balasan 200.
+12–21. Endpoint HTTP: balasan 200 berisi satu objek JSON dengan
+    probabilitas yang berjumlah 1; objeknya sama persis dengan keluaran
+    CLI untuk masukan yang sama; array telanjang dan query string diterima;
+    JSON rusak, lebar salah, `GET`, jalur asing, badan kebesaran, dan
+    `POST` tanpa `Content-Length` dijawab dengan kode yang benar; satu tes
+    bicara HTTP ke soket sungguhan di 127.0.0.1.
 
 Semua tes memakai berkas yang sudah di-commit, bukan fixture sementara.
 
@@ -64,8 +98,11 @@ Semua tes memakai berkas yang sudah di-commit, bukan fixture sementara.
 - Keluaran belum divalidasi terhadap `schemas/decision.schema.json`; CLI ini
   memberi probabilitas dan kelas, bukan objek keputusan lengkap dengan
   abstain dan policy.
-- Belum ada HTTP, konkurensi, batas waktu request, atau pencatatan audit.
-- Latensi CLI belum diukur; angka latensi yang ada di `runs/` adalah untuk
-  eksekutor ONNX, bukan untuk proses CLI.
+- HTTP-nya kecil: satu koneksi pada satu waktu, tanpa TLS, tanpa autentikasi,
+  tanpa batas laju, tanpa pencatatan audit, dan hanya `POST /predict`.
+- Keluaran HTTP sama dengan CLI: probabilitas dan kelas, bukan objek
+  keputusan lengkap dengan abstain dan policy.
+- Latensi CLI dan HTTP belum diukur; angka latensi yang ada di `runs/`
+  adalah untuk eksekutor ONNX.
 - Tidak ada jaringan dan tidak ada LLM di jalur ini; itu sifat kode, bukan
   hasil uji isolasi jaringan untuk CLI.

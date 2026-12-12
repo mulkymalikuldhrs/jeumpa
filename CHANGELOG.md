@@ -46,6 +46,18 @@ setiap perubahan dokumentasi.
   blok `latency` yang mengikuti harness terbaru.
 
 ### Added
+- Endpoint HTTP `POST /predict` di `jeumpa-serve` (`src/http.rs`), di atas
+  `Bundle::predict`: satu baris JSON masuk, satu objek JSON keluar, sama
+  dengan keluaran CLI. Server memakai `std::net` tanpa dependensi baru;
+  `jeumpa-serve serve --bundle <dir> --addr <host:port>` menjalankannya.
+  Kode balasan: 200, 400 (masukan buruk), 404, 405 (+`Allow: POST`), 411,
+  413 (badan di atas 64 KiB). Ada 11 tes HTTP, termasuk satu yang bicara
+  ke soket sungguhan di 127.0.0.1, dan satu tes CLI yang menjalankan
+  `serve` lalu mengirim permintaan. Logika baris masukan dipindah ke
+  `jeumpa_serve::predict_line` supaya CLI dan HTTP memakai jalur yang sama.
+  Gate 6 tetap terbuka: keluaran belum divalidasi terhadap
+  `schemas/decision.schema.json` dan server melayani satu koneksi pada
+  satu waktu.
 - CLI `jeumpa-serve predict`: memuat bundle v1 (`model.json` +
   `model.onnx`), menerapkan z-score dari bundle, menjalankan graph lewat
   `jeumpa-onnx` tanpa jaringan, lalu mencetak satu baris JSON berisi

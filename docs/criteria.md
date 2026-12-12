@@ -152,8 +152,18 @@ Dimulai 2026-12-11 dengan CLI kecil: `jeumpa-serve predict --bundle <dir>
 --json '<baris>'` memuat bundle v1, menjalankan graph lewat `jeumpa-onnx`
 tanpa jaringan, dan mencetak probabilitas serta kelas terpilih. Ada 10 tes,
 termasuk satu baris fixture yang dibandingkan dengan referensi onnxruntime
-(selisih di bawah 2e-4). Kotak di bawah tetap terbuka karena keluaran CLI
-belum divalidasi terhadap `schemas/decision.schema.json` dan belum ada API.
+(selisih di bawah 2e-4).
+
+Ditambah 2026-12-12: endpoint `POST /predict` di atas `Bundle::predict`,
+dilayani `std::net` tanpa dependensi baru. Satu permintaan membawa satu
+baris JSON, balasannya objek JSON yang sama dengan keluaran CLI; masukan
+buruk dijawab 400, badan terlalu besar 413, metode salah 405, jalur salah
+404. Ada 11 tes HTTP, salah satunya bicara HTTP ke soket sungguhan di
+127.0.0.1, dan satu tes CLI menjalankan `serve` lalu mengirim permintaan.
+
+Kotak di bawah tetap terbuka karena keluaran belum divalidasi terhadap
+`schemas/decision.schema.json`, belum ada API keputusan lengkap (abstain,
+policy), dan server melayani satu koneksi pada satu waktu.
 
 - [ ] Output sesuai JSON Schema.
 - [ ] Jalur decide tidak memanggil LLM atau network.

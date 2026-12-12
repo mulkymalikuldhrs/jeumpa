@@ -18,6 +18,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod http;
+
 use jeumpa_onnx::{parse_json, Json, OnnxModel};
 use std::fmt;
 use std::fs;
@@ -312,6 +314,89 @@ impl Bundle {
             index,
         })
     }
+}
+
+/// Menilai satu baris masukan dan mengubahnya menjadi satu objek JSON.
+///
+/// Baris boleh berupa `{"features": [...]}` atau array angka langsung.
+/// Jalur ini dipakai CLI dan endpoint HTTP, sehingga keduanya memberi
+/// keluaran yang sama untuk masukan yang sama.
+pub fn predict_line(bundle: &Bundle, line: &str) -> Result<String, String> {
+    let features = parse_features(line, bundle.features())?;
+    let prediction = bundle
+        .predict(&features)
+        .map_err(|error| error.to_string())?;
+    let label = prediction
+        .label(bundle.classes())
+        .ok_or_else(|| "graph returned an index outside the class list".to_string())?;
+
+    let classes: Vec<String> = bundle
+        .classes()
+        .iter()
+        .map(|name| format!("\"{}\"", escape(name)))
+        .collect();
+    let probabilities: Vec<String> = prediction
+        .probabilities
+        .iter()
+        .map(|value| format!("{value}"))
+        .collect();
+    Ok(format!(
+        "{{\"model\":\"{}\",\"kind\":\"{}\",\"session\":\"{}\",\"classes\":[{}],\"probabilities\":[{}],\"prediction\":\"{}\",\"prediction_index\":{},\"temperature\":{}}}",
+        escape(bundle.name()),
+        escape(bundle.kind()),
+        escape(bundle.session()),
+        classes.join(","),
+        probabilities.join(","),
+        escape(label),
+        prediction.index,
+        bundle.temperature()
+    ))
+}
+
+/// Menerima `{"features": [...]}` atau array angka langsung.
+fn parse_features(line: &str, expected: usize) -> Result<Vec<f32>, String> {
+    let json = parse_json(line).map_err(|error| format!("input is not valid JSON: {error}"))?;
+    let entries = match &json {
+        Json::Array(items) => items.as_slice(),
+        Json::Object(_) => json
+            .get("features")
+            .ok_or("input object needs a `features` array")?
+            .as_array()
+            .ok_or("`features` is not an array")?,
+        _ => return Err("input must be an object with `features` or a bare array".to_string()),
+    };
+    if entries.len() != expected {
+        return Err(format!(
+            "expected {expected} features, got {}",
+            entries.len()
+        ));
+    }
+    let mut features = Vec::with_capacity(expected);
+    for (index, entry) in entries.iter().enumerate() {
+        let number = entry
+            .as_f64()
+            .ok_or_else(|| format!("feature {index} is not a number"))?;
+        if !number.is_finite() {
+            return Err(format!("feature {index} is not finite"));
+        }
+        features.push(number as f32);
+    }
+    Ok(features)
+}
+
+fn escape(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for character in value.chars() {
+        match character {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            other => out.push(other),
+        }
+    }
+    out
 }
 
 fn read_text(path: &Path) -> Result<String, ServeError> {

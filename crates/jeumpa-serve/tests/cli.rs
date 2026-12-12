@@ -224,6 +224,56 @@ fn cli_rejects_bad_input_with_exit_code_two() {
 }
 
 #[test]
+fn cli_serves_predictions_over_http() {
+    use std::io::{Read, Write};
+    use std::net::{TcpListener, TcpStream};
+    use std::time::Duration;
+
+    // Take a free port from the kernel, then let the CLI bind it.
+    let address = TcpListener::bind("127.0.0.1:0")
+        .expect("probe port")
+        .local_addr()
+        .expect("probe address");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_jeumpa-serve"))
+        .args(["serve", "--bundle"])
+        .arg(bundle_path())
+        .args(["--addr", &address.to_string()])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("spawn serve");
+
+    let row: Vec<String> = first_wdbc_row().iter().map(|v| v.to_string()).collect();
+    let body = format!("{{\"features\":[{}]}}", row.join(","));
+    let request = format!(
+        "POST /predict HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    );
+
+    let mut response = String::new();
+    for _ in 0..50 {
+        if let Ok(mut stream) = TcpStream::connect(address) {
+            stream
+                .set_read_timeout(Some(Duration::from_secs(10)))
+                .expect("timeout");
+            stream.write_all(request.as_bytes()).expect("write");
+            stream.read_to_string(&mut response).expect("read");
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+
+    assert!(!response.is_empty(), "server never answered");
+    assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
+    assert!(
+        response.contains("\"prediction\":\"malignant\""),
+        "{response}"
+    );
+}
+
+#[test]
 fn cli_help_mentions_the_predict_command() {
     let output = Command::new(env!("CARGO_BIN_EXE_jeumpa-serve"))
         .arg("--help")
@@ -232,5 +282,7 @@ fn cli_help_mentions_the_predict_command() {
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("predict"));
+    assert!(stdout.contains("serve"));
     assert!(stdout.contains("--bundle"));
+    assert!(stdout.contains("--addr"));
 }

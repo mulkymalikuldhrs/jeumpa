@@ -82,6 +82,20 @@ It prints one JSON line with `probabilities`, `prediction`, and
 `prediction_index`, reads the line from standard input when `--json` is
 absent, and exits 2 on bad input. It needs no network.
 
+The same prediction is available over HTTP:
+
+```bash
+cargo run --release -p jeumpa-serve -- serve \
+  --bundle runs/002-wdbc-baseline --addr 127.0.0.1:8080
+curl -X POST --data-binary "$(printf '{"features":[%s]}' \
+  "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)")" \
+  http://127.0.0.1:8080/predict
+```
+
+`POST /predict` takes one JSON line and returns one JSON object, the same
+object the CLI prints. Bad input returns 400 with an `error` field. The
+server uses only the standard library and makes no outgoing connection.
+
 Each example rewrites its own `runs/<session>/metrics.json`. On
 2026-12-10 the two examples above reproduced the committed files with no
 diff. `./scripts/gate3.sh` also needs the pinned data under `data/`.
@@ -102,7 +116,7 @@ diff. `./scripts/gate3.sh` also needs the pinned data under `data/`.
 - Phase 5 groundwork is measured on the pinned Bitstamp 1-minute dataset: 7,852,603 rows, 6,540,184 kept after dropping zero-volume flat bars, a chronological year split (train 2012–2018, then 2019 / 2020 / 2021, test 2022–2026) with a one-day embargo, and six anti-lookahead checks that all pass, including features that stay unchanged when every later close is multiplied by 3 (`runs/015-phase5-split/`). No model, baseline, or backtest cost exists yet, so Gate 5 stays open.
 - Reliability bin counts, mean confidence, and per-bin accuracy are stored in `metrics.json` for before and after calibration on both runs.
 - OOD/unbound baseline: two transparent detectors (unconfidence, standardised-feature RMS) with thresholds fixed on validation at 5% false positives. On the 57-sample test split they flagged 6 (10.5%) and 4 (7.0%) samples. On a real external cohort — WDBC Prognostic (UCI ID 16, CC BY 4.0), same 30 nucleus features, different patients — 156 of 198 rows repeat a WDBC feature vector and are dropped at evaluation time, leaving 42 cases. The confidence detector caught 2 of 42 (FNR 0.952) and the feature-RMS detector 6 of 42 (FNR 0.857): on genuine, same-schema distribution shift both detectors are close to blind, unlike the extreme synthetic corruptions they replaced. Across 10 seeds the external-set detection rate is 0–4.8% for confidence and 4.8–26.2% for feature RMS.
-- Not established: an HTTP serving API (Gate 6), request validation outside the library, a time-series/market model, and OOD detection strong enough to act on. A CLI with a tested bundle-loading path exists in `jeumpa-serve`; its output is not yet validated against `schemas/decision.schema.json`. The decision head exists as a library and its output passes `schemas/decision.schema.json`; cross-process replay, latency, peak RAM, and the offline-isolation test are measured under Phase 3 (`runs/006-replay-latency-offline/`).
+- Not established: output validation against `schemas/decision.schema.json` (Gate 6), a time-series/market model, and OOD detection strong enough to act on. `jeumpa-serve` has a CLI and a small HTTP endpoint, both tested, and both return probabilities and a class rather than a full decision object. The decision head exists as a library and its output passes `schemas/decision.schema.json`; cross-process replay, latency, peak RAM, and the offline-isolation test are measured under Phase 3 (`runs/006-replay-latency-offline/`).
 - This snapshot contains no attention implementation and no `jeumpa-aceh` crate. Earlier drafts of this file said otherwise; that was wrong and is corrected here. `main` was read on 2026-12-10 on all three hosts and returned the same commit on GitHub, Codeberg, and GitLab; every push was a fast-forward and no force push was used. The branch `gate3-replay-offline` was read the same day with `git ls-remote` and was `414da23` on GitHub, GitLab, Codeberg, and `origin` — the same commit the local ref holds, and an ancestor of `main`. Read the hashes again before quoting them (`docs/mirrors.md`).
 
 ## Architecture at a glance
@@ -137,7 +151,7 @@ One phase, one gate. A gate passes only when all five exist: green tests, metric
 | 3 · Rust inference | ONNX contract/export/load, Python↔Rust parity, replay, latency/RAM | **passed with stated limits**: contract/export/parity for linear and MLP, cross-process replay identical, p95 0.014/0.070 ms and ~6 MB resident RAM, offline replay identical. Measured on a 2 vCPU/4 GiB host, small graphs only |
 | 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research: Stage A measured (`runs/008-ncm-tokenizer/`); Stage B coarse-to-fine and early exit measured on 10 seeds and **stopped** — NLL 0.751/0.228 vs 0.671/0.119 for the Gate 1 baseline, so Gate 4 stays open. Canonical evidence: `runs/004-ncm-baseline/` (the 2026-12-06 rerun at the path ADR-0006 §7 requires). `runs/009-ncm-baseline/` keeps the 2026-12-05 first run as a record; its per-seed numbers are identical and only `session`, latency and session metadata differ |
 | 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | **in progress**: target, horizon (5/60/1,440 minutes) and a chronological year split with a one-day embargo are measured on the pinned Bitstamp dataset (`runs/015-phase5-split/`); no baseline, backtest cost, or model yet, so Gate 5 stays open |
-| 6 · Serving | structured API, CLI; WASM after runtime stability | **started**: `jeumpa-serve predict` loads a bundle and scores one JSON row (10 tests); HTTP API, output schema validation, and WASM are not done, so Gate 6 stays open |
+| 6 · Serving | structured API, CLI; WASM after runtime stability | **started**: `jeumpa-serve predict` and `POST /predict` load a bundle and score one JSON row (21 tests, incl. one over a real socket); output schema validation, more than one connection at a time, and WASM are not done, so Gate 6 stays open |
 | 7 · Agent tools | sandbox, diff review, audit log | deferred |
 
 Detailed tasks: [`TODO.md`](TODO.md). Gate definitions: [`docs/criteria.md`](docs/criteria.md). Decision history: [`docs/adr/`](docs/adr/).
@@ -149,7 +163,7 @@ crates/jeumpa-core/      tensors · numeric ops · deterministic primitives
 crates/jeumpa-decide/    probability · calibration · conformal · decisions
 crates/jeumpa-ncm/       residual-VQ tokenizer + stage-B predictor (measured, stopped)
 crates/jeumpa-market/    time-series split · anti-lookahead · backtest and risk gate planned
-crates/jeumpa-serve/     CLI predict: bundle + one JSON row · HTTP API and WASM planned
+crates/jeumpa-serve/     CLI predict + POST /predict over HTTP · WASM planned
 train/                   Python ONLY for training and evaluation (ADR-0002)
 docs/                    architecture · design · criteria · ADR · i18n
 configs/ schemas/        model/data configs · validated output schemas

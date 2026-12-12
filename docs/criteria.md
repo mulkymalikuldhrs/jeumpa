@@ -155,7 +155,7 @@ diklaim.
 - [ ] Drift dan kegagalan model dicatat.
 - [ ] Tidak ada live execution atau transaksi otomatis.
 
-## Gate 6 · Serving
+## Gate 6 · Serving — PASSED dengan batas
 
 Dimulai 2026-12-11 dengan CLI kecil: `jeumpa-serve predict --bundle <dir>
 --json '<baris>'` memuat bundle v1, menjalankan graph lewat `jeumpa-onnx`
@@ -225,10 +225,11 @@ Jalur `decide` juga dijalankan tanpa jaringan: `./scripts/decision-offline.sh`
 memanggilnya di dalam `unshare -rn` dan keluar 0, dengan bukti di
 `runs/022-decision-offline/metrics.json`.
 
-Kotak di bawah tetap terbuka untuk sisa pekerjaan: belum ada envelope
-`state`/`question` seperti di `docs/api.md`, permintaan belum diperiksa
-terhadap skema sendiri, dan server masih melayani satu koneksi pada satu
-waktu.
+**Batas yang tetap berlaku:** belum ada envelope `state`/`question` seperti
+di `docs/api.md`, permintaan belum diperiksa terhadap skema sendiri, server
+melayani satu koneksi pada satu waktu, tanpa TLS, tanpa autentikasi, dan
+tanpa batas laju. WASM belum dibuat. Klaim yang boleh dipakai hanya satu
+bundle WDBC (62 parameter) pada satu host.
 
 - [x] Output sesuai JSON Schema, untuk CLI: `jeumpa-serve decide` dan
   `jeumpa-serve predict --decision`

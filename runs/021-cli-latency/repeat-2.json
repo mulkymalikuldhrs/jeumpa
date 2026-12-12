@@ -1,0 +1,24 @@
+{
+  "session": "021-cli-latency",
+  "date": "2026-12-12",
+  "command": "cargo run --release -p jeumpa-serve --example cli_latency",
+  "bundle": {"path": "runs/002-wdbc-baseline", "name": "logistic_regression", "session": "002-wdbc-baseline", "config_hash": "b55a07de080ab45aa41eb5a2897f69ae7166fe2a29a206dbfdfffa0667517030"},
+  "host": {"cpu": "GenuineIntel family 6 model 167", "cores": 4, "mem_total_kb": 8388608, "peak_rss_kb": 4984, "kernel": "Linux version 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016"},
+  "method": {
+    "load": "Bundle::load repeated 30 times in one process, including JSON parse, graph load, and config_hash",
+    "per_row": "57 rows x 20 passes = 1140 samples per path, alternating order; predict_line parses the JSON line, decide_line adds the decision head and the schema check",
+    "process": "the release binary is spawned 20 times per command with one row; numbers include process start, bundle load, prediction, and exit",
+    "percentile": "nearest-rank: sorted[ceil(p*n)-1]"
+  },
+  "load_first_ms": 0.205713,
+  "load_ms": {"samples": 30, "mean_ms": 0.104244, "min_ms": 0.080055, "p50_ms": 0.099595, "p95_ms": 0.125091, "max_ms": 0.205713},
+  "per_row_ms": {"predict_line": {"samples": 1140, "mean_ms": 0.005048, "min_ms": 0.003406, "p50_ms": 0.004127, "p95_ms": 0.008266, "max_ms": 0.013896}, "decide_line": {"samples": 1140, "mean_ms": 0.031640, "min_ms": 0.023494, "p50_ms": 0.027294, "p95_ms": 0.045907, "max_ms": 0.057442}},
+  "process_ms": {"predict": {"samples": 20, "mean_ms": 3.022770, "min_ms": 2.405398, "p50_ms": 2.796501, "p95_ms": 3.965182, "max_ms": 4.362987}, "decide": {"samples": 20, "mean_ms": 3.018908, "min_ms": 2.512682, "p50_ms": 2.875051, "p95_ms": 3.818650, "max_ms": 3.830209}},
+  "limits": [
+    "this is a different machine from runs/006-replay-latency-offline: that run had 2 cores and 4 GiB; compare shapes, not absolute numbers",
+    "one host, one bundle (62 parameters), one model family; not a claim for MLP or larger graphs",
+    "wall-clock measurements on a shared machine; another process can move the tail",
+    "no HTTP, no concurrent requests, no TLS",
+    "the process number includes the exec of the release binary but not a shell wrapper"
+  ]
+}

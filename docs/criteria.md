@@ -207,9 +207,19 @@ model tidak berubah saat inference: `learn export` menulis baris berlabel
 untuk training offline, dan promosi tetap lewat gate. Ada 13 tes baru di
 `tests/learn.rs` (47 tes di crate ini).
 
-Kotak di bawah tetap terbuka karena keluaran belum divalidasi terhadap
-`schemas/decision.schema.json`, belum ada API keputusan lengkap (abstain,
-policy), dan server melayani satu koneksi pada satu waktu.
+Ditambah 2026-12-12: latensi CLI diukur dan disimpan sebagai bukti
+(`runs/021-cli-latency/`, harness `examples/cli_latency.rs`). Pada host
+gVisor dengan 4 core dan 8 GiB, bundle WDBC: muat bundle p50 0,082 ms,
+satu baris `predict` p50 0,0038 ms, satu baris `decide` p50 0,0257 ms
+(pemeriksaan skema menambah ±22 µs), dan satu proses penuh p50 3,2 ms.
+Tiga kali jalan memberi sebaran di bawah 10 % untuk jalur dalam proses dan
+sampai ±0,7 ms untuk proses penuh. Batas: satu bundle 62 parameter, tanpa
+HTTP, tanpa permintaan bersamaan, dan host-nya berbeda dari host Gate 3
+(2 core, 4 GiB), jadi angka ini bukan klaim untuk graph besar.
+
+Kotak di bawah sebagian masih terbuka: belum ada API keputusan lengkap
+(abstain, policy) lewat HTTP, endpoint HTTP belum mengeluarkan objek
+keputusan, dan server melayani satu koneksi pada satu waktu.
 
 - [x] Output sesuai JSON Schema, untuk CLI: `jeumpa-serve decide` dan
   `jeumpa-serve predict --decision`

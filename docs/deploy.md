@@ -196,5 +196,7 @@ Tidak ada token per token, karena jawabannya satu kelas.
   keputusan. Objek keputusan sesuai `schemas/decision.schema.json` baru
   tersedia lewat CLI `jeumpa-serve decide`, yang memeriksa keluarannya
   terhadap skema itu sebelum dicetak.
-- Latensi dan RAM untuk jalur HTTP belum diukur; angka di `runs/` milik
-  eksekutor ONNX.
+- Latensi dan RAM untuk jalur HTTP belum diukur. Latensi CLI sudah diukur
+  di `runs/021-cli-latency/`: muat bundle p50 0,082 ms, satu baris p50
+  0,0038 ms, satu proses penuh p50 3,2 ms pada host 4 core / 8 GiB. Angka
+  itu bukan angka untuk jalur HTTP.

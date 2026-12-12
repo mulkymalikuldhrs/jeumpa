@@ -19,6 +19,13 @@ setiap perubahan dokumentasi.
   Validator tanpa dependensi baru di `jeumpa_decide::schema`, dipakai
   bersama skema yang di-commit; delapan tes di
   `crates/jeumpa-serve/tests/decide.rs` plus lima tes validator.
+- Bukti latensi CLI: `examples/cli_latency.rs` dan `./scripts/cli-latency.sh`
+  mengukur muat bundle, satu baris (`predict_line`, `decide_line`), dan satu
+  proses penuh; hasil disimpan di `runs/021-cli-latency/` (`metrics.json`,
+  tiga kali jalan, `REPORT.md`). Hasil utama: muat p50 0,082 ms, satu baris
+  0,0038 ms, `decide` 0,0257 ms, proses penuh 3,2 ms. Batas: satu bundle 62
+  parameter, tanpa HTTP, dan host-nya 4 core / 8 GiB, berbeda dari host
+  Gate 3 (2 core / 4 GiB).
 - Jalur skor bersama untuk model luar pada Fase 5: contoh
   `jeumpa-market/examples/phase5_scores.rs` menulis `plan.csv` (baris test
   berlabel, ambang kuantil train, aturan celah 5 menit) lalu menilai

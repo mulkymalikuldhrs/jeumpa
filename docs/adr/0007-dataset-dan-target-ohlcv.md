@@ -210,7 +210,7 @@ pada `t` identik bila dihitung pada deret penuh dan pada potongan yang
 berakhir di `t` (65 sampel); fitur tidak berubah ketika seluruh close
 setelah `t` dikali 3 (3 sampel); label berubah ketika `close(t + H)`
 diubah, sehingga label memang membaca horizon. Semua lulus pada dataset
-yang dipin, dan 13 tes unit menegakkan aturan yang sama pada deret kecil.
+yang dipin, dan 12 tes unit menegakkan aturan yang sama pada deret kecil.
 
 **Yang masih terbuka.** Normalisasi train-only belum diuji, baseline per
 horizon belum ada, biaya spread/fee/slippage belum masuk, laporan per

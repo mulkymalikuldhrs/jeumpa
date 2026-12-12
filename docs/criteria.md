@@ -141,6 +141,15 @@ diklaim.
 - [x] Target/horizon/unit didefinisikan: `ln(close(t+H)/close(t))`, H =
   5/60/1.440 menit, gerbang di 60 menit, kelas dari kuantil train
   (ADR-0007 §3–§4).
+- [x] Pembanding model luar pada baris yang sama dengan baseline:
+  `jeumpa-market/examples/phase5_scores.rs` (mode `plan`, `baseline`,
+  `score`) dan `train/kronos_compare.py`. Kronos-mini (MIT, 4,1 M
+  parameter) diukur di `runs/020-kronos-comparison/`: horizon 5 menit
+  Brier 0,6191 / NLL 5,1433 / ECE 0,1684 / akurasi 0,5556 (297 baris)
+  versus baseline 0,6076 / 1,0152 / 0,1154 / 0,5233 (300 baris); horizon
+  60 menit 0,8500 / 9,4146 / 0,3063 / 0,4250 (40 baris) versus 0,6068 /
+  1,0139 / 0,1298 / 0,5100. Horizon 1.440 menit belum dijalankan. Ini
+  pembanding, bukan klaim Gate 5 lulus.
 - [ ] Spread, fee, slippage, dan latency dimasukkan ke backtest.
 - [ ] Brier/NLL/calibration per horizon dan regime dilaporkan.
 - [ ] Drift dan kegagalan model dicatat.
@@ -169,6 +178,13 @@ Ada 12 tes tambahan; satu tes memeriksa 57 baris fixture dan memastikan
 `/predict`, `/v1/chat/completions`, `/v1/messages`, dan `/api/generate`
 memilih kelas yang sama dengan referensi onnxruntime. `Dockerfile` dan
 `docs/deploy.md` mencatat cara menjalankannya di host.
+
+Ditambah 2026-12-12: rute `POST /v1/systemone`, protokol yang dipakai Kev
+dan Jev. Pertanyaan `choice` dijawab dengan probabilitas bundle; `noul`,
+`score`, dan `box` dijawab `400` dengan `{"detail": ...}`. Tiga tes di
+`tests/compat.rs` dan contoh `curl` di `docs/integrations.md`. Tanpa angka
+perbandingan terhadap Kev atau Jev, karena bobot Kev puluhan GB dan Jev
+butuh kunci.
 
 Ditambah 2026-12-12: putaran belajar dari interaksi (`src/learn.rs`).
 `serve --data <dir>` menambahkan setiap prediksi ke `observations.jsonl`

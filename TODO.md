@@ -59,6 +59,15 @@ Bootstrap berpasangan per seed (logistic − MLP pada split yang sama,
 sintetis dan 0,0000 (−0,0070 sampai 0,0070) di WDBC — jadi logistic lebih
 akurat hanya di sintetis, dan di WDBC kedua arsitektur seri.
 Temperature menurunkan NLL tetapi rata-rata ECE naik di kedua tugas.
+
+Batas akurasi tugas sintetis sudah diukur: pusatnya hanya terpisah sekitar
+1,85 simpangan baku, jadi pengklasifikasi Bayes pun cuma mencapai 0,7165
+(Monte Carlo 200.000 sampel, `runs/018-bayes-ceiling/`). Rata-rata model
+0,7175 berarti sudah di batas, dan pita 80–99,9 % tidak mungkin dicapai
+tanpa mengubah data. Untuk pita itu, pemisahan pusat harus 1,4× (batas
+0,8339) atau 2× (batas 0,9413); itu dataset baru, bukan model baru. Tugas
+sintetis tetap dipakai sebagai pemeriksaan pipeline; klaim akurasi datang
+dari WDBC (0,9667 rata-rata 10 seed).
 Tidak ada klaim di luar kedua dataset itu, dan test WDBC hanya 57 sampel.
 
 ## Fase 2 · Calibration, uncertainty, conformal — SEBAGIAN
@@ -234,16 +243,38 @@ Dataset, target, horizon, dan aturan pembanding ditetapkan di ADR-0007
   anti-lookahead, baseline per horizon, lalu Kronos varian terkecil sebagai
   pembanding. Bobot tidak disimpan di repo; catat nama, versi, hash, dan
   lisensi.
+- [x] Tahap D · jalur skor bersama untuk model luar: `phase5_scores` menulis
+  `plan.csv` (baris test berlabel + ambang train), melatih baseline pada
+  baris yang sama, dan menilai `predictions.csv` dengan Brier, NLL, ECE,
+  akurasi, dan cakupan. Kontrak, daftar pembanding
+  (`configs/comparators.yaml`), dan batasnya di `docs/comparators.md`.
+  Angka ada di `runs/020-kronos-comparison/`.
+- [x] Tahap D · Kronos-mini diukur pada horizon 5 dan 60 menit (4 jalur
+  Monte Carlo per baris, CPU, konteks 512 bar). Hasil pada baris rencana
+  yang sama dengan baseline: horizon 5 menit Kronos Brier 0,6191 / NLL
+  5,1433 / ECE 0,1684 / akurasi 0,5556 (297 baris) versus baseline 0,6076 /
+  1,0152 / 0,1154 / 0,5233 (300 baris); horizon 60 menit Kronos 0,8500 /
+  9,4146 / 0,3063 / 0,4250 (40 baris) versus baseline 0,6068 / 1,0139 /
+  0,1298 / 0,5100. Baseline menang pada Brier, NLL, dan ECE. Bukti:
+  `runs/020-kronos-comparison/`. Horizon 1.440 menit belum dijalankan:
+  1.440 langkah autoregresif per jalur terlalu lama di 4 vCPU.
 - [x] Definisikan target, horizon, unit, dan label secara eksplisit:
   `r(t,H) = ln(close(t+H)/close(t))`, H 5/60/1440 menit, gerbang di 60
   menit, kelas dari kuantil train. Tercatat di ADR-0007 §3–§4 dan
   `runs/015-phase5-split/summary.json` bagian `target`.
-- [ ] Buat baseline sederhana untuk setiap horizon.
-- [ ] Evaluasi distribusi, bukan hanya arah naik/turun.
+- [x] Buat baseline sederhana untuk setiap horizon: prior kelas train dan
+  softmax regression (15 parameter) dilatih per horizon pada split dari
+  `015`, dengan normalisasi train-only dan evaluasi pada semua baris
+  berlabel. Split test, Brier logistic 0,6103/0,5997/0,5948 dan NLL
+  1,0191/1,0046/0,9957 untuk 5/60/1440 menit, versus prior
+  0,6631/0,6628/0,6609 dan 1,0933/1,0928/1,0901. Bukti:
+  `runs/019-phase5-baseline/`.
+- [x] Evaluasi distribusi, bukan hanya arah naik/turun: Brier, NLL, dan ECE
+  15 bin dilaporkan per peran split di `runs/019-phase5-baseline/`.
 - [x] Split data secara kronologis dan uji anti-lookahead: batas tahun
   ADR-0007 §5 (train 2012–2018, 2019/2020/2021, test 2022+), embargo
   1.440 bar, aturan celah 5 menit, dan enam uji anti-lookahead lulus.
-  Bukti: `runs/015-phase5-split/`, 13 tes unit di `jeumpa-market`.
+  Bukti: `runs/015-phase5-split/`, 12 tes unit di `jeumpa-market`.
 - [ ] Tambahkan spread, fee, slippage, dan latency pada backtest.
 - [ ] Ukur calibration drift dan performa per regime.
 - [ ] Risk gate tetap terpisah; tidak ada live execution.

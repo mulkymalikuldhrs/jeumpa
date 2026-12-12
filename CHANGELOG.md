@@ -6,6 +6,34 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Added
+- Jalur skor bersama untuk model luar pada Fase 5: contoh
+  `jeumpa-market/examples/phase5_scores.rs` menulis `plan.csv` (baris test
+  berlabel, ambang kuantil train, aturan celah 5 menit) lalu menilai
+  `predictions.csv` dari model mana pun dengan Brier, NLL, ECE, akurasi,
+  dan cakupan. Kontrak dan batas di `docs/comparators.md`, daftar pembanding
+  di `configs/comparators.yaml`.
+- Harness Kronos `train/kronos_compare.py` (Kronos-mini, MIT, 4,1 M
+  parameter, CPU): konteks 512 bar, `pred_len` sama dengan horizon, dan
+  distribusi kelas dari beberapa jalur sampel karena Kronos hanya memberi
+  ramalan titik. Hasil pertama di `runs/020-kronos-comparison/`: pada baris
+  rencana yang sama, baseline menang Brier, NLL, dan ECE di horizon 5 dan
+  60 menit (Brier 0,6076/0,6068 versus 0,6191/0,8500; NLL 1,0152/1,0139
+  versus 5,1433/9,4146). Horizon 1.440 menit belum dijalankan.
+- Rute `POST /v1/systemone` di `jeumpa-serve`: protokol System One yang
+  dipakai Kev (Apache-2.0) dan Jev. Pertanyaan `choice` dijawab dari
+  probabilitas bundle, dengan nama pilihan dipetakan ke kelas dan
+  dinormalkan ulang; `noul`, `score`, dan `box` ditolak `400` dengan
+  `{"detail": ...}` karena model ini tidak punya jawaban bebas konteks.
+  Tiga tes baru di `tests/compat.rs` dan satu contoh `curl` di
+  `docs/integrations.md`. Belum ada perbandingan angka dengan Kev atau
+  Jev: bobot Kev puluhan GB dan Jev butuh kunci.
+- Batas akurasi tugas sintetis diukur: `train/bayes_ceiling.py` menghitung
+  pengklasifikasi Bayes (pusat terdekat) dengan Monte Carlo 200.000 sampel,
+  seed tetap, pustaka standar saja. Hasil: 0,7165 pada pusat sekarang,
+  0,8339 bila pusat direntangkan 1,4×, dan 0,9413 bila 2×. Bukti:
+  `runs/018-bayes-ceiling/summary.json` dan `REPORT.md`. Model 10 seed sudah
+  di batas (0,7175), jadi pita 80–99,9 % tidak mungkin dicapai tanpa data
+  baru; README dan TODO dicatat begitu.
 - Putaran belajar dari interaksi di `jeumpa-serve` (`src/learn.rs`).
   `serve --data <dir>` menambahkan setiap prediksi ke `observations.jsonl`
   dengan kunci hash FNV-1a 64 dari fitur; baris ganda tidak ditulis, label
@@ -22,6 +50,20 @@ setiap perubahan dokumentasi.
   (47 tes di crate `jeumpa-serve`).
 
 ### Changed
+- Lima README terjemahan (`docs/i18n/`) diselaraskan dengan README
+  Inggris. Bagian "Pakai sekarang" sekarang ada di kelimanya: Aceh,
+  中文, Русский, dan 日本語 mendapat bagian baru (Indonesia sudah punya,
+  isinya disamakan), lengkap dengan perintah verifikasi, contoh CLI dan
+  HTTP, daftar protokol kompatibel, tautan `docs/deploy.md` dan
+  `docs/integrations.md`, serta catatan replay 2026-12-10. Paragraf
+  pembacaan cermin 2026-12-10 juga masuk ke kelima terjemahan: `main` sama
+  di GitHub, Codeberg, dan GitLab, semua push fast-forward, branch
+  `gate3-replay-offline` bernilai `414da23` di keempat remote, dan hash
+  harus dibaca ulang sebelum dikutip (`docs/mirrors.md`). Kalimat "belum
+  ada API HTTP" di README Inggris dan terjemahannya dikoreksi: `POST
+  /predict` sudah ada; yang belum ada adalah API keputusan yang divalidasi
+  skema. Batas akurasi tugas sintetis (`runs/018-bayes-ceiling/`) dicatat
+  juga di kelima terjemahan.
 - Sepuluh perbaikan audit dokumentasi, tanpa angka atau status gate baru:
   path basi `data/golden-tokenizer.txt` dikoreksi menjadi
   `crates/jeumpa-ncm/data/golden-tokenizer.txt` di TODO dan CHANGELOG;
@@ -145,7 +187,7 @@ setiap perubahan dokumentasi.
   `runs/015-phase5-split/`: 6.540.184 bar setelah pembersihan (SHA256
   cocok dengan pin), enam uji anti-lookahead lulus termasuk fitur yang
   tidak berubah ketika seluruh close setelah `t` dikali 3, dan ambang
-  kuantil per horizon. 13 tes unit menutup bug purge dan batas celah yang
+  kuantil per horizon. 12 tes unit menutup bug purge dan batas celah yang
   tertangkap sebelum run. Belum ada model, baseline, atau biaya backtest,
   jadi Gate 5 tetap `[ ]`.
 - `train/seed_sweep.py` kini menulis blok `paired_logistic_vs_mlp` ke

@@ -1,0 +1,111 @@
+{
+  "session": "018-bayes-ceiling",
+  "date": "2026-12-12",
+  "question": "Berapa akurasi tertinggi yang mungkin pada synthetic-gaussian-blobs-v1, dan berapa pemisahan pusat yang dibutuhkan untuk pita 0,80-0,999?",
+  "method": "Monte Carlo nearest-centre (pengklasifikasi Bayes untuk Gaussian berkovarians sama dan prior sama), seed tetap, skala mengalikan semua pusat sementara noise tetap unit-variance",
+  "generator": "gaussian-blobs-v1",
+  "centres": [
+    [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      1.4,
+      1.2,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      1.4,
+      1.2,
+      0.0
+    ]
+  ],
+  "noise": "unit-variance per feature, independent",
+  "prior": "equal",
+  "seed": 20261212,
+  "scale_sweep": [
+    {
+      "scale": 1.0,
+      "bayes_accuracy": 0.716475,
+      "samples": 200000,
+      "standard_error": 0.0010078158918547574
+    },
+    {
+      "scale": 1.1,
+      "bayes_accuracy": 0.74902,
+      "samples": 200000,
+      "standard_error": 0.0009695077090977667
+    },
+    {
+      "scale": 1.25,
+      "bayes_accuracy": 0.793985,
+      "samples": 200000,
+      "standard_error": 0.0009043583907251592
+    },
+    {
+      "scale": 1.4,
+      "bayes_accuracy": 0.83387,
+      "samples": 200000,
+      "standard_error": 0.0008322584427327848
+    },
+    {
+      "scale": 1.5,
+      "bayes_accuracy": 0.8573,
+      "samples": 200000,
+      "standard_error": 0.0007821020074133553
+    },
+    {
+      "scale": 1.75,
+      "bayes_accuracy": 0.90701,
+      "samples": 200000,
+      "standard_error": 0.000649395333752869
+    },
+    {
+      "scale": 2.0,
+      "bayes_accuracy": 0.941275,
+      "samples": 200000,
+      "standard_error": 0.0005257203361817005
+    }
+  ],
+  "current_task": {
+    "scale": 1.0,
+    "bayes_accuracy": 0.716475,
+    "standard_error": 0.0010078158918547574
+  },
+  "measured_model": {
+    "source": "runs/004-seed-sweep/summary.json",
+    "found": true,
+    "mean": 0.7175,
+    "min": 0.625,
+    "max": 0.816667,
+    "seeds": [
+      1337,
+      1338,
+      1339,
+      1340,
+      1341,
+      1342,
+      1343,
+      1344,
+      1345,
+      1346
+    ]
+  },
+  "gap_measured_minus_ceiling": -0.0010250000000000536,
+  "conclusion": "Batas tugas yang sekarang sekitar 0,719. Akurasi model 0,7175 (rata-rata 10 seed) sudah menyentuh batas itu; tidak ada model yang bisa melewati 0,72 tanpa mengubah data.",
+  "reaches_band": [
+    1.4,
+    1.5,
+    1.75,
+    2.0
+  ],
+  "limits": [
+    "Ini batas teoretis untuk generator, bukan hasil latihan model.",
+    "Angka skala lain hanya berlaku bila noise tetap unit-variance dan pusat diskalakan; ia bukan dataset yang sudah dipin.",
+    "Monte Carlo 200.000 sampel memberi galat baku sekitar 0,001."
+  ]
+}

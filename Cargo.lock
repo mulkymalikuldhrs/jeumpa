@@ -19,6 +19,7 @@ name = "jeumpa-market"
 version = "0.1.0"
 dependencies = [
  "jeumpa-core",
+ "jeumpa-decide",
 ]
 
 [[package]]

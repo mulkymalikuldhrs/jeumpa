@@ -9,5 +9,7 @@ repository.workspace = true
 [dependencies]
 
 [dev-dependencies]
-# Only the phase5_split example needs the SHA-256 helper.
+# The phase5_split example needs the SHA-256 helper; the phase5_baseline
+# example needs the probability metrics, ECE bins, and softmax regression.
 jeumpa-core = { path = "../jeumpa-core" }
+jeumpa-decide = { path = "../jeumpa-decide" }

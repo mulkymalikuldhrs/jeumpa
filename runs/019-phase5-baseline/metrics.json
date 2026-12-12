@@ -1,0 +1,111 @@
+{
+  "session": "019-phase5-baseline",
+  "date": "2026-12-12",
+  "task": "phase5-market-baseline-per-horizon",
+  "command": "cargo run --release -p jeumpa-market --example phase5_baseline",
+  "dataset": {
+    "path": "data/btcusd-bitstamp-1min/btcusd_1-min_data.csv",
+    "sha256": "1ad97b18a08cdd3c23a672986f45adc4e8674aac745752652b39c199749fef4a",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Zielak (mczielinski), Bitcoin Historical Data, Kaggle",
+    "rows_data": 7852603,
+    "rows_kept": 6540184,
+    "rows_dropped_zero_volume_flat": 1312419,
+    "rows_invalid": 0
+  },
+  "split": {
+    "scheme": "reused unchanged from runs/015-phase5-split (ADR-0007 §5)",
+    "source": "runs/015-phase5-split/summary.json",
+    "purge_bars_per_role": 1440,
+    "gap_rule_seconds": 300,
+    "roles": ["train", "validation", "probability_calibration", "conformal_calibration", "test"],
+    "boundaries": [
+      {"name": "train", "start": 0, "end": 2458489, "rows": 2458489, "start_utc": "2012-01-01 04:16:00 UTC", "end_utc": "2018-12-31 23:59:00 UTC"},
+      {"name": "validation", "start": 2458489, "end": 2966828, "rows": 508339, "start_utc": "2019-01-01 00:00:00 UTC", "end_utc": "2019-12-31 23:59:00 UTC"},
+      {"name": "probability_calibration", "start": 2966828, "end": 3485722, "rows": 518894, "start_utc": "2020-01-01 00:00:00 UTC", "end_utc": "2020-12-31 23:59:00 UTC"},
+      {"name": "conformal_calibration", "start": 3485722, "end": 4007660, "rows": 521938, "start_utc": "2021-01-01 00:00:00 UTC", "end_utc": "2021-12-31 23:59:00 UTC"},
+      {"name": "test", "start": 4007660, "end": 6540184, "rows": 2532524, "start_utc": "2022-01-01 00:00:00 UTC", "end_utc": "2026-12-06 04:43:00 UTC"}
+    ]
+  },
+  "method": {
+    "features": ["log_return_1m", "log_return_5m", "log_return_15m", "realized_vol_15m"],
+    "normalization": "z-score with mean and standard deviation from the fitted train sample only",
+    "classes": "down if r < q33, flat if q33 <= r <= q67, up if r > q67; q33/q67 from train only",
+    "fit_row_cap": 300000,
+    "metric_binning": "equal-width, 15 bins, from jeumpa_decide::expected_calibration_error",
+    "clip_epsilon": 0.000000000001,
+    "no_temperature_scaling": true
+  },
+  "horizons": [
+    {
+      "minutes": 5,
+      "thresholds": {"q33": -0.000585800070, "q67": 0.000697241376},
+      "train_class_counts": {"down": 773011, "flat": 796436, "up": 773011},
+      "train_rows": 2342458,
+      "train_rows_skipped": 114591,
+      "fit_sample": {"rows": 292808, "stride": 8},
+      "normalization": {"mean": [0.000000431, 0.000002035, -0.000000282, 0.001703922], "std": [0.002589306, 0.002769288, 0.002635157, 0.001985314]},
+      "prior": {"params": 3, "probabilities": [0.330000, 0.340000, 0.330000], "per_role": {
+        "validation": {"samples": 506831, "brier": 0.665185, "nll": 1.096401, "ece": 0.070727, "accuracy": 0.410727},
+        "probability_calibration": {"samples": 517391, "brier": 0.665507, "nll": 1.096881, "ece": 0.054667, "accuracy": 0.394667},
+        "conformal_calibration": {"samples": 520453, "brier": 0.667797, "nll": 1.100299, "ece": 0.059829, "accuracy": 0.280171},
+        "test": {"samples": 2530478, "brier": 0.663109, "nll": 1.093302, "ece": 0.174530, "accuracy": 0.514530}
+      }},
+      "logistic_regression": {"params": 15, "learning_rate": 0.5, "epochs": 500, "l2": 0.001, "seed": 20261212, "fit_seconds": 21.074, "per_role": {
+        "validation": {"samples": 506831, "brier": 0.640046, "nll": 1.060083, "ece": 0.051669, "accuracy": 0.441909},
+        "probability_calibration": {"samples": 517391, "brier": 0.645816, "nll": 1.068188, "ece": 0.037399, "accuracy": 0.424288},
+        "conformal_calibration": {"samples": 520453, "brier": 0.670801, "nll": 1.103899, "ece": 0.071494, "accuracy": 0.335406},
+        "test": {"samples": 2530478, "brier": 0.610266, "nll": 1.019144, "ece": 0.107590, "accuracy": 0.525057}
+      }}
+    },
+    {
+      "minutes": 60,
+      "thresholds": {"q33": -0.002017828136, "q67": 0.002575817825},
+      "train_class_counts": {"down": 654635, "flat": 674472, "up": 654635},
+      "train_rows": 1983742,
+      "train_rows_skipped": 473307,
+      "fit_sample": {"rows": 283392, "stride": 7},
+      "normalization": {"mean": [0.000005118, 0.000004701, 0.000006795, 0.001706782], "std": [0.002497739, 0.002673519, 0.002499986, 0.001946247]},
+      "prior": {"params": 3, "probabilities": [0.330000, 0.340000, 0.330000], "per_role": {
+        "validation": {"samples": 506221, "brier": 0.663626, "nll": 1.094074, "ece": 0.148692, "accuracy": 0.488692},
+        "probability_calibration": {"samples": 516889, "brier": 0.664186, "nll": 1.094909, "ece": 0.120724, "accuracy": 0.460724},
+        "conformal_calibration": {"samples": 520013, "brier": 0.667434, "nll": 1.099758, "ece": 0.041721, "accuracy": 0.298279},
+        "test": {"samples": 2524677, "brier": 0.662756, "nll": 1.092775, "ece": 0.192184, "accuracy": 0.532184}
+      }},
+      "logistic_regression": {"params": 15, "learning_rate": 0.5, "epochs": 500, "l2": 0.001, "seed": 20261212, "fit_seconds": 16.659, "per_role": {
+        "validation": {"samples": 506221, "brier": 0.620678, "nll": 1.033411, "ece": 0.082167, "accuracy": 0.505400},
+        "probability_calibration": {"samples": 516889, "brier": 0.628996, "nll": 1.044903, "ece": 0.063886, "accuracy": 0.477313},
+        "conformal_calibration": {"samples": 520013, "brier": 0.669606, "nll": 1.101822, "ece": 0.069839, "accuracy": 0.340201},
+        "test": {"samples": 2524677, "brier": 0.599719, "nll": 1.004579, "ece": 0.098223, "accuracy": 0.538636}
+      }}
+    },
+    {
+      "minutes": 1440,
+      "thresholds": {"q33": -0.013791144420, "q67": 0.022847069272},
+      "train_class_counts": {"down": 314231, "flat": 323754, "up": 314231},
+      "train_rows": 952216,
+      "train_rows_skipped": 1504833,
+      "fit_sample": {"rows": 238054, "stride": 4},
+      "normalization": {"mean": [0.000008722, 0.000008786, 0.000007999, 0.001632890], "std": [0.002354281, 0.002354192, 0.002374262, 0.001639161]},
+      "prior": {"params": 3, "probabilities": [0.330000, 0.340001, 0.330000], "per_role": {
+        "validation": {"samples": 492292, "brier": 0.662267, "nll": 1.092045, "ece": 0.216630, "accuracy": 0.556631},
+        "probability_calibration": {"samples": 505568, "brier": 0.662138, "nll": 1.091852, "ece": 0.223095, "accuracy": 0.563095},
+        "conformal_calibration": {"samples": 509043, "brier": 0.665362, "nll": 1.096664, "ece": 0.061910, "accuracy": 0.401911},
+        "test": {"samples": 2428438, "brier": 0.660936, "nll": 1.090058, "ece": 0.283167, "accuracy": 0.623167}
+      }},
+      "logistic_regression": {"params": 15, "learning_rate": 0.5, "epochs": 500, "l2": 0.001, "seed": 20261212, "fit_seconds": 7.070, "per_role": {
+        "validation": {"samples": 492292, "brier": 0.623087, "nll": 1.036860, "ece": 0.152611, "accuracy": 0.551736},
+        "probability_calibration": {"samples": 505568, "brier": 0.625515, "nll": 1.040571, "ece": 0.150582, "accuracy": 0.550763},
+        "conformal_calibration": {"samples": 509043, "brier": 0.656457, "nll": 1.084157, "ece": 0.016750, "accuracy": 0.406353},
+        "test": {"samples": 2428438, "brier": 0.594806, "nll": 0.995709, "ece": 0.199265, "accuracy": 0.619625}
+      }}
+    }
+  ],
+  "limits": [
+    "no temperature scaling, conformal coverage, abstain policy, or backtest cost in this run",
+    "features are the four jeumpa-market log-return and volatility values; no other feature set is measured",
+    "the fit uses every stride-th train row because the full 2.3M-row train split does not fit the command budget; evaluation uses every labelled row of each role",
+    "the split is chronological, so the roles are not class-balanced and the thresholds stay fixed from train",
+    "no small MLP comparison and no Kronos comparison in this run"
+  ]
+}

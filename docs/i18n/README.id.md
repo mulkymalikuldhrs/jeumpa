@@ -127,9 +127,9 @@ kedua detektor hampir buta.
 Fase 3 sudah terukur: kepala keputusan ada sebagai pustaka dan keluarannya
 lolos `schemas/decision.schema.json`; parity ONNX/Rust lulus pada toleransi
 1e-5, replay lintas proses identik, p95 0,0136/0,0698 ms per batch 57 baris,
-dan peak RAM 5.524/6.176 KB pada host 2 vCPU/4 GiB. Yang belum ada: validasi
-keluaran terhadap skema keputusan, dan model time-series; CLI prediksi
-dan endpoint HTTP kecil sudah ada di `jeumpa-serve`. Snapshot ini juga
+dan peak RAM 5.524/6.176 KB pada host 2 vCPU/4 GiB. Validasi keluaran terhadap skema keputusan sudah ada di CLI `decide` dan
+`POST /decision`; yang belum ada adalah envelope `state`/`question`, model
+time-series, dan serving produksi. Snapshot ini juga
 tidak memuat implementasi attention maupun crate `jeumpa-aceh`;
 dokumentasi lama menyebutnya ada, dan itu keliru. `main` dibaca pada
 2026-12-10 di ketiga host dan mengembalikan commit yang sama di GitHub,
@@ -142,9 +142,10 @@ push. Branch `gate3-replay-offline` dibaca pada hari yang sama dengan
 ## Pakai sekarang
 
 Ada CLI kecil (`jeumpa-serve predict`) dan endpoint HTTP kecil
-(`POST /predict`). API keputusan yang divalidasi skema belum ada, jadi Gate
-6 masih terbuka. Bagian lain yang sudah jalan adalah library Rust, CLI itu,
-dan contoh yang mereproduksi run tercatat.
+(`POST /predict`). API keputusan yang divalidasi skema sudah ada lewat
+`decide` dan `POST /decision`, dan Gate 6 lulus dengan batas. Bagian lain
+yang sudah jalan adalah library Rust, CLI itu, dan contoh yang
+mereproduksi run tercatat. Daftar periksa rilis: `docs/release.md`.
 Semua perintah ini berjalan offline dan hanya butuh toolchain Rust:
 
 ```bash
@@ -233,8 +234,8 @@ tindakan lanjutan.
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **lulus dengan batas**: parity 1e-5, replay lintas proses identik, p95 0,0136/0,0698 ms dan ~6 MB RAM, replay offline identik; host 2 vCPU/4 GiB dan graph kecil |
 | 4 · Hierarchical/NCM | model bertingkat hanya jika terbukti bermanfaat | riset opsional: Tahap A terukur (`runs/008-ncm-tokenizer/`); Tahap B diukur pada 10 seed dan **dihentikan** — NLL 0,751/0,228 versus 0,671/0,119 untuk baseline Gate 1, jadi Gate 4 tetap terbuka (`runs/004-ncm-baseline/`, kanonik; arsip run pertama di `runs/009-ncm-baseline/`). Sapuan ukuran codebook (`runs/016-codebook-size-sweep/`) menurunkan MSE test di setiap langkah pada 10/10 seed (13,49 pada 1 level × 8 entri menjadi 5,28 pada 3 × 32, 2.880 parameter), tetapi imbalan per parameter turun sekitar 23 kali, dan 3 level × 8 entri (720 parameter, MSE 7,65) mengalahkan 1 level × 32 entri (960 parameter, MSE 10,66). Probe kelas (`runs/017-tokenization-probe/`) mempertahankan akurasi 0,9509 versus 0,9649 pada fitur asli, tetapi NLL memburuk menjadi 0,201 dari 0,119 dan Brier menjadi 0,083 dari 0,055 |
 | 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | **berjalan**: target, horizon (5/60/1.440 menit), dan split kronologis per tahun dengan embargo satu hari sudah terukur pada dataset Bitstamp yang dipin (`runs/015-phase5-split/`); baseline, biaya backtest, dan model belum ada, jadi Gate 5 tetap `[ ]` |
-| 6 · Serving | structured API dan CLI; WASM belakangan | **dimulai**: `jeumpa-serve predict` dan `POST /predict` memuat bundle lalu menilai satu baris JSON; `decide` dan `POST /decision` mengeluarkan objek keputusan yang diperiksa terhadap `schemas/decision.schema.json` (61 tes, satu lewat soket sungguhan, satu kompatibilitas protokol); envelope `state`/`question`, banyak koneksi sekaligus, TLS, dan WASM belum ada, jadi Gate 6 tetap terbuka |
-| 7 · Agent tools | sandbox, diff review, audit log | ditunda |
+| 6 · Serving | structured API dan CLI; WASM belakangan | **lulus dengan batas**: `jeumpa-serve predict` dan `POST /predict` memuat bundle lalu menilai satu baris JSON; `decide` dan `POST /decision` mengeluarkan objek keputusan yang diperiksa terhadap `schemas/decision.schema.json` (61 tes, satu lewat soket sungguhan); jalur keputusan berjalan di `unshare -rn` (`runs/022-decision-offline/`). Envelope `state`/`question`, banyak koneksi sekaligus, TLS, autentikasi, batas laju, dan WASM belum ada |
+| 7 · Agent tools | sandbox, diff review, audit log | **kerangka lulus dengan batas**: `jeumpa-agent` membatasi satu akar direktori, menulis unified diff untuk setiap perubahan, menolak apply tanpa review, dan menyimpan audit log berantai SHA-256 (`runs/023-agent-sandbox/`, 24 tes) |
 
 Daftar tugas: [`TODO.md`](../../TODO.md). Syarat gate:
 [`docs/criteria.md`](../criteria.md). Keputusan: [`docs/adr/`](../adr/).

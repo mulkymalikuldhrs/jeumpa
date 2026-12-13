@@ -130,9 +130,10 @@ time-series; CLI prediksi dan endpoint HTTP ubeut ka na lam `jeumpa-serve`.
 ## Pakai jinoe
 
 Na CLI ubeut (`jeumpa-serve predict`) ngon endpoint HTTP ubeut
-(`POST /predict`). API keputusan nyang ka geupeuriksa ngon skema gohlom
-na, jadi Gate 6 mantong teuhah. Bagian laen nyang ka jalan nyan library
-Rust, CLI nyan, ngon contoh nyang geuulang run nyang ka geucatat. Mandum
+(`POST /predict`). API keputusan nyang ka geupeuriksa ngon skema ka na
+lewat `decide` ngon `POST /decision`, dan Gate 6 lulus ngon batas. Bagian
+laen nyang ka jalan nyan library Rust, CLI nyan, ngon contoh nyang
+geuulang run nyang ka geucatat. Daftar pariksa rilis: `docs/release.md`. Mandum
 paréntah nyoe jalan offline dan hanya peureulèe toolchain Rust:
 
 ```bash
@@ -226,8 +227,8 @@ geutuléh, hasil geupeugah keu po proyek, ngon bukti lam commit.
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **lulus ngon batas**: parity 1e-5, replay lintas proses saban, p95 0,0136/0,0698 ms dan ~6 MB RAM, replay offline saban; host 2 vCPU/4 GiB ngon graph ubeut |
 | 4 · Hierarchical/NCM | hanya meunyoe benchmark geubuktikan manfaat | riset opsional: Tahap A ka-ukur (`runs/008-ncm-tokenizer/`); Tahap B ka-ukur bak 10 seed dan **geupeuhe** — NLL 0,751/0,228 lawan 0,671/0,119 baseline Gate 1, jadi Gate 4 mantong teuhah (`runs/004-ncm-baseline/`, kanonik; arsip run pertama bak `runs/009-ncm-baseline/`). Sapuan ukuran codebook (`runs/016-codebook-size-sweep/`) geupeutren MSE uji bak tiep langkah bak 10/10 seed (13,49 bak 1 level × 8 entri jeuet keu 5,28 bak 3 × 32, 2.880 parameter), tapi imbalan per parameter tren sikitar 23 go, dan 3 level × 8 entri (720 parameter, MSE 7,65) lawan 1 level × 32 entri (960 parameter, MSE 10,66) leubeh get. Probe kelas (`runs/017-tokenization-probe/`) meukeusud akurasi 0,9509 lawan 0,9649 bak fitur asli, tapi NLL jeuet leubeh brôk u 0,201 dari 0,119 dan Brier u 0,083 dari 0,055 |
 | 5 · Domain extension | time-series/pasar, backtest, anti-leakage, risk gate | **teungoh geujalankan**: target, horizon (5/60/1.440 menit), ngon split kronologis meunutoi thon ngon embargo saboh uroe ka-ukur bak dataset Bitstamp nyang geupin (`runs/015-phase5-split/`); baseline, biaya backtest, ngon model gohlom na, jadi Gate 5 mantong `[ ]` |
-| 6 · Serving | API terstruktur dan CLI; WASM leupah | **ka geupeumula**: `jeumpa-serve predict` ngon `POST /predict` geumuah bundle dan geunilai saboh baris JSON; `decide` ngon `POST /decision` geupeuwoe objek keputusan nyang geupeuriksa ngon `schemas/decision.schema.json` (61 tes, saboh lewat soket); envelope `state`/`question`, leubeh nibak saboh koneksi, TLS, ngon WASM gohlom na, jadi Gate 6 mantong teuhah |
-| 7 · Agent tools | sandbox, diff review, audit log | teuhah |
+| 6 · Serving | API terstruktur dan CLI; WASM leupah | **lulus ngon batas**: `jeumpa-serve predict` ngon `POST /predict` geumuah bundle dan geunilai saboh baris JSON; `decide` ngon `POST /decision` geupeuwoe objek keputusan nyang geupeuriksa ngon `schemas/decision.schema.json` (61 tes, saboh lewat soket); jalur keputusan geujalankan di `unshare -rn` (`runs/022-decision-offline/`). Envelope `state`/`question`, leubeh nibak saboh koneksi, TLS, autentikasi, ngon WASM gohlom na |
+| 7 · Agent tools | sandbox, diff review, audit log | **kerangka lulus ngon batas**: `jeumpa-agent` membatasi saboh akar direktori, geupeutuléh unified diff keu tiep perubahan, geutulak apply tanpa review, dan geusimpan audit log berantai SHA-256 (`runs/023-agent-sandbox/`, 24 tes) |
 
 Dokumen utama: [README](../../README.md). Daftar tugas:
 [`TODO.md`](../../TODO.md). Syarat gate:

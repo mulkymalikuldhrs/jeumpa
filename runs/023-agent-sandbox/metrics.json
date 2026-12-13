@@ -1,0 +1,48 @@
+{
+  "session": "023-agent-sandbox",
+  "date": "2026-12-13",
+  "command": "./scripts/agent-sandbox.sh",
+  "host": {"cpu_vendor": "GenuineIntel", "cores": 4, "mem_total_kb": 8388608},
+  "method": {
+    "isolation": "unshare -rn (network namespace with no interfaces); an egress probe runs first and must fail",
+    "scenario": "audit (empty) -> plan -> apply before review (refused) -> review approve -> apply -> apply twice (refused) -> audit -> four escape attempts",
+    "diff": "line-based unified diff, three lines of context, written to .jeumpa/diffs/txn-0001.diff before any working file changes",
+    "audit": "one JSON line per step in .jeumpa/audit.jsonl; hash = SHA-256 of seq|time|action|txn|detail|prev; first prev is 64 zeros",
+    "sandbox": "one root directory; absolute paths, .., .jeumpa/, and symlinks that leave the root are refused; files are UTF-8 text up to 256 KiB and 32 operations per plan"
+  },
+  "results": {
+    "network_probe": "unreachable",
+    "namespace_exit_code": 0,
+    "audit_before_records": 0,
+    "plan_exit_code": 0,
+    "txn": "txn-0001",
+    "diff_sha256": "09eca08862b2aa35f3d6cc18edfae89c72dc2e6f1539c9ecf83b483960019fef",
+    "notes_sha256_before": "4fdbc441ea7b546100e086ac1e4fc5ae6749b7314311c99db05be450eca12996",
+    "notes_sha256_after": "a07e679bbbc1e39909007f7bb9532bfc632313d2713ca834ae6be4dec2c6543f",
+    "new_file_sha256": "0f15384d18789b1ebf3043dc7b6bc27273c8576373fbeb6f3e15854b588141c0",
+    "apply_before_review_exit_code": 2,
+    "review_exit_code": 0,
+    "apply_exit_code": 0,
+    "apply_twice_exit_code": 2,
+    "audit_records": 3,
+    "audit_head": "352be5e4875dbb4aea235c47423af84ea3f1077806dd3ff76ff5b43e8f8a3639",
+    "audit_verify_exit_code": 0,
+    "escapes": {
+      "parent_traversal_exit_code": 2,
+      "absolute_path_exit_code": 2,
+      "outside_symlink_exit_code": 2,
+      "audit_directory_exit_code": 2,
+      "outside_file_sha256_before": "f660a7996deacfbc7560e4240054a8ad82eb02fe25a95064257e07084bcacb85",
+      "outside_file_sha256_after": "f660a7996deacfbc7560e4240054a8ad82eb02fe25a95064257e07084bcacb85",
+      "outside_file_unchanged": true,
+      "absolute_target_created": false
+    }
+  },
+  "limits": [
+    "audit timestamps make the head hash differ between runs; the diff hash is stable",
+    "apply validates every base hash first, but a disk error partway through a write is not rolled back",
+    "the diff layer handles UTF-8 text only, up to 256 KiB per file and 32 operations per plan",
+    "the sandbox limits the agent library; it is not an OS jail, so a separate process could still reach the host",
+    "review is a recorded name, not an authenticated identity"
+  ]
+}

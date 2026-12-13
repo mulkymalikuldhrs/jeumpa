@@ -3,9 +3,28 @@
 Mengikuti Keep a Changelog. Versi naik setelah gate lulus, bukan setelah
 setiap perubahan dokumentasi.
 
-## [Unreleased]
+## [0.2.0] — 2026-12-13
+
+Rilis pertama yang bisa dipasang: satu biner `jeumpa-serve` dengan CLI dan
+HTTP untuk prediksi dan keputusan, dan satu biner `jeumpa-agent` untuk
+perubahan berkas yang dibatasi sandbox. Gate 0–3 dan 6 lulus dengan batas,
+kerangka Gate 7 lulus dengan batas, Gate 4 dan 5 tetap terbuka. Versi ini
+menaikkan `[workspace.package].version` dari 0.1.0 ke 0.2.0. Daftar periksa
+rilis, batas, dan langkah tag ada di `docs/release.md`.
 
 ### Added
+- Kerangka agen Gate 7 di crate baru `jeumpa-agent` (ADR-0009): sandbox
+  satu akar direktori, unified diff untuk setiap perubahan, review manusia,
+  dan audit log berantai SHA-256. `plan` menulis diff tanpa menyentuh berkas
+  kerja; `apply` menolak tanpa review `approve` dan menolak bila berkas
+  berubah sejak usul. `review` hanya bisa sekali per transaksi; `audit`
+  membaca ulang rantai dari disk. Crate ini tanpa dependensi pihak ketiga
+  (SHA-256 dari `jeumpa-core`, pembaca JSON dari `jeumpa-onnx`), tanpa kode
+  jaringan (`tests/no_network.rs`), dan tidak mengubah jalur keputusan
+  Fase 6. Bukti: `runs/023-agent-sandbox/` (`metrics.json`, `changes.diff`,
+  `audit.jsonl`, `REPORT.md`) dari `./scripts/agent-sandbox.sh`, yang
+  menjalankan alur penuh di dalam `unshare -rn` setelah probe TCP keluar
+  gagal; empat percobaan keluar ditolak dengan kode 2.
 - `jeumpa-serve decide`: CLI yang memuat bundle dan mencetak objek keputusan
   sesuai `schemas/decision.schema.json` (`prediction`, `uncertainty`,
   `decision`, `metadata`). Probabilitas dari graph, `prediction_set` satu
@@ -77,6 +96,12 @@ diperiksa sebelum dikirim. Policy dari badan dengan `threshold` dan
   (47 tes di crate `jeumpa-serve`).
 
 ### Changed
+- README diperbaiki agar tidak lagi menyatakan bahwa API keputusan belum ada
+  atau Gate 6 masih terbuka; kedua pernyataan itu tidak benar sejak
+  `decide` dan `POST /decision` dikirim. Bagian "Ship it" dan peta dokumen
+  ditambahkan, roadmap Gate 6 menjadi "passed with stated limits", dan
+  baris status "not established" hanya menyebut hal yang memang belum ada.
+- `docs/release.md` ditambahkan sebagai daftar periksa rilis dan rollback.
 - Lima README terjemahan (`docs/i18n/`) diselaraskan dengan README
   Inggris. Bagian "Pakai sekarang" sekarang ada di kelimanya: Aceh,
   中文, Русский, dan 日本語 mendapat bagian baru (Indonesia sudah punya,

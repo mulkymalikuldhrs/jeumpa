@@ -1,0 +1,15 @@
+[package]
+name = "jeumpa-agent"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# SHA-256 for the audit chain and for staleness checks. In-workspace, no new
+# third-party dependency.
+jeumpa-core = { path = "../jeumpa-core" }
+# Minimal JSON reader for the plan file and the audit log. Parser only; this
+# crate has no network code (tests/no_network.rs).
+jeumpa-onnx = { path = "../jeumpa-onnx" }

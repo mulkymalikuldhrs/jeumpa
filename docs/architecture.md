@@ -93,6 +93,9 @@ dengan tes kontrak; jangan mengklaim modul tersebut sudah ada.
 - `jeumpa-market`: split kronologis dan anti-lookahead Fase 5 sudah ada;
   adapter time-series lain, backtest, dan risk gate domain belum.
 - `jeumpa-serve`: CLI dan API structured inference.
+- `jeumpa-agent`: kerangka Gate 7 — sandbox satu akar, unified diff,
+  review manusia, dan audit log berantai hash (ADR-0009). Tidak dipakai
+  `jeumpa-serve` dan tidak menyentuh jalur keputusan.
 
 Crate `jeumpa-serve` masih kerangka kosong; `jeumpa-market` baru berisi
 fondasi split, belum backtest atau risk gate. Pembanding eksternal Laya dan Kronos berjalan di `train/`, bukan

@@ -3,12 +3,20 @@
 version = 4
 
 [[package]]
+name = "jeumpa-agent"
+version = "0.2.0"
+dependencies = [
+ "jeumpa-core",
+ "jeumpa-onnx",
+]
+
+[[package]]
 name = "jeumpa-core"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "jeumpa-decide"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jeumpa-core",
  "jeumpa-onnx",
@@ -16,7 +24,7 @@ dependencies = [
 
 [[package]]
 name = "jeumpa-market"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jeumpa-core",
  "jeumpa-decide",
@@ -24,7 +32,7 @@ dependencies = [
 
 [[package]]
 name = "jeumpa-ncm"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jeumpa-core",
  "jeumpa-decide",
@@ -32,14 +40,14 @@ dependencies = [
 
 [[package]]
 name = "jeumpa-onnx"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jeumpa-core",
 ]
 
 [[package]]
 name = "jeumpa-serve"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jeumpa-core",
  "jeumpa-decide",

@@ -57,12 +57,19 @@ Parameter count includes every learned neural component loaded for one inference
 
 ## Use it now
 
-A small CLI (`jeumpa-serve predict`) and a small HTTP endpoint
-(`POST /predict`) exist. A decision API that validates its output against
-the schema does not exist yet, so Gate 6 stays open. The working parts are
-the Rust libraries, that CLI, the endpoint, and the examples that
-reproduce the recorded runs. Everything below runs offline and needs only
-a Rust toolchain:
+This snapshot ships one server binary, `jeumpa-serve`, with two modes:
+`predict` returns probabilities and a class, `decide` returns a decision
+object checked against `schemas/decision.schema.json`. Both work on the
+command line and over HTTP. A second binary, `jeumpa-agent`, proposes file
+changes inside one directory, writes a diff for review, and records every
+step in a hash-chained audit log.
+
+Gates 0–3 and 6 pass with the written limits, and the Gate 7 skeleton
+passes with its limits. Gates 4 and 5 stay open because their evidence is
+negative or missing. Read `docs/criteria.md` for the exact wording, and
+`docs/release.md` for the release checklist.
+
+Everything here runs offline and needs only a Rust toolchain:
 
 ```bash
 cargo test --all                                               # every test
@@ -108,6 +115,58 @@ Docker, systemd, and per-protocol examples are in
 [`docs/deploy.md`](docs/deploy.md). Working configs for opencode,
 NullClaw, and ZeroClaw are in [`docs/integrations.md`](docs/integrations.md).
 
+## Ship it
+
+The current release is **0.2.0** (`git tag v0.2.0`). Build the release
+binaries, run the checks, then start the server:
+
+```bash
+cargo build --release -p jeumpa-serve -p jeumpa-agent
+./scripts/verify.sh                         # fmt, clippy, all tests, MSRV
+FEATURES="$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)"
+./target/release/jeumpa-serve decide --bundle runs/002-wdbc-baseline \
+  --json "{\"features\":[$FEATURES]}"
+./target/release/jeumpa-serve serve --bundle runs/002-wdbc-baseline --addr 127.0.0.1:8080
+curl -s http://127.0.0.1:8080/health
+```
+
+Docker builds the same binary into a small image:
+
+```bash
+docker build -t jeumpa-serve .
+docker run --rm -p 8080:8080 jeumpa-serve
+```
+
+The sandboxed agent runs like this:
+
+```bash
+./target/release/jeumpa-agent plan   --root ./work --plan plan.json --out plan.diff
+./target/release/jeumpa-agent review --root ./work --txn txn-0001 --approve --reviewer alice
+./target/release/jeumpa-agent apply  --root ./work --txn txn-0001
+./target/release/jeumpa-agent audit  --root ./work
+```
+
+Before a release: `./scripts/verify.sh`, one evidence run per changed gate,
+and `docs/release.md`. Deploy details: `docs/deploy.md`. Mirror sync:
+`scripts/sync-remotes.sh` and `docs/mirrors.md`.
+
+## Documentation map
+
+| File | Content |
+|---|---|
+| `docs/criteria.md` | gate definitions and the evidence for each gate |
+| `docs/release.md` | release checklist, artefacts, limits, tag steps |
+| `docs/testing.md` | test levels, metric definitions, all scripts |
+| `docs/deploy.md` | host, Docker, systemd, and route reference |
+| `docs/api.md` | request and response contract for the decision path |
+| `docs/architecture.md` | crates and data flow |
+| `docs/security.md` | threat model and operating limits |
+| `docs/mirrors.md` | how the three hosts are read and synchronized |
+| `docs/adr/` | architecture decisions, one file per decision |
+| `TODO.md` | open tasks, gate by gate |
+| `CHANGELOG.md` | what changed, release by release |
+| `AGENTS.md` | project rules for people and automated agents |
+
 Each example rewrites its own `runs/<session>/metrics.json`. On
 2026-12-10 the two examples above reproduced the committed files with no
 diff. `./scripts/gate3.sh` also needs the pinned data under `data/`.
@@ -129,7 +188,7 @@ diff. `./scripts/gate3.sh` also needs the pinned data under `data/`.
 - Phase 5 groundwork is measured on the pinned Bitstamp 1-minute dataset: 7,852,603 rows, 6,540,184 kept after dropping zero-volume flat bars, a chronological year split (train 2012–2018, then 2019 / 2020 / 2021, test 2022–2026) with a one-day embargo, and six anti-lookahead checks that all pass, including features that stay unchanged when every later close is multiplied by 3 (`runs/015-phase5-split/`). No model, baseline, or backtest cost exists yet, so Gate 5 stays open.
 - Reliability bin counts, mean confidence, and per-bin accuracy are stored in `metrics.json` for before and after calibration on both runs.
 - OOD/unbound baseline: two transparent detectors (unconfidence, standardised-feature RMS) with thresholds fixed on validation at 5% false positives. On the 57-sample test split they flagged 6 (10.5%) and 4 (7.0%) samples. On a real external cohort — WDBC Prognostic (UCI ID 16, CC BY 4.0), same 30 nucleus features, different patients — 156 of 198 rows repeat a WDBC feature vector and are dropped at evaluation time, leaving 42 cases. The confidence detector caught 2 of 42 (FNR 0.952) and the feature-RMS detector 6 of 42 (FNR 0.857): on genuine, same-schema distribution shift both detectors are close to blind, unlike the extreme synthetic corruptions they replaced. Across 10 seeds the external-set detection rate is 0–4.8% for confidence and 4.8–26.2% for feature RMS.
-- Not established: output validation against `schemas/decision.schema.json` (Gate 6), a time-series/market model, and OOD detection strong enough to act on. `jeumpa-serve` has a CLI and a small HTTP endpoint, both tested, and both return probabilities and a class rather than a full decision object. The decision head exists as a library and its output passes `schemas/decision.schema.json`; cross-process replay, latency, peak RAM, and the offline-isolation test are measured under Phase 3 (`runs/006-replay-latency-offline/`).
+- Not established: a time-series/market model (Gate 5), a hierarchical model that beats the baseline (Gate 4), OOD detection strong enough to act on, and production serving. `jeumpa-serve` validates its decision output against `schemas/decision.schema.json` and passes the offline isolation test (`runs/022-decision-offline/`), but it serves one connection at a time, has no TLS, authentication, or rate limit, and is measured on one 62-parameter bundle and one host. Cross-process replay, latency, peak RAM, and the Phase 3 offline test are in `runs/006-replay-latency-offline/`; CLI latency is in `runs/021-cli-latency/`.
 - This snapshot contains no attention implementation and no `jeumpa-aceh` crate. Earlier drafts of this file said otherwise; that was wrong and is corrected here. `main` was read on 2026-12-10 on all three hosts and returned the same commit on GitHub, Codeberg, and GitLab; every push was a fast-forward and no force push was used. The branch `gate3-replay-offline` was read the same day with `git ls-remote` and was `414da23` on GitHub, GitLab, Codeberg, and `origin` — the same commit the local ref holds, and an ancestor of `main`. Read the hashes again before quoting them (`docs/mirrors.md`).
 
 ## Architecture at a glance
@@ -164,8 +223,8 @@ One phase, one gate. A gate passes only when all five exist: green tests, metric
 | 3 · Rust inference | ONNX contract/export/load, Python↔Rust parity, replay, latency/RAM | **passed with stated limits**: contract/export/parity for linear and MLP, cross-process replay identical, p95 0.014/0.070 ms and ~6 MB resident RAM, offline replay identical. Measured on a 2 vCPU/4 GiB host, small graphs only |
 | 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research: Stage A measured (`runs/008-ncm-tokenizer/`); Stage B coarse-to-fine and early exit measured on 10 seeds and **stopped** — NLL 0.751/0.228 vs 0.671/0.119 for the Gate 1 baseline, so Gate 4 stays open. Canonical evidence: `runs/004-ncm-baseline/` (the 2026-12-06 rerun at the path ADR-0006 §7 requires). `runs/009-ncm-baseline/` keeps the 2026-12-05 first run as a record; its per-seed numbers are identical and only `session`, latency and session metadata differ. The codebook size sweep (`runs/016-codebook-size-sweep/`) lowers test MSE at every step in 10/10 seeds (13.49 at 1 level × 8 entries to 5.28 at 3 × 32, 2,880 parameters), but reward per parameter falls about 23×, and 3 levels × 8 entries (720 parameters, MSE 7.65) beats 1 level × 32 entries (960 parameters, MSE 10.66). The class probe (`runs/017-tokenization-probe/`) keeps accuracy 0.9509 against 0.9649 on raw features, but NLL worsens to 0.201 from 0.119 and Brier to 0.083 from 0.055 |
 | 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | **in progress**: target, horizon (5/60/1,440 minutes) and a chronological year split with a one-day embargo are measured on the pinned Bitstamp dataset (`runs/015-phase5-split/`); no baseline, backtest cost, or model yet, so Gate 5 stays open |
-| 6 · Serving | structured API, CLI; WASM after runtime stability | **started**: `jeumpa-serve predict` and `POST /predict` load a bundle and score one JSON row; `decide` and `POST /decision` emit a decision object checked against `schemas/decision.schema.json` (61 tests, one over a real socket); the `state`/`question` envelope, more than one connection at a time, TLS, and WASM are not done, so Gate 6 stays open |
-| 7 · Agent tools | sandbox, diff review, audit log | deferred |
+| 6 · Serving | structured API, CLI; WASM after runtime stability | **passed with stated limits**: `jeumpa-serve predict` and `POST /predict` load a bundle and score one JSON row; `decide` and `POST /decision` emit a decision object checked against `schemas/decision.schema.json` (61 tests, one over a real socket); the decision path runs under `unshare -rn` (`runs/022-decision-offline/`). The `state`/`question` envelope, more than one connection at a time, TLS, authentication, rate limits, and WASM are not done |
+| 7 · Agent tools | sandbox, diff review, audit log | **skeleton passed with stated limits**: `jeumpa-agent` restricts one root directory, turns every change into a unified diff, refuses to apply without an approved review, and keeps a SHA-256 hash-chained audit log (`runs/023-agent-sandbox/`, 24 tests). The sandbox limits the library, not the kernel; review is a recorded name; no action-selecting loop yet. The Phase 6 decision path is unchanged |
 
 Detailed tasks: [`TODO.md`](TODO.md). Gate definitions: [`docs/criteria.md`](docs/criteria.md). Decision history: [`docs/adr/`](docs/adr/).
 
@@ -177,6 +236,7 @@ crates/jeumpa-decide/    probability · calibration · conformal · decisions
 crates/jeumpa-ncm/       residual-VQ tokenizer + stage-B predictor (measured, stopped)
 crates/jeumpa-market/    time-series split · anti-lookahead · backtest and risk gate planned
 crates/jeumpa-serve/     CLI predict + HTTP: /predict, OpenAI, Anthropic, Ollama, System One shapes
+crates/jeumpa-agent/     sandbox · unified diff · review · hash-chained audit log (Gate 7 skeleton)
 train/                   Python ONLY for training and evaluation (ADR-0002)
 docs/                    architecture · design · criteria · ADR · i18n
 configs/ schemas/        model/data configs · validated output schemas

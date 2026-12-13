@@ -1,7 +1,8 @@
 # API — structured probabilistic inference
 
-Kontrak ini mendeskripsikan target API. Endpoint belum dianggap
-terimplementasi sampai Gate serving lulus.
+Kontrak ini mendeskripsikan target API. Gate 6 sudah lulus dengan batas
+(lihat `docs/criteria.md`): bagian response sudah dihasilkan hari ini,
+sedangkan envelope request `state`/`question` belum diimplementasikan.
 
 Bentuk **response** di bawah sudah dihasilkan hari ini oleh perintah CLI
 `jeumpa-serve decide --bundle <dir> --json '<baris>'` dan oleh

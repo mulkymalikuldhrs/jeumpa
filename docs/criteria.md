@@ -258,10 +258,41 @@ bundle WDBC (62 parameter) pada satu host.
   bukti model yang makin baik: belum ada training ulang dari data itu, dan
   belum ada angka akurasi dari data interaksi.
 
-## Gate 7 · Agent
-- [ ] Sandbox membatasi filesystem dan network.
-- [ ] Semua perubahan menghasilkan diff.
-- [ ] Audit log dan human review tersedia.
+## Gate 7 · Agent — PASSED dengan batas (kerangka)
+
+Dimulai 2026-12-13 sebagai kerangka di crate baru `jeumpa-agent`. Jalur
+keputusan Fase 6 (`jeumpa-serve`) tidak diubah dan tidak bergantung pada
+crate ini; keputusan desainnya di ADR-0009.
+
+- [x] Sandbox membatasi filesystem dan network. `Sandbox` memakai satu akar
+direktori yang dikanonikalisasi. Jalur absolut, `..`, `.jeumpa/`, symlink
+yang keluar akar (termasuk symlink menggantung), berkas bukan UTF-8, dan
+berkas di atas 256 KiB ditolak. Tidak ada kode jaringan di crate ini;
+`tests/no_network.rs` memeriksa sumber dan manifest, dan
+`./scripts/agent-sandbox.sh` menjalankan seluruh alur di dalam `unshare -rn`
+setelah probe TCP keluar gagal (`unreachable`). Bukti:
+`runs/023-agent-sandbox/metrics.json` — probe gagal, empat percobaan keluar
+(`../`, absolut, symlink, `.jeumpa/`) ditolak dengan kode 2, dan berkas di
+luar sandbox tetap `keep`.
+- [x] Semua perubahan menghasilkan diff. `plan` hanya membaca dan menulis
+unified diff tiga baris konteks ke `.jeumpa/diffs/<txn>.diff`; berkas kerja
+baru berubah pada `apply`. Diff uji: `runs/023-agent-sandbox/changes.diff`
+(dua berkas, SHA-256 `09eca088…19fef`), dan `apply` menolak bila isi berkas
+berubah sejak usul (tes `a_changed_file_makes_the_plan_stale`).
+- [x] Audit log dan human review tersedia. Setiap langkah menulis satu baris
+JSON ke `.jeumpa/audit.jsonl` dengan rantai hash SHA-256; log dibaca ulang
+dan diverifikasi saat dibuka, dan satu baris yang disunting membuatnya
+gagal (`tests/agent.rs::edited_audit_log_fails_to_reopen`). `apply` menolak
+sebelum review `approve` tercatat (kode 2) dan menolak penerapan kedua.
+Bukti: `runs/023-agent-sandbox/audit.jsonl` (3 catatan: plan, review,
+apply; verifikasi keluar 0, head `352be5e4…8a3639`).
+
+**Batas:** sandbox membatasi pustaka agen, bukan kernel — ini bukan jail OS;
+review hanya mencatat nama, belum ada identitas terautentikasi; `apply`
+tidak atomik terhadap galat disk; hanya teks UTF-8 sampai 256 KiB dan 32
+operasi per rencana; belum ada tool loop atau model pemilih tindakan. Angka
+head audit berubah antar-jalan karena waktu, jadi hanya hash diff yang bisa
+dibandingkan antar-run.
 
 ## Catatan metrik
 

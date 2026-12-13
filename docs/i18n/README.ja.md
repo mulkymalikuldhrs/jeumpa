@@ -124,8 +124,9 @@ attention と hierarchical モデルは研究オプションのままで、確�
 
 小さな CLI（`jeumpa-serve predict`）と小さな HTTP エンドポイント
 （`POST /predict`）があります。schema 検証付きの decision API は
-まだないため、Gate 6 は未達のままです。動いているのは Rust ライブラリ、
-その CLI、そして記録済み run を再現する例です。以下のコマンドはすべて
+`decide` と `POST /decision` で利用でき、Gate 6 は明示した制限付きで
+通過しています。動いているのは Rust ライブラリ、その CLI、そして
+記録済み run を再現する例です。リリース手順は `docs/release.md`。以下のコマンドはすべて
 offline で動き、Rust toolchain だけが必要です：
 
 ```bash
@@ -217,8 +218,8 @@ conformal が宣言した仮定の下で候補集合を作り、decision head �
 | 3 · Rust inference | ONNX、parity、replay、latency/RAM | **条件付き合格**：parity 1e-5、プロセス間 replay 一致、p95 0.0136/0.0698 ms、~6 MB RAM、オフライン replay 一致。2 vCPU/4 GiB ホスト、小規模グラフ |
 | 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究：Stage A は実測済み（`runs/008-ncm-tokenizer/`）；Stage B は 10 seed で実測して**停止**。NLL 0.751/0.228 対 Gate 1 baseline 0.671/0.119 のため Gate 4 は未達のまま（`runs/004-ncm-baseline/` が正、初回実行は `runs/009-ncm-baseline/` に保存）。codebook サイズのスイープ（`runs/016-codebook-size-sweep/`）は 10/10 seed のすべての段階で test MSE を下げた（1 level × 8 entries の 13.49 から 3 × 32・2,880 parameter の 5.28 へ）。ただし parameter 当たりの利得は約 23 倍低下し、3 level × 8 entries（720 parameter、MSE 7.65）は 1 level × 32 entries（960 parameter、MSE 10.66）より良い。クラス probe（`runs/017-tokenization-probe/`）は精度を 0.9509 に保つ（元の特徴量では 0.9649）が、NLL は 0.119 から 0.201 へ、Brier は 0.055 から 0.083 へ悪化した |
 | 5 · Domain extension | time-series/market、backtest、anti-leakage、risk gate | **進行中**：固定した Bitstamp データで target、horizon（5/60/1440 分）、年暦ごとの時系列 split と 1 日 embargo を測定済み（`runs/015-phase5-split/`）。baseline、backtest コスト、モデルは未実施のため Gate 5 は未達 |
-| 6 · Serving | structured API、CLI。WASM は後 | **着手**：`jeumpa-serve predict` と `POST /predict` が bundle を読み、1 行の JSON を採点します。`decide` と `POST /decision` は `schemas/decision.schema.json` で検証した決定オブジェクトを返します（61 テスト、1 つは実ソケット経由）。`state`/`question` エンベロープ、同時接続、TLS、WASM は未実装のため Gate 6 は未達 |
-| 7 · Agent tools | sandbox、diff review、audit log | 保留 |
+| 6 · Serving | structured API、CLI。WASM は後 | **明示した制限付きで通過**：`jeumpa-serve predict` と `POST /predict` が bundle を読み、1 行の JSON を採点します。`decide` と `POST /decision` は `schemas/decision.schema.json` で検証した決定オブジェクトを返します（61 テスト、1 つは実ソケット経由）。決定経路は `unshare -rn` で動作します（`runs/022-decision-offline/`）。`state`/`question` エンベロープ、同時接続、TLS、認証、レート制限、WASM は未実装 |
+| 7 · Agent tools | sandbox、diff review、audit log | **骨格は明示した制限付きで通過**：`jeumpa-agent` は単一ルートを制限し、すべての変更を unified diff にし、review なしの apply を拒否し、SHA-256 ハッシュチェーンの audit log を保存します（`runs/023-agent-sandbox/`、24 テスト） |
 
 詳細は [英語版 README](../../README.md)、[`TODO.md`](../../TODO.md)、
 [`docs/criteria.md`](../criteria.md)、[`docs/adr/`](../adr/) を参照。

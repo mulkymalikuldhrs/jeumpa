@@ -4,6 +4,22 @@ Jeumpa is intended to have mirrors on GitHub, GitLab, and Codeberg.
 A mirror is valid only when the intended refs and commit histories have
 been reconciled; similar repository names do not prove synchronization.
 
+## Observed state (2026-12-13, release 0.2.0)
+
+The 0.2.0 release commit and tag `v0.2.0` were pushed to GitHub, GitLab,
+and Codeberg with a plain fast-forward push. Each host was then read back
+with authenticated `git ls-remote`; all three reported the same `main`
+commit and the same tag object. No force push was used. The hash itself is
+not pinned here, because the commit that records this paragraph moves
+`main` once more: re-read with
+
+```bash
+git ls-remote --heads github gitlab codeberg
+git ls-remote --tags  github gitlab codeberg 'v0.2.0*'
+```
+
+and compare with `git rev-parse HEAD`.
+
 ## Observed state (2026-12-10)
 
 After the documentation pass was pushed on 2026-12-10, authenticated

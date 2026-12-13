@@ -297,11 +297,40 @@ Dataset, target, horizon, dan aturan pembanding ditetapkan di ADR-0007
   menaikkan status gate tanpa angka di `runs/`.
 - [ ] WASM hanya setelah runtime CPU stabil.
 
-## Fase 7 · Agen dan tooling — DEFERRED
-- [ ] Tool loop dalam sandbox.
-- [ ] Diff review wajib.
-- [ ] Audit log dan izin eksplisit.
-- [ ] Tidak ada akses otomatis ke uang nyata atau kredensial.
+## Fase 7 · Agen dan tooling — KERANGKA SELESAI (dengan batas)
+
+Crate `jeumpa-agent` (ADR-0009) berisi sandbox, diff, audit, dan alur
+usul → review → terapkan. Bukti: `runs/023-agent-sandbox/`.
+
+- [x] Tool loop dalam sandbox: CLI `plan`, `review`, `apply`, `audit`
+  berjalan pada satu akar direktori; jalur absolut, `..`, `.jeumpa/`, dan
+  symlink keluar ditolak. Alur penuh dijalankan di `unshare -rn` setelah
+  probe keluar gagal (`runs/023-agent-sandbox/metrics.json`). Batas: ini
+  kerangka, belum ada model pemilih tindakan.
+- [x] Diff review wajib: `plan` menulis unified diff tanpa mengubah berkas
+  kerja, dan `apply` menolak tanpa review `approve` (kode 2) atau bila
+  berkas basi. Diff uji: `runs/023-agent-sandbox/changes.diff`.
+- [x] Audit log dan izin eksplisit: setiap langkah masuk
+  `.jeumpa/audit.jsonl` dengan rantai hash SHA-256; menyunting satu baris
+  membuat log gagal dibuka. Review dicatat dengan nama, dan penerapan kedua
+  ditolak.
+- [x] Tidak ada akses otomatis ke uang nyata atau kredensial: crate tidak
+  membaca kredensial, tidak memakai jaringan, dan hanya menulis teks di
+  dalam akar sandbox.
+- [ ] Tool loop yang memilih tindakan sendiri, diff binari/rename, review
+  dengan identitas terautentikasi, dan rollback atomik — belum ada.
+
+## Rilis 0.2.0 — SIAP KIRIM (dengan batas)
+- [x] Versi workspace 0.2.0 dan entri `CHANGELOG.md` untuk rilis ini.
+- [x] `docs/release.md`: artefak, daftar periksa, langkah tag, batas, rollback.
+- [x] README berisi ringkasan pakai, shipping, peta dokumen, dan batas; enam
+  README bahasa tidak lagi menyatakan Gate 6 terbuka atau Gate 7 ditunda.
+- [x] `docs/api.md` menyebut Gate 6 lulus dengan batas, bukan target kosong.
+- [x] `./scripts/verify.sh` hijau sebelum tag.
+- [x] Push fast-forward ke GitHub, GitLab, dan Codeberg, lalu baca ulang
+  `main` dan tag `v0.2.0` di ketiganya (`docs/mirrors.md`).
+- [ ] Rilis 0.3.0: buka lagi bila Gate 4, Gate 5, atau loop pemilih tindakan
+  punya bukti baru di `runs/`.
 
 ## Optimisasi opsional, bukan prioritas
 - [ ] Q4/ternary quantization setelah model baseline ada dan benchmark menunjukkan bottleneck.

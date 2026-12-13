@@ -85,6 +85,7 @@ cargo test --all
 ./scripts/replay-cross.sh  # replay NCM lintas toolchain, target, dan aarch64
 ./scripts/replay-drift.sh  # geseran metrik 10 seed lintas lingkungan
 ./scripts/phase5-split.sh  # split kronologis + uji anti-lookahead (Fase 5)
+./scripts/agent-sandbox.sh  # sandbox, diff, review, audit log (Gate 7)
 ```
 
 Split/leakage time-series: `runs/015-phase5-split/` menjalankan lima peran

@@ -188,7 +188,10 @@ Tidak ada token per token, karena jawabannya satu kelas.
 
 ## Batas
 
-- Satu koneksi dilayani pada satu waktu; tidak ada kumpulan utas.
+- Setiap koneksi dilayani di utasnya sendiri, jadi beberapa koneksi
+  berjalan bersamaan. Jumlah utas tidak dibatasi; server ini untuk satu
+  host kecil. Jalur `--data` tetap serial karena mengubah bundle.
+- Satu permintaan per koneksi; koneksi ditutup setelah balasan.
 - Batas waktu baca dan tulis 5 detik per koneksi.
 - Badan permintaan dibatasi 1 MiB, karena agen mengirim system prompt panjang.
 - Tanpa TLS, tanpa autentikasi, tanpa batas laju, tanpa pencatatan audit.

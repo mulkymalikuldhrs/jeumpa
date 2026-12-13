@@ -73,6 +73,25 @@ benar-benar bisa membangun workspace. rustc 1.85.0 gagal karena
 menjalankan `cargo +1.88.0 check --workspace --all-targets` bila
 toolchain 1.88.0 terpasang, dan melewatinya dengan pesan bila tidak.
 
+## Contoh prediksi
+
+```bash
+# 1. Satu baris dari data yang di-commit, lewat stdin
+printf '{"features":[%s]}\n' "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)" \
+  | cargo run --release -p jeumpa-serve -- predict --bundle runs/002-wdbc-baseline
+
+# 2. Baris yang sama sebagai objek keputusan, diperiksa terhadap skema
+printf '{"features":[%s]}\n' "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)" \
+  | cargo run --release -p jeumpa-serve -- predict --bundle runs/002-wdbc-baseline --decision
+```
+
+Contoh 1 mencetak `probabilities`, `prediction`, dan `prediction_index`.
+Contoh 2 mencetak objek `prediction`/`uncertainty`/`decision`/`metadata`
+sesuai `schemas/decision.schema.json`. Keduanya memakai baris WDBC pertama
+dan bundle yang di-commit, jadi keluarannya bisa dibandingkan. Probabilitas
+di bawah `1e-4` dicetak dengan eksponen (`2.4613577e-26`), bukan deretan
+nol.
+
 ## Batas dan perintah
 
 ```bash
@@ -86,6 +105,7 @@ cargo test --all
 ./scripts/replay-drift.sh  # geseran metrik 10 seed lintas lingkungan
 ./scripts/phase5-split.sh  # split kronologis + uji anti-lookahead (Fase 5)
 ./scripts/agent-sandbox.sh  # sandbox, diff, review, audit log (Gate 7)
+./scripts/agent-action-loop.sh  # loop pemilih tindakan (Gate 7)
 ```
 
 Split/leakage time-series: `runs/015-phase5-split/` menjalankan lima peran

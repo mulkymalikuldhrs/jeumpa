@@ -3,8 +3,7 @@
 Status: **dapat dipakai untuk satu prediksi per baris, dari satu bundle,**
 lewat CLI atau satu endpoint HTTP, dengan objek keputusan sesuai
 `schemas/decision.schema.json`, pencatatan interaksi, checkpoint, dan
-pemulihan model otomatis. Banyak koneksi sekaligus, TLS, dan WASM belum
-ada.
+pemulihan model otomatis. TLS dan WASM belum ada.
 
 Model **tidak** berubah bobot saat inference. Yang berjalan sendiri adalah
 pengumpulan data dan pemulihan ke model yang pernah divalidasi; training
@@ -32,8 +31,11 @@ dokumen ini.
 Keluaran: satu baris JSON.
 
 ```json
-{"model":"logistic_regression","kind":"softmax_regression","session":"002-wdbc-baseline","classes":["benign","malignant"],"probabilities":[0.000000000000000000000000024613577,1],"prediction":"malignant","prediction_index":1,"temperature":0.3993583}
+{"model":"logistic_regression","kind":"softmax_regression","session":"002-wdbc-baseline","classes":["benign","malignant"],"probabilities":[2.4613577e-26,1],"prediction":"malignant","prediction_index":1,"temperature":0.3993583}
 ```
+
+Probabilitas di bawah `1e-4` dicetak dengan eksponen (`2.4613577e-26`),
+juga di `decide` dan di bentuk protokol HTTP.
 
 ### Keputusan terstruktur
 
@@ -58,7 +60,7 @@ menjaganya supaya perbedaan itu tidak berubah diam-diam.
 Keluaran yang benar-benar dicetak (baris WDBC pertama, 12 Desember 2026):
 
 ```json
-{"prediction":{"type":"binary","classes":["benign","malignant"],"probabilities":[2.46e-26,1],"selected":"malignant"},"uncertainty":{"calibrated":false,"calibration_method":null,"prediction_set":["malignant"],"nominal_coverage":null,"unbound":false,"abstain":false,"reason_codes":[]},"decision":{"choice":"malignant","reason_code":"policy_satisfied"},"metadata":{"model":"logistic_regression@002-wdbc-baseline","config_hash":"b55a07de…","schema_version":"1","ms":0}}
+{"prediction":{"type":"binary","classes":["benign","malignant"],"probabilities":[2.4613577e-26,1],"selected":"malignant"},"uncertainty":{"calibrated":false,"calibration_method":null,"prediction_set":["malignant"],"nominal_coverage":null,"unbound":false,"abstain":false,"reason_codes":[]},"decision":{"choice":"malignant","reason_code":"policy_satisfied"},"metadata":{"model":"logistic_regression@002-wdbc-baseline","config_hash":"b55a07de…","schema_version":"1","ms":0}}
 ```
 
 - `probabilities` berasal dari graph bundle. `prediction_set` berisi satu
@@ -118,8 +120,10 @@ Kode balasan:
 | 413 | badan lebih dari 1 MiB |
 
 Server memakai `std::net` saja, tanpa dependensi baru, dan tidak membuka
-koneksi keluar. Batas waktu baca dan tulis 5 detik. Satu koneksi dilayani
-lalu ditutup (`Connection: close`).
+koneksi keluar. Batas waktu baca dan tulis 5 detik. Setiap koneksi
+dilayani di utasnya sendiri, lalu ditutup (`Connection: close`). Jumlah
+utas tidak dibatasi. Jalur `--data` tetap serial karena mengubah bundle
+dan menulis checkpoint.
 
 ## Protokol lain
 
@@ -203,9 +207,13 @@ pernah mengubah bobot sendiri.
 
 ## Yang sudah dibuktikan tes
 
-`cargo test -p jeumpa-serve` menjalankan 61 tes: 11 di `tests/cli.rs`
-(termasuk pemuatan bundle), 16 di `tests/http.rs`, 13 di `tests/compat.rs`,
+`cargo test -p jeumpa-serve` menjalankan 63 tes: 11 di `tests/cli.rs`
+(termasuk pemuatan bundle), 15 di `tests/http.rs`, 13 di `tests/compat.rs`,
 13 di `tests/learn.rs`, dan 8 di `tests/decide.rs`.
+
+Dua tes HTTP terakhir lewat soket sungguhan: satu mengirim dua permintaan
+bersamaan dari dua klien, satu lagi membuktikan koneksi yang dibuka tetapi
+diam tidak menahan koneksi kedua.
 
 1. Bundle tercatat dimuat: nama, jenis, sesi, 30 fitur, dua kelas, T.
 2. Prediksi berupa distribusi: dua nilai, non-negatif, jumlah 1 (toleransi
@@ -258,8 +266,8 @@ Semua tes memakai berkas yang sudah di-commit, bukan fixture sementara.
   selalu satu kelas dan `calibrated` selalu `false`. Policy abstain karena
   itu hanya memakai ambang probabilitas, bukan set conformal.
 - Permintaan belum divalidasi terhadap skema JSON sendiri; baru keluarannya.
-- HTTP-nya kecil: satu koneksi pada satu waktu, tanpa TLS, tanpa autentikasi,
-  tanpa batas laju, dan tanpa pencatatan audit.
+- HTTP-nya kecil: satu utas per koneksi tanpa batas jumlah, tanpa TLS,
+  tanpa autentikasi, tanpa batas laju, dan tanpa pencatatan audit.
 - Protokol OpenAI, Anthropic, dan Ollama hanya dipenuhi sebagian: tidak ada
   token per token, tidak ada `tools`, tidak ada `logprobs`, dan tidak ada
   riwayat percakapan. Yang dibaca hanya satu baris JSON berisi fitur.

@@ -382,7 +382,7 @@ fn render_line(bundle: &Bundle, report: &Report) -> String {
     let probabilities: Vec<String> = report
         .probabilities
         .iter()
-        .map(|value| format!("{value}"))
+        .map(|value| format_probability(*value))
         .collect();
     let classes: Vec<String> = bundle
         .classes()
@@ -431,6 +431,18 @@ pub(crate) fn parse_features(line: &str, expected: usize) -> Result<Vec<f32>, St
         features.push(number as f32);
     }
     Ok(features)
+}
+
+/// Menulis satu probabilitas untuk JSON. Nilai yang sangat kecil memakai
+/// bentuk eksponen (`2.46e-26`), bukan deretan nol yang sulit dihitung.
+/// Ambangnya sama dengan `jeumpa-decide` supaya jalur predict dan decision
+/// mencetak angka dengan cara yang sama.
+pub(crate) fn format_probability(value: f32) -> String {
+    if value != 0.0 && value.abs() < 1.0e-4 {
+        format!("{value:e}")
+    } else {
+        format!("{value}")
+    }
 }
 
 pub(crate) fn escape(value: &str) -> String {
@@ -531,4 +543,17 @@ fn vector_field(
             Ok(number as f32)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_probability;
+
+    #[test]
+    fn tiny_probabilities_print_with_an_exponent() {
+        assert_eq!(format_probability(2.46e-26), "2.46e-26");
+        assert_eq!(format_probability(0.0), "0");
+        assert_eq!(format_probability(0.0001), "0.0001");
+        assert_eq!(format_probability(1.0), "1");
+    }
 }

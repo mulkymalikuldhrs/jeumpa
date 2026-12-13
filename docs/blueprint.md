@@ -91,7 +91,7 @@ Gate 5 tetap `[ ]` dan tidak ada angka model atau backtest yang diklaim.
 → Gate 6.
 
 ## Fase 7 · Agen
-1. Tool loop di sandbox.
+1. Tool loop di sandbox, dengan pemilih tindakan berbasis aturan.
 2. Tidak ada network egress selain yang diizinkan eksplisit.
 3. Semua perubahan menjadi diff.
 4. Human review dan audit log.

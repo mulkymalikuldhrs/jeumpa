@@ -66,9 +66,11 @@ contoh perintah ada di `README.md` bagian "Use it now" dan "Ship it".
   RAM tidak berlaku untuk graph besar.
 - Gate 4 (NCM) dan Gate 5 (time-series) terbuka. Jangan memasarkan fitur
   yang belum punya bukti.
-- Gate 6 lulus dengan batas: satu koneksi, tanpa TLS/autentikasi/batas laju.
+- Gate 6 lulus dengan batas: beberapa koneksi bersamaan (satu utas per
+  koneksi, tanpa batas jumlah), tanpa TLS/autentikasi/batas laju.
 - Gate 7 adalah kerangka: sandbox membatasi pustaka agen, bukan kernel;
-  review hanya nama; belum ada loop pemilih tindakan.
+  review hanya nama; loop pemilih tindakan berbasis aturan, bukan model
+  terlatih.
 - Angka OOD berasal dari kohort eksternal dengan modalitas sama dan masih
   melewatkan lebih dari 85% kasus.
 

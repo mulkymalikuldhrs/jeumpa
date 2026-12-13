@@ -61,6 +61,8 @@ dari 32 operasi harus memecah rencana, bukan menaikkan batas diam-diam.
   dan audit yang disunting.
 - `./scripts/agent-sandbox.sh`: alur penuh di dalam `unshare -rn` setelah
   probe keluar gagal; bukti di `runs/023-agent-sandbox/`.
+- `./scripts/agent-action-loop.sh`: loop pemilih tindakan berbasis aturan di
+  dalam `unshare -rn`; bukti di `runs/024-action-loop/`.
 - `tests/no_network.rs` memeriksa bahwa sumber crate tidak memakai API
   jaringan.
 

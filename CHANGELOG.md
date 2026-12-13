@@ -3,6 +3,40 @@
 Mengikuti Keep a Changelog. Versi naik setelah gate lulus, bukan setelah
 setiap perubahan dokumentasi.
 
+## [Unreleased]
+
+### Fixed
+- Probabilitas di bawah `1e-4` dicetak dengan bentuk eksponen
+  (`2.4613577e-26`) di `jeumpa-serve predict`, `predict --decision`,
+  `decide`, dan bentuk protokol HTTP. Sebelumnya keluarannya deretan nol
+  sepanjang 27 digit. Ambangnya sama di `jeumpa-decide` dan `jeumpa-serve`,
+  dan ada tes di kedua crate.
+- `docs/testing.md` kini memuat perintah `jeumpa-serve predict` beserta dua
+  contoh yang bisa dijalankan, dan skrip `agent-action-loop.sh`.
+
+### Changed
+- Server HTTP `jeumpa-serve` melayani beberapa koneksi sekaligus: setiap
+  koneksi berjalan di utasnya sendiri dan `Bundle` dipakai bersama tanpa
+  kunci karena hanya dibaca. Tidak ada dependensi baru. Jalur `--data`
+  tetap serial karena mengubah bundle dan menulis checkpoint. Dua tes baru
+  di `tests/http.rs` mengirim dua permintaan bersamaan dan membuktikan
+  koneksi yang diam tidak menahan koneksi kedua; crate kini 63 tes.
+
+### Added
+- Loop pemilih tindakan berbasis aturan di `jeumpa-agent` (`src/action.rs`,
+  perintah `loop`). Setiap langkah memilih satu tindakan dari keadaan di
+  audit log: usul rencana berikutnya, review transaksi terbuka, terapkan
+  transaksi yang sudah di-approve, atau berhenti. `approve` hanya bila
+  semua jalur ada di bawah prefiks `--allow` dan isi baru di bawah
+  `--max-bytes`; selain itu `reject` dan berkas kerja tidak disentuh.
+  Pilihan dicatat sebagai baris `select`, dan indeks rencana dibaca ulang
+  dari log sehingga jalan ulang tidak mengusulkan rencana yang sama. Ini
+  aturan tetap, bukan model terlatih, dan jalur keputusan Fase 6 tidak
+  berubah. Bukti: `runs/024-action-loop/` dari
+  `./scripts/agent-action-loop.sh` di dalam `unshare -rn` (8 langkah, 2
+  approve, 1 reject, 2 terapkan, 16 catatan audit, jalan ulang 0 langkah).
+  Tes crate menjadi 34.
+
 ## [0.2.0] — 2026-12-13
 
 Rilis pertama yang bisa dipasang: satu biner `jeumpa-serve` dengan CLI dan

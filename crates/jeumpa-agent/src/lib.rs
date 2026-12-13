@@ -7,16 +7,21 @@
 //!    menjadi unified diff yang harus dibaca manusia;
 //! 3. mencatat setiap langkah ke `audit.jsonl` dengan rantai hash SHA-256,
 //!    sehingga satu baris yang diubah membuat rantai gagal diverifikasi;
-//! 4. tidak menerapkan apa pun sebelum ada review `approve` tercatat.
+//! 4. tidak menerapkan apa pun sebelum ada review `approve` tercatat;
+//! 5. memilih langkah berikutnya dari audit log dengan aturan tetap, bukan
+//!    model terlatih, dan bisa dilanjutkan setelah proses berhenti.
 //!
 //! Crate ini tidak memakai jaringan. Bukti isolasi dan sandbox ada di
-//! `runs/023-agent-sandbox/`.
+//! `runs/023-agent-sandbox/`; bukti loop pemilih tindakan ada di
+//! `runs/024-action-loop/`. Jalur keputusan Fase 6 tidak berubah.
 
+pub mod action;
 pub mod agent;
 pub mod audit;
 pub mod diff;
 pub mod sandbox;
 
+pub use action::{Action, ActionLoop, Policy};
 pub use agent::{parse_plan, Agent, Change, Operation, Plan, Proposal};
 pub use audit::{Audit, Record};
 pub use diff::unified_diff;

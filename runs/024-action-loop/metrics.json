@@ -1,0 +1,49 @@
+{
+  "session": "024-action-loop",
+  "date": "2026-12-13",
+  "command": "./scripts/agent-action-loop.sh",
+  "host": {"cpu_vendor": "GenuineIntel", "cores": 4, "mem_total_kb": 8388608},
+  "method": {
+    "isolation": "unshare -rn (network namespace with no interfaces); an egress probe runs first and must fail",
+    "scenario": "three plans (two under docs/, one under secrets/) -> loop with --allow docs -> audit -> loop again with the same plans",
+    "selector": "rule-based, one action per step; state comes from the audit log: oldest unreviewed transaction, then an approved transaction not yet applied, then the next plan, then stop",
+    "approval": "every path must sit under an --allow prefix and the new content must stay under --max-bytes; otherwise the review is reject and no file changes",
+    "resume": "the next plan index is read from earlier select records, so a stopped run does not propose a plan twice",
+    "bounds": "--max-steps limits actions per run; the sandbox limits paths, file size, and plan size"
+  },
+  "results": {
+    "network_probe": "unreachable",
+    "namespace_exit_code": 0,
+    "loop_exit_code": 0,
+    "steps": 8,
+    "proposed": 3,
+    "approved": 2,
+    "rejected": 1,
+    "applied": 2,
+    "stop_reason": "no more plans",
+    "notes_sha256_before": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
+    "notes_sha256_after": "5559ff4d569658394248ef4c32d7ce486228cff1e98bd4d847b9e6cd60e23e19",
+    "docs_notes_changed": true,
+    "new_file_created": true,
+    "rejected_path_exists": false,
+    "audit_records": 16,
+    "audit_head": "f841bce4728027383b28d41917470087819742b25ad0853f84c465879a084fbe",
+    "audit_verify_exit_code": 0,
+    "select_records": 8,
+    "reject_records": 1,
+    "diff_files": 3,
+    "resume": {
+      "exit_code": 0,
+      "steps": 0,
+      "stop_reason": "no more plans",
+      "records": 16
+    }
+  },
+  "limits": [
+    "the selector is rule-based, not a learned model: approval is an allow list plus a byte limit, recorded under the policy reviewer name",
+    "--max-steps bounds actions per run; it does not bound wall time or the number of runs",
+    "resume position comes from select records in the audit log; deleting the log loses that position",
+    "the sandbox limits the agent library, not the kernel, as in run 023",
+    "apply checks every base hash first, but a disk error partway through a write is not rolled back"
+  ]
+}

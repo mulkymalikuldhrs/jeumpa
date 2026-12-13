@@ -382,12 +382,18 @@ fn choice_answer(
     }
     let probabilities: Vec<String> = matched
         .iter()
-        .map(|(name, probability)| format!("\"{}\":{}", escape(name), probability / total))
+        .map(|(name, probability)| {
+            format!(
+                "\"{}\":{}",
+                escape(name),
+                crate::format_probability(probability / total)
+            )
+        })
         .collect();
     Ok(format!(
         "{{\"type\":\"choice\",\"choice\":\"{}\",\"confidence\":{},\"probabilities\":{{{}}}}}",
         escape(&best.0),
-        best.1 / total,
+        crate::format_probability(best.1 / total),
         probabilities.join(",")
     ))
 }
@@ -477,7 +483,7 @@ fn jeumpa_detail(bundle: &Bundle, report: &crate::Report) -> String {
     let probabilities: Vec<String> = report
         .probabilities
         .iter()
-        .map(|value| format!("{value}"))
+        .map(|value| crate::format_probability(*value))
         .collect();
     let classes: Vec<String> = bundle
         .classes()

@@ -13,8 +13,8 @@
 //!
 //! Balasan `200` berisi objek yang sama dengan keluaran CLI. Masukan buruk
 //! dijawab `400`, badan terlalu besar `413`, metode salah `405`, jalur salah
-//! `404`. Server menutup koneksi setelah satu permintaan dan tidak memanggil
-//! jaringan keluar maupun LLM.
+//! `404`. Server menutup koneksi setelah satu permintaan, melayani setiap
+//! koneksi di utasnya sendiri, dan tidak memanggil jaringan keluar maupun LLM.
 //!
 //! `POST /decision` memakai baris masukan yang sama, tetapi balasannya objek
 //! keputusan sesuai `schemas/decision.schema.json` (sama dengan CLI
@@ -452,28 +452,68 @@ fn body_complete(request: &[u8]) -> bool {
 }
 
 /// Melayani koneksi sampai `limit` permintaan selesai atau `limit` bernilai
-/// `None` (tanpa batas). Mengembalikan jumlah permintaan yang dilayani.
+/// `None` (tanpa batas). Mengembalikan jumlah koneksi yang dilayani.
+///
+/// Setiap koneksi berjalan di utasnya sendiri, jadi koneksi yang lambat atau
+/// diam tidak menahan koneksi lain. `Bundle` hanya dibaca saat melayani, jadi
+/// aman dipakai bersama tanpa kunci. Jumlah utas tidak dibatasi; server ini
+/// untuk satu host kecil, bukan penjaga gerbang.
 pub fn serve(
     bundle: &Bundle,
     listener: TcpListener,
     limit: Option<usize>,
 ) -> std::io::Result<usize> {
     let mut served = 0usize;
-    loop {
-        if limit.is_some_and(|limit| served >= limit) {
-            break;
+    let mut failure: Option<std::io::Error> = None;
+    std::thread::scope(|scope| {
+        let mut workers = Vec::new();
+        loop {
+            if limit.is_some_and(|limit| served >= limit) {
+                break;
+            }
+            let (mut stream, _) = match listener.accept() {
+                Ok(pair) => pair,
+                Err(error) => {
+                    failure = Some(error);
+                    break;
+                }
+            };
+            served += 1;
+            workers.push(scope.spawn(move || {
+                if let Err(error) = serve_one(bundle, &mut stream) {
+                    eprintln!("jeumpa-serve: connection error: {error}");
+                }
+            }));
+            // Buang utas yang sudah selesai supaya daftar tidak tumbuh terus.
+            let mut index = 0;
+            while index < workers.len() {
+                if workers[index].is_finished() {
+                    let worker = workers.swap_remove(index);
+                    if worker.join().is_err() {
+                        eprintln!("jeumpa-serve: connection thread panicked");
+                    }
+                } else {
+                    index += 1;
+                }
+            }
         }
-        let (mut stream, _) = listener.accept()?;
-        if let Err(error) = serve_one(bundle, &mut stream) {
-            eprintln!("jeumpa-serve: connection error: {error}");
+        for worker in workers {
+            if worker.join().is_err() {
+                eprintln!("jeumpa-serve: connection thread panicked");
+            }
         }
-        served += 1;
+    });
+    match failure {
+        Some(error) => Err(error),
+        None => Ok(served),
     }
-    Ok(served)
 }
 
 /// Melayani koneksi sambil mencatat, membuat checkpoint berkala, dan
 /// memulihkan model bila latency atau galat melewati ambang.
+///
+/// Jalur ini tetap serial: ia mengubah `bundle` dan menulis checkpoint, jadi
+/// satu koneksi diselesaikan sebelum yang berikutnya diterima.
 ///
 /// Pemulihan menulis ulang `model.json`/`model.onnx` dari checkpoint terbaru
 /// yang checksum-nya cocok, lalu memuat ulang bundle. Ini rollback ke model

@@ -65,6 +65,13 @@ fn decide(probs: [f32; 3], set: &[usize], request_type: PredictionType) -> Strin
 }
 
 #[test]
+fn very_small_probabilities_use_an_exponent() {
+    let json = decide([1.0e-30, 1.0, 0.0], &[1], PredictionType::Multiclass);
+    assert!(json.contains("1e-30"), "{json}");
+    assert!(!json.contains("0.00000000"), "{json}");
+}
+
+#[test]
 fn answered_decision_matches_the_schema() {
     let value = parse_decision(&decide(
         [0.10, 0.80, 0.10],

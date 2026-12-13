@@ -299,14 +299,14 @@ Dataset, target, horizon, dan aturan pembanding ditetapkan di ADR-0007
 
 ## Fase 7 · Agen dan tooling — KERANGKA SELESAI (dengan batas)
 
-Crate `jeumpa-agent` (ADR-0009) berisi sandbox, diff, audit, dan alur
-usul → review → terapkan. Bukti: `runs/023-agent-sandbox/`.
+Crate `jeumpa-agent` (ADR-0009) berisi sandbox, diff, audit, alur
+usul → review → terapkan, dan loop pemilih tindakan berbasis aturan. Bukti:
+`runs/023-agent-sandbox/` dan `runs/024-action-loop/`.
 
 - [x] Tool loop dalam sandbox: CLI `plan`, `review`, `apply`, `audit`
   berjalan pada satu akar direktori; jalur absolut, `..`, `.jeumpa/`, dan
   symlink keluar ditolak. Alur penuh dijalankan di `unshare -rn` setelah
-  probe keluar gagal (`runs/023-agent-sandbox/metrics.json`). Batas: ini
-  kerangka, belum ada model pemilih tindakan.
+  probe keluar gagal (`runs/023-agent-sandbox/metrics.json`).
 - [x] Diff review wajib: `plan` menulis unified diff tanpa mengubah berkas
   kerja, dan `apply` menolak tanpa review `approve` (kode 2) atau bila
   berkas basi. Diff uji: `runs/023-agent-sandbox/changes.diff`.
@@ -317,8 +317,13 @@ usul → review → terapkan. Bukti: `runs/023-agent-sandbox/`.
 - [x] Tidak ada akses otomatis ke uang nyata atau kredensial: crate tidak
   membaca kredensial, tidak memakai jaringan, dan hanya menulis teks di
   dalam akar sandbox.
-- [ ] Tool loop yang memilih tindakan sendiri, diff binari/rename, review
-  dengan identitas terautentikasi, dan rollback atomik — belum ada.
+- [x] Loop pemilih tindakan: `loop` memilih usul, review, terapkan, atau
+  berhenti dari keadaan di audit log, bisa dilanjutkan tanpa mengulang
+  rencana, dan hanya meng-approve jalur di `--allow` dengan isi di bawah
+  `--max-bytes` (`runs/024-action-loop/`). Batas: aturannya tetap, bukan
+  model terlatih.
+- [ ] Model pemilih tindakan terlatih, izin per alat, diff binari/rename,
+  review dengan identitas terautentikasi, dan rollback atomik — belum ada.
 
 ## Rilis 0.2.0 — SIAP KIRIM (dengan batas)
 - [x] Versi workspace 0.2.0 dan entri `CHANGELOG.md` untuk rilis ini.
@@ -329,8 +334,9 @@ usul → review → terapkan. Bukti: `runs/023-agent-sandbox/`.
 - [x] `./scripts/verify.sh` hijau sebelum tag.
 - [x] Push fast-forward ke GitHub, GitLab, dan Codeberg, lalu baca ulang
   `main` dan tag `v0.2.0` di ketiganya (`docs/mirrors.md`).
-- [ ] Rilis 0.3.0: buka lagi bila Gate 4, Gate 5, atau loop pemilih tindakan
-  punya bukti baru di `runs/`.
+- [ ] Rilis 0.3.0: kandidat, karena loop pemilih tindakan kini punya bukti
+  di `runs/024-action-loop/`; Gate 4 dan Gate 5 tetap terbuka dan versi
+  belum dinaikkan.
 
 ## Optimisasi opsional, bukan prioritas
 - [ ] Q4/ternary quantization setelah model baseline ada dan benchmark menunjukkan bottleneck.

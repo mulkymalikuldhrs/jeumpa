@@ -428,7 +428,13 @@ fn write_f32(out: &mut String, value: f32) {
     // `Distribution` rejects non-finite values at construction, so this
     // cannot produce `NaN`/`inf`, which are not JSON numbers.
     debug_assert!(value.is_finite(), "probability must be finite");
-    out.push_str(&format!("{value}"));
+    // Probabilitas sangat kecil ditulis dengan eksponen (`2.46e-26`), bukan
+    // deretan nol yang sulit dihitung. Ambangnya sama dengan `jeumpa-serve`.
+    if value != 0.0 && value.abs() < 1.0e-4 {
+        out.push_str(&format!("{value:e}"));
+    } else {
+        out.push_str(&format!("{value}"));
+    }
 }
 
 fn write_f32_array(out: &mut String, values: &[f32]) {

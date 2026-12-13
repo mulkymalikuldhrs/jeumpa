@@ -1,5 +1,5 @@
 //! Tests for the HTTP endpoint. The `handle` tests do not open a socket;
-//! the last test binds a real listener on 127.0.0.1 and talks HTTP to it.
+//! the last three bind a real listener on 127.0.0.1 and talk HTTP to it.
 
 use jeumpa_onnx::{parse_json, Json};
 use jeumpa_serve::http::{handle, serve, MAX_BODY_BYTES};
@@ -7,6 +7,7 @@ use jeumpa_serve::{predict_line, Bundle};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Barrier};
 use std::time::Duration;
 
 fn repo_root() -> PathBuf {
@@ -46,6 +47,13 @@ fn request(method: &str, path: &str, body: &str) -> Vec<u8> {
 
 fn body_of(response: &jeumpa_serve::http::Response) -> Json {
     parse_json(response.body.trim()).expect("response body is JSON")
+}
+
+#[test]
+fn tiny_probabilities_print_with_an_exponent() {
+    let output = predict_line(&bundle(), &object_body()).expect("predict");
+    assert!(output.contains("2.4613577e-26"), "{output}");
+    assert!(!output.contains("0.000000000000000000000000"), "{output}");
 }
 
 #[test]
@@ -309,4 +317,76 @@ fn serves_one_request_over_a_real_socket() {
     let json = parse_json(body.trim()).expect("JSON body");
     assert!(json.get("probabilities").is_some());
     assert_eq!(server.join().expect("server thread"), 1);
+}
+
+#[test]
+fn serves_two_requests_at_the_same_time() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let address = listener.local_addr().expect("address");
+    let path = repo_root().join("runs/002-wdbc-baseline");
+    let server = std::thread::spawn(move || {
+        let bundle = Bundle::load(path).expect("bundle loads");
+        serve(&bundle, listener, Some(2)).expect("serve two requests")
+    });
+
+    // Dua klien mengirim permintaan yang sama, lalu membaca balasannya
+    // sendiri-sendiri. Keduanya harus dijawab tanpa saling menunggu.
+    let barrier = Arc::new(Barrier::new(2));
+    let mut clients = Vec::new();
+    for _ in 0..2 {
+        let barrier = Arc::clone(&barrier);
+        clients.push(std::thread::spawn(move || {
+            let mut stream = TcpStream::connect(address).expect("connect");
+            stream
+                .set_read_timeout(Some(Duration::from_secs(10)))
+                .expect("timeout");
+            stream
+                .write_all(&request("POST", "/predict", &object_body()))
+                .expect("write request");
+            barrier.wait();
+            let mut response = String::new();
+            stream.read_to_string(&mut response).expect("read response");
+            response
+        }));
+    }
+
+    let responses: Vec<String> = clients
+        .into_iter()
+        .map(|client| client.join().expect("client thread"))
+        .collect();
+    for response in &responses {
+        assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
+        let body = response.split("\r\n\r\n").nth(1).expect("body");
+        let json = parse_json(body.trim()).expect("JSON body");
+        assert!(json.get("probabilities").is_some());
+    }
+    assert_eq!(server.join().expect("server thread"), 2);
+}
+
+#[test]
+fn answers_a_second_connection_while_the_first_is_idle() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let address = listener.local_addr().expect("address");
+    let path = repo_root().join("runs/002-wdbc-baseline");
+    let server = std::thread::spawn(move || {
+        let bundle = Bundle::load(path).expect("bundle loads");
+        serve(&bundle, listener, Some(2)).expect("serve two connections")
+    });
+
+    // Koneksi pertama dibuka tetapi tidak mengirim apa pun. Server serial akan
+    // menunggu 5 detik di sini; batas baca 2 detik membuat tes gagal bila itu
+    // terjadi, dan lulus bila koneksi kedua dilayani lebih dulu.
+    let idle = TcpStream::connect(address).expect("connect idle");
+    let mut busy = TcpStream::connect(address).expect("connect busy");
+    busy.set_read_timeout(Some(Duration::from_secs(2)))
+        .expect("read timeout");
+    busy.write_all(&request("POST", "/predict", &object_body()))
+        .expect("write request");
+    let mut response = String::new();
+    busy.read_to_string(&mut response)
+        .expect("second connection answered while the first is idle");
+    assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
+
+    drop(idle);
+    assert_eq!(server.join().expect("server thread"), 2);
 }

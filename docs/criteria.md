@@ -205,7 +205,7 @@ jendela 20 sampel terakhir melewati 500 ms atau laju galat melewati 0,05,
 server memulihkan model dari checkpoint lalu memuat ulang bundle. Bobot
 model tidak berubah saat inference: `learn export` menulis baris berlabel
 untuk training offline, dan promosi tetap lewat gate. Ada 13 tes baru di
-`tests/learn.rs` (61 tes di crate ini).
+`tests/learn.rs` (63 tes di crate ini).
 
 Ditambah 2026-12-12: latensi CLI diukur dan disimpan sebagai bukti
 (`runs/021-cli-latency/`, harness `examples/cli_latency.rs`). Pada host
@@ -226,10 +226,17 @@ memanggilnya di dalam `unshare -rn` dan keluar 0, dengan bukti di
 `runs/022-decision-offline/metrics.json`.
 
 **Batas yang tetap berlaku:** belum ada envelope `state`/`question` seperti
-di `docs/api.md`, permintaan belum diperiksa terhadap skema sendiri, server
-melayani satu koneksi pada satu waktu, tanpa TLS, tanpa autentikasi, dan
-tanpa batas laju. WASM belum dibuat. Klaim yang boleh dipakai hanya satu
-bundle WDBC (62 parameter) pada satu host.
+di `docs/api.md`, permintaan belum diperiksa terhadap skema sendiri, tanpa
+TLS, tanpa autentikasi, dan tanpa batas laju. WASM belum dibuat. Klaim yang
+boleh dipakai hanya satu bundle WDBC (62 parameter) pada satu host.
+
+Ditambah 2026-12-13: server melayani beberapa koneksi sekaligus, satu utas
+per koneksi, dan `Bundle` dipakai bersama tanpa kunci karena hanya dibaca.
+Dua tes baru di `tests/http.rs` mengirim dua permintaan bersamaan dan
+membuktikan koneksi yang diam tidak menahan koneksi lain; berkas itu kini
+15 tes, tiga di antaranya lewat soket sungguhan. Jumlah utas belum
+dibatasi, dan jalur belajar (`--data`) tetap serial karena ia mengubah
+`bundle` dan menulis checkpoint.
 
 - [x] Output sesuai JSON Schema, untuk CLI: `jeumpa-serve decide` dan
   `jeumpa-serve predict --decision`
@@ -287,12 +294,24 @@ sebelum review `approve` tercatat (kode 2) dan menolak penerapan kedua.
 Bukti: `runs/023-agent-sandbox/audit.jsonl` (3 catatan: plan, review,
 apply; verifikasi keluar 0, head `352be5e4…8a3639`).
 
+- [x] Loop pemilih tindakan berbasis aturan ada (`src/action.rs`). Setiap
+  langkah memilih satu tindakan dari keadaan di audit log: usul rencana
+  berikutnya, review transaksi terbuka, terapkan transaksi yang sudah
+  di-approve, atau berhenti. `approve` hanya bila semua jalur ada di bawah
+  prefiks `--allow` dan isi baru di bawah batas byte; selain itu `reject`
+  dan berkas kerja tidak disentuh. Setiap pilihan dicatat sebagai baris
+  `select`, dan indeks rencana dibaca ulang dari log sehingga jalan ulang
+  tidak mengusulkan rencana yang sama. Bukti:
+  `runs/024-action-loop/metrics.json` — 8 langkah (3 usul, 2 approve, 1
+  reject, 2 terapkan), 16 catatan audit, verifikasi rantai keluar 0, dan
+  jalan ulang berhenti dengan 0 langkah. Crate ini kini punya 34 tes.
+
 **Batas:** sandbox membatasi pustaka agen, bukan kernel — ini bukan jail OS;
 review hanya mencatat nama, belum ada identitas terautentikasi; `apply`
 tidak atomik terhadap galat disk; hanya teks UTF-8 sampai 256 KiB dan 32
-operasi per rencana; belum ada tool loop atau model pemilih tindakan. Angka
-head audit berubah antar-jalan karena waktu, jadi hanya hash diff yang bisa
-dibandingkan antar-run.
+operasi per rencana; loop pemilih tindakan berbasis aturan, bukan model
+terlatih, dan belum ada izin per alat. Angka head audit berubah antar-jalan
+karena waktu, jadi hanya hash diff yang bisa dibandingkan antar-run.
 
 ## Catatan metrik
 

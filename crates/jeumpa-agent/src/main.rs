@@ -5,6 +5,8 @@
 //! jeumpa-agent review --root <dir> --txn <id> --approve|--reject --reviewer <name>
 //! jeumpa-agent apply  --root <dir> --txn <id>
 //! jeumpa-agent audit  --root <dir>
+//! jeumpa-agent loop   --root <dir> --plan <file>... --allow <prefix>...
+//!                     --reviewer <name> [--max-steps <n>] [--max-bytes <n>]
 //! ```
 //!
 //! `plan` tidak menyentuh berkas kerja. `apply` menolak jalan tanpa review
@@ -12,7 +14,7 @@
 //!
 //! Kode keluar: 0 berhasil, 2 kesalahan pemakaian atau penolakan sandbox.
 
-use jeumpa_agent::{Agent, AgentError, Proposal};
+use jeumpa_agent::{Action, ActionLoop, Agent, AgentError, Policy, Proposal};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -24,6 +26,8 @@ Usage:
   jeumpa-agent review --root <dir> --txn <id> --approve|--reject --reviewer <name>
   jeumpa-agent apply  --root <dir> --txn <id>
   jeumpa-agent audit  --root <dir>
+  jeumpa-agent loop   --root <dir> --plan <file>... --allow <prefix>...
+                      --reviewer <name> [--max-steps <n>] [--max-bytes <n>]
   jeumpa-agent --version
   jeumpa-agent --help
 
@@ -40,6 +44,15 @@ SHA-256 hash chain; an edited line makes the log fail to reopen.
 
 audit: re-reads the log from disk and prints its length and head hash.
 
+loop: runs a rule-based action selector over the audit log. Each step it
+chooses one action: propose the next plan, approve or reject the open
+transaction against an allow list, apply an approved transaction, or stop.
+The choice is appended as a `select` record, and the loop resumes from the
+log, so a stopped run does not propose a plan twice. Approval comes from
+the rule, not a human; `--reviewer` is the recorded name. Paths outside
+`--allow` and changes above `--max-bytes` are rejected and never touch a
+working file.
+
 Exit codes: 0 success, 2 usage error, sandbox refusal, or wrong order.";
 
 fn main() -> ExitCode {
@@ -49,6 +62,7 @@ fn main() -> ExitCode {
         Some("review") => run(review(&args[1..])),
         Some("apply") => run(apply(&args[1..])),
         Some("audit") => run(audit(&args[1..])),
+        Some("loop") => run(loop_(&args[1..])),
         Some("--version" | "-V") => {
             println!("jeumpa-agent {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -255,6 +269,118 @@ fn audit(args: &[String]) -> Result<(), AgentError> {
         quote(head)
     );
     Ok(())
+}
+
+fn loop_(args: &[String]) -> Result<(), AgentError> {
+    let mut root: Option<PathBuf> = None;
+    let mut plans: Vec<String> = Vec::new();
+    let mut allow: Vec<String> = Vec::new();
+    let mut reviewer: Option<String> = None;
+    let mut max_steps: Option<usize> = None;
+    let mut max_bytes: Option<usize> = None;
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--root" => {
+                root = Some(PathBuf::from(value(args, index, "--root")?));
+                index += 2;
+            }
+            "--plan" => {
+                let path = PathBuf::from(value(args, index, "--plan")?);
+                let text = std::fs::read_to_string(&path).map_err(|error| {
+                    AgentError::Io(format!("`{}` tidak bisa dibaca: {error}", path.display()))
+                })?;
+                plans.push(text);
+                index += 2;
+            }
+            "--allow" => {
+                allow.push(value(args, index, "--allow")?.to_string());
+                index += 2;
+            }
+            "--reviewer" => {
+                reviewer = Some(value(args, index, "--reviewer")?.to_string());
+                index += 2;
+            }
+            "--max-steps" => {
+                max_steps = Some(number(args, index, "--max-steps")?);
+                index += 2;
+            }
+            "--max-bytes" => {
+                max_bytes = Some(number(args, index, "--max-bytes")?);
+                index += 2;
+            }
+            "--help" | "-h" => {
+                println!("{USAGE}");
+                return Ok(());
+            }
+            other => {
+                return Err(AgentError::Plan(format!(
+                    "opsi `{other}` tidak dikenal untuk loop"
+                )));
+            }
+        }
+    }
+    let root = root.ok_or_else(|| AgentError::Plan(String::from("--root wajib")))?;
+    let reviewer = reviewer.ok_or_else(|| AgentError::Plan(String::from("--reviewer wajib")))?;
+    if plans.is_empty() {
+        return Err(AgentError::Plan(String::from(
+            "loop butuh sedikitnya satu --plan",
+        )));
+    }
+    if allow.is_empty() {
+        return Err(AgentError::Plan(String::from(
+            "loop butuh sedikitnya satu --allow; daftar kosong akan menolak semua rencana",
+        )));
+    }
+    let mut policy = Policy::new(reviewer, allow);
+    if let Some(max_steps) = max_steps {
+        policy = policy.with_max_steps(max_steps);
+    }
+    if let Some(max_bytes) = max_bytes {
+        policy = policy.with_max_change_bytes(max_bytes);
+    }
+
+    let mut runner = ActionLoop::open(&root, plans, policy)?;
+    let actions = runner.run()?;
+    let mut proposed = 0;
+    let mut approved = 0;
+    let mut rejected = 0;
+    let mut applied = 0;
+    let mut stop = String::from("");
+    for action in &actions {
+        match action {
+            Action::Propose { .. } => proposed += 1,
+            Action::Review { approve, .. } => {
+                if *approve {
+                    approved += 1;
+                } else {
+                    rejected += 1;
+                }
+            }
+            Action::Apply { .. } => applied += 1,
+            Action::Stop { reason } => stop = reason.clone(),
+        }
+    }
+    let records = runner.agent().records().len();
+    let head = runner
+        .agent()
+        .records()
+        .last()
+        .map(|record| record.hash.as_str())
+        .unwrap_or(jeumpa_agent::audit::GENESIS);
+    println!(
+        "{{\"status\":\"loop_done\",\"steps\":{},\"proposed\":{proposed},\"approved\":{approved},\"rejected\":{rejected},\"applied\":{applied},\"stop\":{},\"records\":{records},\"head\":{}}}",
+        runner.steps(),
+        quote(&stop),
+        quote(head)
+    );
+    Ok(())
+}
+
+fn number(args: &[String], index: usize, flag: &str) -> Result<usize, AgentError> {
+    let raw = value(args, index, flag)?;
+    raw.parse::<usize>()
+        .map_err(|_| AgentError::Plan(format!("{flag} butuh bilangan bulat tidak negatif")))
 }
 
 fn summary(proposal: &Proposal, out: Option<&Path>) -> String {

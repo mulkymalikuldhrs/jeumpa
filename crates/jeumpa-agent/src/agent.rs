@@ -359,6 +359,36 @@ impl Agent {
         self.audit.verify()
     }
 
+    /// Menambah satu catatan bebas ke audit log, misalnya pilihan loop.
+    pub fn note(&mut self, action: &str, txn: &str, detail: &str) -> Result<(), AgentError> {
+        if action.is_empty() || action.chars().any(char::is_control) {
+            return Err(AgentError::Plan(String::from(
+                "nama aksi audit harus tidak kosong dan tanpa karakter kontrol",
+            )));
+        }
+        self.audit.append(action, txn, detail).map(|_| ())
+    }
+
+    /// Rencana yang tersimpan untuk satu transaksi, bila masih ada.
+    pub fn pending_plan(&self, txn: &str) -> Result<Option<Plan>, AgentError> {
+        let path = self
+            .sandbox
+            .metadata_dir()
+            .join("pending")
+            .join(format!("{txn}.json"));
+        match std::fs::read_to_string(&path) {
+            Ok(text) => {
+                let (plan_text, _) = parse_pending(&text)?;
+                Ok(Some(parse_plan(&plan_text)?))
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(AgentError::Io(format!(
+                "`{}` tidak bisa dibaca: {error}",
+                path.display()
+            ))),
+        }
+    }
+
     fn applied(&self, txn: &str) -> bool {
         self.audit
             .records()

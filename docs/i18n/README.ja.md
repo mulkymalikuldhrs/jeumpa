@@ -98,8 +98,8 @@ attention と hierarchical モデルは研究オプションのままで、確�
 - 確立済み：decision head はライブラリとして存在し
   `schemas/decision.schema.json` を通過します。ONNX/Rust parity 1e-5、
   プロセス間 replay、latency、peak RAM は測定済みです
-  （`runs/006-replay-latency-offline/`）。未確立：出力の decision schema
-  検証、time-series モデル。CLI 予測と小さな HTTP エンドポイントは
+  （`runs/006-replay-latency-offline/`）。未確立：出力を decision schema で
+  検証すること、time-series モデル。CLI 予測と小さな HTTP エンドポイントは
   `jeumpa-serve` で利用できます。
 - reliability bins は `metrics.json` に保存しました。OOD/unbound は
   validation で false-positive 0.05 に閾値を固定：WDBC test では
@@ -206,7 +206,7 @@ conformal が宣言した仮定の下で候補集合を作り、decision head �
 
 ## Roadmap
 
-1 フェーズ 1 ゲート。ゲートは次の 5 つが揃ったときだけ合格です：
+1 フェーズにつき 1 ゲート。ゲートは次の 5 つが揃ったときだけ合格です：
 テストが緑、`runs/<session>/metrics.json` に指標、`USABLE.md` の
 記述、所有者への説明、commit 内の証拠。
 

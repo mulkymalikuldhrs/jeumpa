@@ -65,7 +65,7 @@ Attention 和 hierarchical 模型仍是研究选项，都不是概率引擎的�
 - Split-conformal 在 nominal 0.90 下实测 coverage 0.908，平均
   prediction set 大小 1.80（120 个 test 样本）。10 seed 中 coverage
   0.8967（0.8333–0.9333）、set 大小 1.615，4/10 seed 低于 nominal。
-- **Fase 1 也在真实数据上重跑。** WDBC（UCI ID 17，CC BY 4.0，569 个
+- **阶段 1 也在真实数据上重跑。** WDBC（UCI ID 17，CC BY 4.0，569 个
   样本，30 个特征）test accuracy 为 logistic 0.982、MLP 0.965，NLL
   0.0484 对 0.0930，仍选中 logistic。Temperature T = 0.399 使 NLL 降到
   0.0291、ECE 从 0.0393 降到 0.0184，但 conformal 在 57 个 test 样本中
@@ -182,7 +182,7 @@ decision head + abstain policy
 ```
 
 Predictor 估计结果，calibration 检验概率可靠性，conformal 在
-声明的假设下生成候选集合，decision head 应用问题或策略，risk gate
+声明的假设下生成候选集合，decision head 应用决策规则，risk gate
 可以拒绝不安全的下游动作。这些职责不能被压缩成一个不透明的
 confidence 分数。
 

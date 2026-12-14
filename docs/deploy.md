@@ -194,8 +194,13 @@ Tidak ada token per token, karena jawabannya satu kelas.
 - Satu permintaan per koneksi; koneksi ditutup setelah balasan.
 - Batas waktu baca dan tulis 5 detik per koneksi.
 - Badan permintaan dibatasi 1 MiB, karena agen mengirim system prompt panjang.
-- Tanpa TLS, tanpa autentikasi, tanpa batas laju, tanpa pencatatan audit.
-  Ini juga berlaku untuk `/feedback`.
+- Tanpa TLS, tanpa batas laju, tanpa pencatatan audit. Autentikasinya satu
+  kunci API bersama yang opsional (`--api-key` atau `JEUMPA_API_KEY`): bila
+  dinyalakan, semua jalur selain `GET /health` butuh
+  `Authorization: Bearer <kunci>` atau `X-API-Key: <kunci>`, dan yang salah
+  dijawab `401`. Ini juga berlaku untuk `/feedback`. Karena kuncinya dikirim
+  sebagai teks biasa, pasang TLS di depannya bila lalu lintas melewati
+  jaringan umum.
 - Objek keputusan sesuai `schemas/decision.schema.json` tersedia lewat CLI
   `jeumpa-serve decide`, `predict --decision`, dan `POST /decision`. Ketiganya
   memeriksa keluarannya terhadap skema sebelum mencetak atau mengirim.

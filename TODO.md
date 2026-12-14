@@ -283,11 +283,14 @@ Dataset, target, horizon, dan aturan pembanding ditetapkan di ADR-0007
 - [x] CLI untuk structured prediction: `jeumpa-serve predict --bundle ...`.
 - [x] API lokal: `POST /predict` plus rute kompatibilitas OpenAI, Anthropic,
   dan Ollama, semuanya di atas `Bundle::predict` yang sama.
-- [x] Validasi response dengan JSON Schema untuk jalur CLI:
-  `jeumpa-serve decide` mengeluarkan objek keputusan dan memeriksanya
-  terhadap `schemas/decision.schema.json` sebelum mencetak. Tes:
-  `crates/jeumpa-serve/tests/decide.rs`. Permintaan (request) dan endpoint
-  HTTP belum divalidasi, jadi kotak ini tetap terbuka untuk itu.
+- [x] Validasi response dengan JSON Schema: `jeumpa-serve decide`,
+  `predict --decision`, dan `POST /decision` mengeluarkan objek keputusan
+  yang diperiksa terhadap `schemas/decision.schema.json` sebelum dicetak
+  atau dikirim. Tes: `crates/jeumpa-serve/tests/decide.rs` dan
+  `tests/http.rs`. Bukti terukur: `./scripts/decision-schema.sh` menulis
+  `runs/025-decision-schema/` (9/9 pemeriksaan lolos, termasuk dua kontrol
+  negatif). Permintaan (request) belum diperiksa terhadap skema permintaan;
+  itu tetap tugas terpisah.
 - [x] Pastikan endpoint keputusan tidak memanggil LLM atau jaringan keluar
   (kode memakai `std::net` dan `jeumpa-onnx` saja).
 - [x] Dataset replay dari interaksi, checkpoint, dan pemulihan otomatis

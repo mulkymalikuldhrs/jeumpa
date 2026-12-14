@@ -1,8 +1,8 @@
 //! Tests for the HTTP endpoint. The `handle` tests do not open a socket;
-//! the last three bind a real listener on 127.0.0.1 and talk HTTP to it.
+//! the last four bind a real listener on 127.0.0.1 and talk HTTP to it.
 
 use jeumpa_onnx::{parse_json, Json};
-use jeumpa_serve::http::{handle, serve, MAX_BODY_BYTES};
+use jeumpa_serve::http::{handle, handle_authorized, serve, serve_with_key, MAX_BODY_BYTES};
 use jeumpa_serve::{predict_line, Bundle};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -388,5 +388,158 @@ fn answers_a_second_connection_while_the_first_is_idle() {
     assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
 
     drop(idle);
+    assert_eq!(server.join().expect("server thread"), 2);
+}
+
+/// Permintaan dengan kepala tambahan, misalnya kunci API.
+fn request_with(method: &str, path: &str, body: &str, extra: &[(&str, &str)]) -> Vec<u8> {
+    let mut head = format!("{method} {path} HTTP/1.1\r\nHost: localhost\r\n");
+    for (name, value) in extra {
+        head.push_str(&format!("{name}: {value}\r\n"));
+    }
+    head.push_str(&format!("Content-Length: {}\r\n\r\n{body}", body.len()));
+    head.into_bytes()
+}
+
+const KEY: &str = "s3cret-key";
+
+#[test]
+fn rejects_a_request_without_the_api_key() {
+    let bundle = bundle();
+    let response = handle_authorized(
+        &bundle,
+        &request("POST", "/predict", &object_body()),
+        None,
+        Some(KEY),
+    );
+    assert_eq!(response.status, 401);
+    assert!(response.body.contains("API key"), "{}", response.body);
+    assert!(
+        !response.body.contains("probabilities"),
+        "{}",
+        response.body
+    );
+    let head = String::from_utf8(response.to_bytes()).expect("utf-8 response");
+    assert!(head.starts_with("HTTP/1.1 401 Unauthorized"), "{head}");
+    assert!(head.contains("WWW-Authenticate: Bearer"), "{head}");
+}
+
+#[test]
+fn accepts_a_bearer_token_or_an_x_api_key_header() {
+    let bundle = bundle();
+    let body = object_body();
+
+    let bearer = handle_authorized(
+        &bundle,
+        &request_with(
+            "POST",
+            "/predict",
+            &body,
+            &[("Authorization", "Bearer s3cret-key")],
+        ),
+        None,
+        Some(KEY),
+    );
+    assert_eq!(bearer.status, 200, "body: {}", bearer.body);
+
+    let header = handle_authorized(
+        &bundle,
+        &request_with("POST", "/predict", &body, &[("X-API-Key", "s3cret-key")]),
+        None,
+        Some(KEY),
+    );
+    assert_eq!(header.status, 200, "body: {}", header.body);
+
+    // Nama kepala tidak peka huruf besar-kecil.
+    let lower = handle_authorized(
+        &bundle,
+        &request_with("POST", "/predict", &body, &[("x-api-key", "s3cret-key")]),
+        None,
+        Some(KEY),
+    );
+    assert_eq!(lower.status, 200, "body: {}", lower.body);
+}
+
+#[test]
+fn rejects_a_wrong_or_shortened_api_key() {
+    let bundle = bundle();
+    let body = object_body();
+    for wrong in [
+        "Bearer wrong-key",
+        "Bearer s3cret",
+        "Bearer s3cret-key2",
+        "Bearer ",
+    ] {
+        let response = handle_authorized(
+            &bundle,
+            &request_with("POST", "/predict", &body, &[("Authorization", wrong)]),
+            None,
+            Some(KEY),
+        );
+        assert_eq!(response.status, 401, "header: {wrong}");
+    }
+}
+
+#[test]
+fn leaves_health_open_when_the_api_key_is_set() {
+    let bundle = bundle();
+    let response = handle_authorized(
+        &bundle,
+        b"GET /health HTTP/1.1\r\nHost: localhost\r\n\r\n",
+        None,
+        Some(KEY),
+    );
+    assert_eq!(response.status, 200, "body: {}", response.body);
+}
+
+#[test]
+fn a_request_without_a_configured_key_still_works() {
+    let bundle = bundle();
+    let response = handle_authorized(
+        &bundle,
+        &request("POST", "/predict", &object_body()),
+        None,
+        None,
+    );
+    assert_eq!(response.status, 200, "body: {}", response.body);
+}
+
+#[test]
+fn serve_with_key_checks_every_socket_request() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let address = listener.local_addr().expect("address");
+    let path = repo_root().join("runs/002-wdbc-baseline");
+    let server = std::thread::spawn(move || {
+        let bundle = Bundle::load(path).expect("bundle loads");
+        serve_with_key(&bundle, listener, Some(2), Some(KEY)).expect("serve two requests")
+    });
+
+    let mut denied = TcpStream::connect(address).expect("connect");
+    denied
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .expect("timeout");
+    denied
+        .write_all(&request("POST", "/predict", &object_body()))
+        .expect("write request");
+    let mut answer = String::new();
+    denied.read_to_string(&mut answer).expect("read response");
+    assert!(answer.starts_with("HTTP/1.1 401 Unauthorized"), "{answer}");
+    assert!(answer.contains("WWW-Authenticate: Bearer"), "{answer}");
+
+    let mut allowed = TcpStream::connect(address).expect("connect");
+    allowed
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .expect("timeout");
+    allowed
+        .write_all(&request_with(
+            "POST",
+            "/predict",
+            &object_body(),
+            &[("Authorization", "Bearer s3cret-key")],
+        ))
+        .expect("write request");
+    let mut answer = String::new();
+    allowed.read_to_string(&mut answer).expect("read response");
+    assert!(answer.starts_with("HTTP/1.1 200 OK"), "{answer}");
     assert_eq!(server.join().expect("server thread"), 2);
 }

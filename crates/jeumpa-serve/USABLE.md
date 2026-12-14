@@ -75,6 +75,12 @@ Keluaran yang benar-benar dicetak (baris WDBC pertama, 12 Desember 2026):
   `metadata.ms` adalah waktu prediksi yang diukur.
 - Keluaran diperiksa terhadap skema sebelum dicetak. Bila kode dan skema
   berbeda, perintah gagal (kode 2) alih-alih mencetak dokumen tidak sah.
+- Bukti validasi direkam: `./scripts/decision-schema.sh` menulis
+  `runs/025-decision-schema/metrics.json`. Skrip itu memeriksa CLI `decide`,
+  `predict --decision`, `POST /decision` (jawaban dan abstain), 57 baris
+  fixture, dan dua kontrol negatif. Hasil 14 Desember 2026: 9 dari 9
+  pemeriksaan lolos terhadap `schemas/decision.schema.json` yang dibaca dari
+  berkas (SHA-256 `14b1e572…`, salinan di binary identik).
 - `--threshold` dan `--no-abstain` hanya berlaku bersama `--decision`; tanpa
   flag itu perintah menolak, supaya policy tidak diam-diam diabaikan.
 
@@ -114,6 +120,7 @@ Kode balasan:
 | Kode | Sebab |
 |---|---|
 | 400 | JSON tidak sah, lebar fitur salah, bukan angka, policy tidak sah |
+| 401 | kunci API hilang atau salah (hanya bila kunci API dinyalakan) |
 | 404 | jalur selain `/predict` dan `/decision` |
 | 405 | metode selain `POST` (balasan memuat `Allow: POST`) |
 | 411 | `POST` tanpa `Content-Length` |
@@ -124,6 +131,35 @@ koneksi keluar. Batas waktu baca dan tulis 5 detik. Setiap koneksi
 dilayani di utasnya sendiri, lalu ditutup (`Connection: close`). Jumlah
 utas tidak dibatasi. Jalur `--data` tetap serial karena mengubah bundle
 dan menulis checkpoint.
+
+### Kunci API
+
+Bila server dipasang di host yang bisa dicapai mesin lain, nyalakan kunci
+API. Setiap permintaan selain `GET /health` lalu harus membawa kunci:
+
+```bash
+cargo run --release -p jeumpa-serve -- serve \
+  --bundle runs/002-wdbc-baseline --addr 0.0.0.0:8080 \
+  --api-key "$(cat kunci.txt)"
+
+curl -s -X POST -H "Authorization: Bearer $(cat kunci.txt)" \
+  --data-binary "$(printf '{"features":[%s]}' \
+  "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)")" \
+  http://127.0.0.1:8080/predict
+```
+
+Kunci juga bisa datang dari variabel lingkungan `JEUMPA_API_KEY`, supaya
+tidak terlihat di daftar proses. Dua bentuk kepala diterima:
+`Authorization: Bearer <kunci>` dan `X-API-Key: <kunci>`. Tanpa kunci yang
+cocok balasannya `401` dengan `WWW-Authenticate: Bearer`, dan badan
+permintaan tidak diproses. `GET /health` tetap terbuka untuk pemeriksa
+liveness host. Tanpa `--api-key` dan tanpa `JEUMPA_API_KEY`, endpoint tetap
+terbuka seperti sebelumnya; server mencetak peringatan saat mulai.
+
+Perbandingan kunci tidak berhenti di byte pertama yang berbeda, jadi isi
+kunci tidak bocor lewat waktu jawab. Panjang kunci masih terlihat. Kunci
+dikirim sebagai teks biasa, jadi tetap pakai TLS di depan server ini bila
+lalu lintasnya melewati jaringan umum; TLS belum ada di server.
 
 ## Protokol lain
 
@@ -207,13 +243,20 @@ pernah mengubah bobot sendiri.
 
 ## Yang sudah dibuktikan tes
 
-`cargo test -p jeumpa-serve` menjalankan 63 tes: 11 di `tests/cli.rs`
-(termasuk pemuatan bundle), 15 di `tests/http.rs`, 13 di `tests/compat.rs`,
-13 di `tests/learn.rs`, dan 8 di `tests/decide.rs`.
+`cargo test -p jeumpa-serve` menjalankan 71 tes: 1 tes unit di `src/lib.rs`,
+11 di `tests/cli.rs` (termasuk pemuatan bundle), 16 di `tests/compat.rs`,
+8 di `tests/decide.rs`, 22 di `tests/http.rs`, dan 13 di `tests/learn.rs`.
 
-Dua tes HTTP terakhir lewat soket sungguhan: satu mengirim dua permintaan
-bersamaan dari dua klien, satu lagi membuktikan koneksi yang dibuka tetapi
-diam tidak menahan koneksi kedua.
+Empat tes HTTP lewat soket sungguhan: satu melayani satu permintaan, satu
+mengirim dua permintaan bersamaan dari dua klien, satu membuktikan koneksi
+yang dibuka tetapi diam tidak menahan koneksi kedua, dan satu membuktikan
+permintaan tanpa kunci API ditolak `401` sedang yang membawa kunci
+diterima `200`.
+
+Tes kunci API juga memeriksa: tanpa kunci `401` plus `WWW-Authenticate`;
+`Authorization: Bearer` dan `X-API-Key` sama-sama diterima; kunci salah,
+kunci terpotong, dan `Bearer` kosong ditolak; `GET /health` tetap `200`;
+dan tanpa kunci yang dikonfigurasi endpoint tetap melayani.
 
 1. Bundle tercatat dimuat: nama, jenis, sesi, 30 fitur, dua kelas, T.
 2. Prediksi berupa distribusi: dua nilai, non-negatif, jumlah 1 (toleransi
@@ -267,7 +310,8 @@ Semua tes memakai berkas yang sudah di-commit, bukan fixture sementara.
   itu hanya memakai ambang probabilitas, bukan set conformal.
 - Permintaan belum divalidasi terhadap skema JSON sendiri; baru keluarannya.
 - HTTP-nya kecil: satu utas per koneksi tanpa batas jumlah, tanpa TLS,
-  tanpa autentikasi, tanpa batas laju, dan tanpa pencatatan audit.
+  tanpa batas laju, dan tanpa pencatatan audit. Autentikasinya satu kunci
+  API bersama untuk semua klien, bukan akun per pengguna.
 - Protokol OpenAI, Anthropic, dan Ollama hanya dipenuhi sebagian: tidak ada
   token per token, tidak ada `tools`, tidak ada `logprobs`, dan tidak ada
   riwayat percakapan. Yang dibaca hanya satu baris JSON berisi fitur.
@@ -282,8 +326,10 @@ Semua tes memakai berkas yang sudah di-commit, bukan fixture sementara.
 - Pemulihan otomatis hanya mengembalikan model yang pernah di-checkpoint.
   Ia tidak melatih ulang model, dan belum menguji model yang lebih buruk
   dari checkpoint — itu tugas gate, bukan tugas server.
-- `POST /feedback` belum punya autentikasi; siapa pun yang bisa menjangkau
-  server bisa menambah data. Pasang di belakang proxy tepercaya.
+- `POST /feedback` memakai kunci API yang sama bila kunci dinyalakan, tetapi
+  belum ada batas laju atau peran per pengguna; siapa pun yang memegang kunci
+  bisa menambah data. Bila kunci tidak dinyalakan, pasang server di belakang
+  proxy tepercaya.
 - Jalur CLI `decide` sudah diuji tanpa jaringan: `./scripts/decision-offline.sh`
   menjalankannya di dalam `unshare -rn` dan keluar 0
   (`runs/022-decision-offline/`). Rute HTTP belum dijalankan di dalam ruang

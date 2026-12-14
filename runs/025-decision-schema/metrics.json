@@ -1,0 +1,32 @@
+{
+  "session": "025-decision-schema",
+  "date": "2026-12-14",
+  "command": "cargo run --release -p jeumpa-serve --example schema_evidence",
+  "schema": {"path": "schemas/decision.schema.json", "sha256": "14b1e57232c929c04c1bf5b24cc1e175f18943bd4cc4c654349aa4ac2c61dfac", "bytes": 4273, "embedded_copy_matches_file": true},
+  "bundle": {"path": "runs/002-wdbc-baseline", "name": "logistic_regression", "session": "002-wdbc-baseline", "config_hash": "b55a07de080ab45aa41eb5a2897f69ae7166fe2a29a206dbfdfffa0667517030", "parameters_note": "62-parameter softmax regression"},
+  "method": {
+    "validator": "jeumpa_decide::schema::validate with the schema text read from schemas/decision.schema.json at run time",
+    "cli": "the release binary is spawned for `decide` and `predict --decision`; stdout is validated",
+    "http": "a real server on 127.0.0.1:<ephemeral> serves three connections; each response body is validated",
+    "fixture": "57 rows from runs/003-onnx-parity/fixture.json are rebuilt to raw scale and passed to decide_line",
+    "negative_controls": "the compact predict shape and an object without uncertainty/decision/metadata must be rejected; otherwise a pass proves nothing"
+  },
+  "results": {"checks": 9, "passed": 9, "failed": 0, "validator_available": true},
+  "outputs": {"decision.json": "6d9e99b68abef97657ed4ac053cb3bef7301554668245b8835b6f5ffc125122f", "abstain.json": "8a4eaca2da2edb27a867c59690b9c6fda8d358fb80026d1631254793e0ca848b"},
+  "checks": [
+    {"name": "embedded_schema_matches_file", "target": "schemas/decision.schema.json", "status": "passed", "detail": "include_str! copy is 4273 bytes, file is 4273 bytes"},
+    {"name": "cli_decide", "target": "jeumpa-serve decide --json <row 0>", "status": "passed", "detail": "stdout passes the schema read from disk"},
+    {"name": "cli_predict_decision", "target": "jeumpa-serve predict --decision --json <row 0>", "status": "passed", "detail": "stdout passes the schema read from disk"},
+    {"name": "http_decision_answered", "target": "POST /decision with row 0", "status": "passed", "detail": "200 and the body passes the schema"},
+    {"name": "http_decision_abstain", "target": "POST /decision with row 2 and threshold above its top probability", "status": "passed", "detail": "200 and the body passes the schema"},
+    {"name": "http_bad_input_is_400_not_a_decision", "target": "POST /decision with three features", "status": "passed", "detail": "status 400; decision schema rejected"},
+    {"name": "all_fixture_rows", "target": "decide_line over runs/003-onnx-parity/fixture.json", "status": "passed", "detail": "57 rows, 0 failures"},
+    {"name": "negative_compact_predict_rejected", "target": "predict_line output", "status": "passed", "detail": "rejected as expected: $ is missing required key \"uncertainty\""},
+    {"name": "negative_missing_blocks_rejected", "target": "object without uncertainty, decision, and metadata", "status": "passed", "detail": "rejected as expected: $ is missing required key \"uncertainty\""}
+  ],
+  "limits": [
+    "one bundle (62 parameters) and one schema version; this is not a claim for other model families",
+    "the HTTP check is one host and loopback only, without TLS or an API key",
+    "the decision objects are validated, but request bodies are still not checked against a request schema"
+  ]
+}

@@ -23,6 +23,26 @@ setiap perubahan dokumentasi.
   koneksi yang diam tidak menahan koneksi kedua; crate kini 63 tes.
 
 ### Added
+- Bukti validasi skema untuk keluaran `jeumpa-serve`: contoh
+  `schema_evidence` dan skrip `scripts/decision-schema.sh` menulis
+  `runs/025-decision-schema/`. Skema dibaca dari
+  `schemas/decision.schema.json` saat jalan, bukan dari salinan; 9 dari 9
+  pemeriksaan lolos pada 2026-12-14 — CLI `decide`, CLI `predict
+  --decision`, `POST /decision` (jawaban dan abstain), masukan salah (400),
+  57 baris fixture, dan dua kontrol negatif yang membuktikan validator
+  menolak bentuk pendek `predict` dan objek tanpa
+  `uncertainty`/`decision`/`metadata`. Ini menutup kotak Gate 6 dengan bukti
+  di `runs/`, bukan hanya dengan tes.
+- Kunci API sederhana di `jeumpa-serve serve`: `--api-key <kunci>` atau
+  variabel lingkungan `JEUMPA_API_KEY`. Bila kunci dinyalakan, setiap
+  permintaan selain `GET /health` harus membawa
+  `Authorization: Bearer <kunci>` atau `X-API-Key: <kunci>`; kunci yang hilang
+  atau salah dijawab `401` dengan `WWW-Authenticate: Bearer`, dan badan
+  permintaan tidak diproses. Perbandingan kunci berjalan tanpa berhenti di
+  byte pertama yang berbeda. Tanpa kunci, endpoint tetap terbuka seperti
+  sebelumnya, dan server mencetak peringatan saat mulai. Tidak ada
+  dependensi baru dan jalur keputusan Fase 6 tidak berubah. Enam tes baru di
+  `tests/http.rs` (crate kini 71 tes).
 - Loop pemilih tindakan berbasis aturan di `jeumpa-agent` (`src/action.rs`,
   perintah `loop`). Setiap langkah memilih satu tindakan dari keadaan di
   audit log: usul rencana berikutnya, review transaksi terbuka, terapkan

@@ -67,7 +67,8 @@ contoh perintah ada di `README.md` bagian "Use it now" dan "Ship it".
 - Gate 4 (NCM) dan Gate 5 (time-series) terbuka. Jangan memasarkan fitur
   yang belum punya bukti.
 - Gate 6 lulus dengan batas: beberapa koneksi bersamaan (satu utas per
-  koneksi, tanpa batas jumlah), tanpa TLS/autentikasi/batas laju.
+  koneksi, tanpa batas jumlah), satu kunci API bersama yang opsional, tanpa
+  TLS/batas laju/akun per pengguna.
 - Gate 7 adalah kerangka: sandbox membatasi pustaka agen, bukan kernel;
   review hanya nama; loop pemilih tindakan berbasis aturan, bukan model
   terlatih.

@@ -227,8 +227,10 @@ memanggilnya di dalam `unshare -rn` dan keluar 0, dengan bukti di
 
 **Batas yang tetap berlaku:** belum ada envelope `state`/`question` seperti
 di `docs/api.md`, permintaan belum diperiksa terhadap skema sendiri, tanpa
-TLS, tanpa autentikasi, dan tanpa batas laju. WASM belum dibuat. Klaim yang
-boleh dipakai hanya satu bundle WDBC (62 parameter) pada satu host.
+TLS, tanpa akun per pengguna, dan tanpa batas laju. Kunci API bersama yang
+opsional (`--api-key` atau `JEUMPA_API_KEY`) sudah ada; tanpa kunci itu
+endpoint tetap terbuka. WASM belum dibuat. Klaim yang boleh dipakai hanya
+satu bundle WDBC (62 parameter) pada satu host.
 
 Ditambah 2026-12-13: server melayani beberapa koneksi sekaligus, satu utas
 per koneksi, dan `Bundle` dipakai bersama tanpa kunci karena hanya dibaca.
@@ -248,6 +250,21 @@ dibatasi, dan jalur belajar (`--data`) tetap serial karena ia mengubah
   salah, `predict --decision`, dan kontrol negatif bahwa bentuk pendek
   `predict` memang tidak lolos skema. `POST /decision` mengeluarkan objek
   yang sama lewat HTTP, dengan tiga tes di `tests/http.rs`.
+
+  Bukti yang direkam: `./scripts/decision-schema.sh` menulis
+  `runs/025-decision-schema/` pada 2026-12-14. Skema dibaca dari berkas
+  (`schemas/decision.schema.json`, SHA-256 `14b1e572…`, 4.273 byte) dan
+  salinan `include_str!` di binary terbukti identik. Sembilan dari sembilan
+  pemeriksaan lolos: CLI `decide`, CLI `predict --decision`, `POST
+  /decision` jawaban (200, `choice` `malignant`), `POST /decision` abstain
+  (200, `choice` `null`, `reason_code` `low_confidence`), masukan tiga fitur
+  (400, bukan objek keputusan), 57 baris fixture lewat `decide_line`, dan
+  dua kontrol negatif (bentuk pendek `predict` dan objek tanpa
+  `uncertainty`/`decision`/`metadata` ditolak validator). Keluaran yang
+  diperiksa disimpan sebagai `decision.json` dan `abstain.json` dengan hash
+  yang dicatat di `metrics.json`. Batas: satu bundle 62 parameter, satu
+  versi skema, HTTP hanya loopback, dan badan permintaan belum diperiksa
+  terhadap skema permintaan.
 - [x] Jalur decide tidak memanggil LLM atau network. Kode `decide_line`
   hanya memakai `jeumpa-onnx` dan `std`; tidak ada klien jaringan di crate
   ini. Uji isolasi: `unshare -rn ./target/release/jeumpa-serve decide` keluar

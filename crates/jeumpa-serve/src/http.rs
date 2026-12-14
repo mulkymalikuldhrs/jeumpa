@@ -20,6 +20,12 @@
 //! keputusan sesuai `schemas/decision.schema.json` (sama dengan CLI
 //! `jeumpa-serve decide`). Kunci `threshold` (0–1) dan `no_abstain` (bool)
 //! boleh ada di badan untuk mengubah policy; keduanya opsional.
+//!
+//! Bila server dijalankan dengan kunci API (`--api-key` atau `JEUMPA_API_KEY`),
+//! setiap permintaan selain `GET /health` harus membawa
+//! `Authorization: Bearer <kunci>` atau `X-API-Key: <kunci>`. Tanpa kunci yang
+//! cocok, balasannya `401`. Tanpa kunci API, endpoint tetap terbuka seperti
+//! sebelumnya, jadi pemakaian di mesin sendiri tidak berubah.
 
 #![forbid(unsafe_code)]
 
@@ -103,6 +109,9 @@ impl Response {
         if self.status == 405 {
             head.push_str("Allow: POST\r\n");
         }
+        if self.status == 401 {
+            head.push_str("WWW-Authenticate: Bearer\r\n");
+        }
         head.push_str("\r\n");
         head.push_str(&self.body);
         head.into_bytes()
@@ -111,7 +120,7 @@ impl Response {
 
 /// Menghasilkan balasan untuk satu permintaan mentah, tanpa mencatat.
 pub fn handle(bundle: &Bundle, request: &[u8]) -> Response {
-    handle_with(bundle, request, None)
+    handle_authorized(bundle, request, None, None)
 }
 
 /// Seperti [`handle`], tetapi juga mencatat interaksi bila belajar dinyalakan.
@@ -119,6 +128,22 @@ pub fn handle(bundle: &Bundle, request: &[u8]) -> Response {
 /// Fungsi ini murni terhadap soket: tidak membuka koneksi, sehingga bisa
 /// dites langsung.
 pub fn handle_with(bundle: &Bundle, request: &[u8], learning: Option<&Learning>) -> Response {
+    handle_authorized(bundle, request, learning, None)
+}
+
+/// Seperti [`handle_with`], dengan pemeriksaan kunci API.
+///
+/// Bila `api_key` bernilai `Some`, setiap permintaan selain `GET /health`
+/// harus membawa `Authorization: Bearer <kunci>` atau `X-API-Key: <kunci>`.
+/// Kunci yang hilang atau salah dijawab `401` dengan kepala
+/// `WWW-Authenticate: Bearer`. `GET /health` tetap terbuka supaya pemeriksa
+/// liveness host bisa memanggilnya tanpa kunci.
+pub fn handle_authorized(
+    bundle: &Bundle,
+    request: &[u8],
+    learning: Option<&Learning>,
+    api_key: Option<&str>,
+) -> Response {
     let Some(head_end) = find_head_end(request) else {
         return Response::error(400, "Bad Request", "incomplete request head");
     };
@@ -131,6 +156,16 @@ pub fn handle_with(bundle: &Bundle, request: &[u8], learning: Option<&Learning>)
         return Response::error(400, "Bad Request", "malformed request line");
     }
     let path = path_field.split('?').next().unwrap_or(path_field);
+
+    if let Some(expected) = api_key {
+        if path != "/health" && !key_matches(&head, expected) {
+            return Response::error(
+                401,
+                "Unauthorized",
+                "missing or wrong API key; send `Authorization: Bearer <key>` or `X-API-Key: <key>`",
+            );
+        }
+    }
 
     if let Some(response) = compat::dispatch(bundle, method, path, &request[head_end..]) {
         if !response.body.ends_with('\n') {
@@ -194,6 +229,47 @@ pub fn handle_with(bundle: &Bundle, request: &[u8], learning: Option<&Learning>)
         Ok(json) => Response::json(200, "OK", format!("{json}\n")),
         Err(message) => Response::error(400, "Bad Request", &message),
     }
+}
+
+/// Kunci yang dikirim klien, dari `Authorization: Bearer` atau `X-API-Key`.
+fn presented_key(head: &str) -> Option<&str> {
+    let mut found: Option<&str> = None;
+    for header in head.split("\r\n").skip(1) {
+        let Some((name, value)) = header.split_once(':') else {
+            continue;
+        };
+        let value = value.trim();
+        if name.trim().eq_ignore_ascii_case("x-api-key") {
+            found = Some(value);
+        } else if name.trim().eq_ignore_ascii_case("authorization") {
+            let bytes = value.as_bytes();
+            if bytes.len() > 7 && bytes[..7].eq_ignore_ascii_case(b"Bearer ") {
+                found = Some(value[7..].trim());
+            }
+        }
+    }
+    found.filter(|key| !key.is_empty())
+}
+
+/// Apakah permintaan membawa kunci yang sama dengan `expected`.
+fn key_matches(head: &str, expected: &str) -> bool {
+    presented_key(head).is_some_and(|presented| constant_time_eq(presented, expected))
+}
+
+/// Perbandingan yang tidak berhenti di byte pertama yang berbeda.
+///
+/// Panjang kunci masih terlihat dari waktu jawab; yang dicegah adalah
+/// kebocoran isi kunci lewat waktu jawab.
+fn constant_time_eq(left: &str, right: &str) -> bool {
+    let (left, right) = (left.as_bytes(), right.as_bytes());
+    if left.len() != right.len() {
+        return false;
+    }
+    let mut difference = 0u8;
+    for (a, b) in left.iter().zip(right) {
+        difference |= a ^ b;
+    }
+    difference == 0
 }
 
 /// Badan permintaan sebagai teks, atau balasan galat bila tidak sah.
@@ -399,7 +475,7 @@ fn find_head_end(request: &[u8]) -> Option<usize> {
 
 /// Melayani satu koneksi, lalu menutupnya.
 pub fn serve_one(bundle: &Bundle, stream: &mut TcpStream) -> std::io::Result<()> {
-    serve_one_with(bundle, stream, None)
+    serve_one_authorized(bundle, stream, None, None)
 }
 
 /// Melayani satu koneksi dengan pencatatan bila belajar dinyalakan.
@@ -407,6 +483,16 @@ pub fn serve_one_with(
     bundle: &Bundle,
     stream: &mut TcpStream,
     learning: Option<&Learning>,
+) -> std::io::Result<()> {
+    serve_one_authorized(bundle, stream, learning, None)
+}
+
+/// Melayani satu koneksi, dengan kunci API bila `api_key` bernilai `Some`.
+pub fn serve_one_authorized(
+    bundle: &Bundle,
+    stream: &mut TcpStream,
+    learning: Option<&Learning>,
+    api_key: Option<&str>,
 ) -> std::io::Result<()> {
     stream.set_read_timeout(Some(IO_TIMEOUT))?;
     stream.set_write_timeout(Some(IO_TIMEOUT))?;
@@ -423,7 +509,7 @@ pub fn serve_one_with(
         request.extend_from_slice(&buffer[..read]);
     }
     let started = Instant::now();
-    let response = handle_with(bundle, &request, learning);
+    let response = handle_authorized(bundle, &request, learning, api_key);
     if let Some(learning) = learning {
         let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
         learning.observe(elapsed_ms, response.status < 500);
@@ -463,6 +549,16 @@ pub fn serve(
     listener: TcpListener,
     limit: Option<usize>,
 ) -> std::io::Result<usize> {
+    serve_with_key(bundle, listener, limit, None)
+}
+
+/// Seperti [`serve`], dengan kunci API untuk setiap koneksi.
+pub fn serve_with_key(
+    bundle: &Bundle,
+    listener: TcpListener,
+    limit: Option<usize>,
+    api_key: Option<&str>,
+) -> std::io::Result<usize> {
     let mut served = 0usize;
     let mut failure: Option<std::io::Error> = None;
     std::thread::scope(|scope| {
@@ -480,7 +576,7 @@ pub fn serve(
             };
             served += 1;
             workers.push(scope.spawn(move || {
-                if let Err(error) = serve_one(bundle, &mut stream) {
+                if let Err(error) = serve_one_authorized(bundle, &mut stream, None, api_key) {
                     eprintln!("jeumpa-serve: connection error: {error}");
                 }
             }));
@@ -525,13 +621,25 @@ pub fn serve_learning(
     learning: &Learning,
     limit: Option<usize>,
 ) -> std::io::Result<usize> {
+    serve_learning_with_key(bundle, bundle_dir, listener, learning, limit, None)
+}
+
+/// Seperti [`serve_learning`], dengan kunci API untuk setiap koneksi.
+pub fn serve_learning_with_key(
+    bundle: &mut Bundle,
+    bundle_dir: &Path,
+    listener: TcpListener,
+    learning: &Learning,
+    limit: Option<usize>,
+    api_key: Option<&str>,
+) -> std::io::Result<usize> {
     let mut served = 0usize;
     loop {
         if limit.is_some_and(|limit| served >= limit) {
             break;
         }
         let (mut stream, _) = listener.accept()?;
-        if let Err(error) = serve_one_with(bundle, &mut stream, Some(learning)) {
+        if let Err(error) = serve_one_authorized(bundle, &mut stream, Some(learning), api_key) {
             eprintln!("jeumpa-serve: connection error: {error}");
         }
         served += 1;

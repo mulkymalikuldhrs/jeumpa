@@ -35,7 +35,8 @@ Usage:
   jeumpa-serve decide  --bundle <dir|model.json> [--json <line>]
                        [--threshold 0.60] [--no-abstain]
   jeumpa-serve serve   --bundle <dir|model.json> [--addr 127.0.0.1:8080]
-                       [--data <dir>] [--max-latency-ms 500]
+                       [--data <dir>] [--api-key <key>]
+                       [--max-latency-ms 500]
                        [--max-error-rate 0.05] [--checkpoint-every 200]
   jeumpa-serve learn   <status|export|checkpoint|restore|list>
                        --bundle <dir> --data <dir> [--out <file>]
@@ -65,6 +66,11 @@ object of schemas/decision.schema.json, checked against the schema; the
 optional body keys `threshold` (0-1) and `no_abstain` (bool) set the policy.
 Errors return 400 with an `error` field. The server needs no network access
 beyond its own listener.
+
+serve --api-key (or the JEUMPA_API_KEY environment variable): every request
+except GET /health must send `Authorization: Bearer <key>` or
+`X-API-Key: <key>`. A missing or wrong key returns 401. Set this before you
+put the server on a host that other machines can reach.
 
 serve --data: every prediction is appended to a dataset in that directory.
 POST /feedback with {\"features\": [...], \"label\": \"...\"} adds the true
@@ -265,6 +271,7 @@ fn run_serve(args: &[String]) -> Result<(), String> {
     let mut bundle_path: Option<String> = None;
     let mut addr = "127.0.0.1:8080".to_string();
     let mut data: Option<String> = None;
+    let mut api_key: Option<String> = std::env::var("JEUMPA_API_KEY").ok();
     let mut options = LearningOptions::default();
     let mut index = 0;
     while index < args.len() {
@@ -279,6 +286,14 @@ fn run_serve(args: &[String]) -> Result<(), String> {
             }
             "--data" => {
                 data = Some(args.get(index + 1).ok_or("--data needs a path")?.clone());
+                index += 2;
+            }
+            "--api-key" => {
+                let key = args.get(index + 1).ok_or("--api-key needs a value")?;
+                if key.is_empty() {
+                    return Err(String::from("--api-key needs a value that is not empty"));
+                }
+                api_key = Some(key.clone());
                 index += 2;
             }
             "--max-latency-ms" => {
@@ -313,6 +328,12 @@ fn run_serve(args: &[String]) -> Result<(), String> {
         bundle.name(),
         bundle.session()
     );
+    match api_key.as_deref() {
+        Some(_) => eprintln!("jeumpa-serve: API key required for every path except /health"),
+        None => eprintln!(
+            "jeumpa-serve: no API key; use --api-key or JEUMPA_API_KEY before you expose this host"
+        ),
+    }
     let learning = match &data {
         Some(dir) => {
             let learning = Learning::open_with(dir, &bundle_path, options.clone())?;
@@ -327,15 +348,17 @@ fn run_serve(args: &[String]) -> Result<(), String> {
         }
         None => None,
     };
+    let key = api_key.as_deref();
     let result = match &learning {
-        Some(learning) => http::serve_learning(
+        Some(learning) => http::serve_learning_with_key(
             &mut bundle,
             Path::new(&bundle_path),
             listener,
             learning,
             None,
+            key,
         ),
-        None => http::serve(&bundle, listener, None),
+        None => http::serve_with_key(&bundle, listener, None, key),
     };
     result.map_err(|error| format!("server stopped: {error}"))?;
     Ok(())

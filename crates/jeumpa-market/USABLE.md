@@ -1,10 +1,14 @@
 # USABLE — jeumpa-market
 
-Status: **fondasi Fase 5 siap dipakai** — parser bar, split kronologis lima
-peran, purge horizon, aturan celah, dan fitur yang hanya membaca bar sampai
-`t` sudah diukur pada data nyata. Bukti: `runs/015-phase5-split/`
-(`summary.json` dan `REPORT.md`, 2026-12-08). Gate 5 tetap `[ ]` karena
-belum ada model, baseline, biaya dagang, atau pembanding Kronos.
+Status: **fondasi dan baseline Fase 5 siap dipakai** — parser bar, split
+kronologis lima peran, purge horizon, aturan celah, fitur yang hanya
+membaca bar sampai `t`, baseline logistic, dan backtest berbiaya sudah
+diukur pada data nyata. Bukti: `runs/015-phase5-split/`,
+`runs/019-phase5-baseline/`, dan `runs/030-phase5-backtest/`. Gate 5 tetap
+`[ ]` karena temperature scaling, conformal, abstain, coverage, set size,
+dan risk gate belum ada; pembanding Kronos/Kev sudah diukur di
+`runs/020-kronos-comparison/`, `runs/026-kronos-1440/`, dan
+`runs/027-kev-1440/`.
 
 Snapshot ini **tidak** membaca masa depan di jalur fitur. Label boleh
 membaca `close(t + H)`, tetapi indeks labelnya tetap di dalam peran asalnya
@@ -37,6 +41,11 @@ lewat embargo satu hari.
 - **Periksa urutan waktu** (`first_non_increasing`) dan **format waktu**
   (`utc_string`, `utc_year`) tanpa dependensi; crate ini memakai `f64` dan
   std saja.
+- **Hitung biaya dan return backtest** (`backtest::CostModel`,
+  `directional_signal`, `net_trade_return`, `TradeStats`): fee, spread, dan
+  slippage per sisi, arah long/short, return bersih pulang-pergi, dan
+  akumulasi transaksi pada stake tetap. Contoh `phase5_backtest` memilih
+  ambang di validation dan menjalankan simulasi non-tumpang-tindih.
 
 ## Angka yang terukur — `runs/015-phase5-split`
 
@@ -80,6 +89,18 @@ test, logistic memberi Brier 0,6103/0,5997/0,5948 dan NLL
 0,6609 dan 1,0933/1,0928/1,0901. ECE test logistic masih 0,098–0,199, jadi
 kalibrasi belum selesai.
 
+Backtest biaya dan laporan per rezim ada di `runs/030-phase5-backtest/`
+(2026-12-15, `./scripts/phase5-backtest.sh`): fee 20 bps + spread 1 bps +
+slippage 5 bps per sisi, latency 1 bar, ambang dipilih di validation
+(0,80 / 0,55 / 0,55), transaksi non-tumpang-tindih dengan stake tetap 1.
+Net sum biaya dasar: −0,4518 (5 menit, 96 transaksi), −0,6104 (60 menit,
+150 transaksi), −0,3400 (1.440 menit, 37 transaksi); buy-and-hold test
+−0,0478. Tanpa biaya dan tanpa latency, 5 dan 60 menit positif tipis
+(+0,1176 dan +0,2292), 1.440 menit tetap negatif (−0,0476). ECE ≥ 0,15
+muncul di 2023 (5/60 menit) dan 2023–2026 (1.440 menit); akurasi 1.440
+menit di bawah prior di semua tahun. Sensitivitas fee 0/20/30/40 bps dan
+latency 0/1 ada di `metrics.json`.
+
 Enam uji anti-lookahead di `summary.json` semuanya lulus:
 `timestamps_strictly_increasing`, `splits_contiguous_and_disjoint`,
 `label_index_inside_own_split`, `features_prefix_invariant` (65 indeks),
@@ -88,8 +109,8 @@ Enam uji anti-lookahead di `summary.json` semuanya lulus:
 
 ## Tes
 
-`cargo test -p jeumpa-market` menjalankan tes unit di `src/lib.rs`. Yang
-dikunci:
+`cargo test -p jeumpa-market` menjalankan 16 tes unit (12 di `src/lib.rs`,
+4 di `src/backtest.rs`). Yang dikunci:
 
 - baris pendek, bukan angka, dan tak hingga ditolak; baris sah terbaca;
 - hanya bar volume 0 dengan OHLC identik yang dibuang;
@@ -105,15 +126,23 @@ dikunci:
   ekstrem menggeser ambang (alasan test rows tidak pernah diberikan);
 - jendela `[t, t + H]` ditolak bila melewati celah 10 menit;
 - timestamp yang tidak naik ketat dilaporkan beserta indeksnya;
-- format UTC cocok pada tiga waktu yang diketahui.
+- format UTC cocok pada tiga waktu yang diketahui;
+- biaya per sisi dan pulang-pergi dijumlah dengan benar, komponen negatif
+  atau non-finite ditolak;
+- sinyal butuh ambang dan pemimpin kelas yang ketat; return long/short
+  mengikuti arah dan dikurangi biaya pulang-pergi; statistik transaksi
+  menghitung menang, long/short, dan exposure.
 
 ## Belum bisa
 
 - **Model di luar baseline.** Baseline prior dan softmax regression sudah
-  diukur; belum ada MLP, temperature scaling, conformal, abstain, atau
-  pembanding Kronos.
-- **Biaya dagang.** Tidak ada spread, fee, slippage, atau backtester.
-- **Pembanding Kronos.** Belum ada.
+  diukur; belum ada MLP, temperature scaling, conformal, atau abstain.
+- **Backtest terbatas.** `runs/030-phase5-backtest/` sudah memasukkan fee,
+  spread, slippage, dan latency, tetapi hanya untuk baseline logistic, satu
+  ambang per horizon, stake tetap, tanpa funding/borrow, dan tanpa risk gate.
+- **Pembanding berbiaya.** Kronos dan Kev sudah diukur sebagai pembanding
+  probabilitas, tetapi belum di-backtest dengan biaya; jalur skor
+  `phase5_scores` masih tanpa biaya.
 - **Split selain ADR-0007 §5.** Tahun mulai tetap dan hard-coded; skema lain
   tidak diukur.
 - **Aturan celah.** Ambang 5 menit adalah pilihan ADR, bukan hasil
@@ -125,7 +154,9 @@ dikunci:
 
 - Mengklaim akurasi atau keuntungan: run ini hanya membuktikan split dan
   aturan anti-lookahead, bukan kualitas prediksi.
-- Menyimpulkan hasil backtest: belum ada backtester.
+- Menyimpulkan profitabilitas: backtest hanya satu model, satu ambang,
+  satu asumsi biaya, dan tanpa risk gate; biaya dasar rugi di ketiga
+  horizon (`runs/030-phase5-backtest/`).
 - Menganggap kelas seimbang: split kronologis membuat komposisi kelas
   bergeser menurut waktu. Pada horizon 60 menit, kelas `flat` di test
   1.343.592 baris, jauh lebih besar dari 674.472 di train.

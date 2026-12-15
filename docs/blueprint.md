@@ -76,11 +76,17 @@ Laya dan Kronos hanya dipakai sebagai pembanding eksternal di `train/`;
 keduanya tidak masuk jalur keputusan (ADR-0006).
 → Gate 5.
 
-Status 2026-12-08: langkah 1 dan 4 sudah dijalankan pada dataset Bitstamp
-yang dipin — target/horizon 5/60/1.440 menit, split per tahun kalender,
-embargo satu hari, aturan celah 5 menit, dan enam uji anti-lookahead lulus
-(`runs/015-phase5-split/`). Langkah 2, 3, 5, dan 6 belum dijalankan, jadi
-Gate 5 tetap `[ ]` dan tidak ada angka model atau backtest yang diklaim.
+Status 2026-12-15: langkah 1–6 sudah berjalan pada dataset Bitstamp yang
+dipin — target/horizon 5/60/1.440 menit, split per tahun kalender, embargo
+satu hari, aturan celah 5 menit, dan enam uji anti-lookahead lulus
+(`runs/015-phase5-split/`); baseline prior/logistic ada di
+`runs/019-phase5-baseline/`; pembanding Kronos/Kev ada di
+`runs/020-kronos-comparison/`, `runs/026-kronos-1440/`, dan
+`runs/027-kev-1440/`; backtest dengan fee/spread/slippage/latency, metrik
+per tahun, dan bendera drift/kegagalan ada di `runs/030-phase5-backtest/`.
+Biaya dasar rugi di ketiga horizon, dan coverage, prediction-set size,
+abstain, temperature scaling, serta risk gate belum ada, jadi Gate 5 tetap
+`[ ]`.
 
 ## Fase 6 · Serving
 1. CLI untuk structured prediction.

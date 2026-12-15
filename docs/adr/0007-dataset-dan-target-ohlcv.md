@@ -2,7 +2,9 @@
 
 - Status: diterima; data sudah diunduh dan dipin (versi 802, 2026-12-06),
   split kronologis dan uji anti-lookahead sudah dijalankan
-  (`runs/015-phase5-split/`), tetapi belum ada angka model yang diklaim
+  (`runs/015-phase5-split/`), baseline dan pembanding sudah diukur, dan
+  backtest biaya/per rezim ada di `runs/030-phase5-backtest/`; Gate 5 tetap
+  `[ ]` karena coverage, abstain, temperature scaling, dan risk gate belum ada
 - Tanggal: 2026-12-04
 - Prinsip: #1, #5, #6, #7, #9
 - Terkait: ADR-0005 (bukti di `runs/`), ADR-0006 (Kronos hanya pembanding,
@@ -216,3 +218,35 @@ yang dipin, dan 12 tes unit menegakkan aturan yang sama pada deret kecil.
 horizon belum ada, biaya spread/fee/slippage belum masuk, laporan per
 rezim belum dibuat, dan Kronos belum dijalankan. Karena itu Gate 5 tetap
 `[ ]` dan tidak ada klaim performa pasar di revisi ini.
+
+## Revisi (2026-12-15) — backtest biaya, per rezim, dan drift
+
+Bagian ini menjalankan §7 pada baseline logistic tanpa mengubah keputusan
+di atas. Bukti: `runs/030-phase5-backtest/metrics.json` dan `REPORT.md`;
+kode: `crates/jeumpa-market/examples/phase5_backtest.rs` dan
+`crates/jeumpa-market/src/backtest.rs`; asumsi:
+`configs/phase5-backtest.yaml`; perintah: `./scripts/phase5-backtest.sh`.
+Jalur keputusan Fase 6 tidak diubah.
+
+- **Biaya dasar.** Fee 20 bps + spread 1 bps + slippage 5 bps per sisi
+  (26 bps per sisi, 52 bps pulang-pergi) dan latency 1 bar. Jadwal resmi
+  Bitstamp dibaca 2026-12-15: taker pair standar 0,40% di bawah $10.000,
+  0,30% di atas $10.000, dan 0,20% di atas $100.000 volume 30 hari. Jadi
+  fee 0,20% mewakili tier > $100.000; sensitivitas 30 dan 40 bps ikut
+  dilaporkan.
+- **Ambang.** Kisi 0,50–0,90 dipilih di validation dengan syarat minimal
+  100 transaksi. Terpilih 0,80 / 0,55 / 0,55 untuk 5 / 60 / 1.440 menit;
+  test tidak dipakai untuk memilih ambang.
+- **Hasil biaya dasar.** Net sum −0,4518 (5 menit, 96 transaksi), −0,6104
+  (60 menit, 150 transaksi), −0,3400 (1.440 menit, 37 transaksi); tanpa
+  biaya dan tanpa latency hanya 5 dan 60 menit yang positif tipis. Hasil
+  negatif ini dicatat apa adanya.
+- **Per rezim dan drift.** Brier/NLL/ECE/akurasi dilaporkan per tahun test
+  2022–2026. Porsi kelas `flat` bergeser dari 45,1% (2022) ke 62,3% (2023)
+  di 60 menit (train 34,0%); ECE ≥ 0,15 muncul di 2023 (5/60 menit) dan
+  2023–2026 (1.440 menit); akurasi 1.440 menit di bawah prior di semua
+  tahun.
+
+**Yang masih terbuka.** Coverage, prediction-set size, abstain, temperature
+scaling, MLP, backtest pembanding berbiaya, dan risk gate belum ada. Gate 5
+tetap `[ ]`.

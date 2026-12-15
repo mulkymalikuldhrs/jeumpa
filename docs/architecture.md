@@ -91,8 +91,9 @@ dengan tes kontrak; jangan mengklaim modul tersebut sudah ada.
   `runs/004-ncm-baseline/` (run pertama di `runs/009-ncm-baseline/`);
   hasilnya negatif terhadap baseline Gate 1, jadi Gate 4 tetap terbuka dan
   tidak ada lanjutan model yang lebih besar dari data ini.
-- `jeumpa-market`: split kronologis dan anti-lookahead Fase 5 sudah ada;
-  adapter time-series lain, backtest, dan risk gate domain belum.
+- `jeumpa-market`: split kronologis, anti-lookahead, dan helper backtest
+  Fase 5 (biaya fee/spread/slippage, latency, sinyal arah) sudah ada;
+  adapter time-series lain dan risk gate domain belum.
 - `jeumpa-serve`: CLI dan API structured inference.
 - `jeumpa-agent`: kerangka Gate 7 — sandbox satu akar, unified diff,
   review manusia, audit log berantai hash, dan loop pemilih tindakan
@@ -100,7 +101,8 @@ dengan tes kontrak; jangan mengklaim modul tersebut sudah ada.
   menyentuh jalur keputusan.
 
 `jeumpa-serve` berisi CLI dan API structured inference (Gate 6 lulus dengan
-batas); `jeumpa-market` baru berisi fondasi split, belum backtest atau risk gate. Pembanding eksternal Laya dan Kronos berjalan di `train/`, bukan
+batas); `jeumpa-market` berisi fondasi split, baseline Fase 5, dan helper
+backtest berbiaya, tetapi belum risk gate. Pembanding eksternal Laya dan Kronos berjalan di `train/`, bukan
 sebagai crate, dan tidak pernah menjadi dependensi jalur keputusan
 (ADR-0006). Tidak ada crate `jeumpa-aceh` pada snapshot ini; rencana modul
 Bahasa Aceh offline belum diimplementasikan.

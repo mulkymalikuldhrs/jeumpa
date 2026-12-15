@@ -98,8 +98,9 @@ attention と hierarchical モデルは研究オプションのままで、確�
 - 確立済み：decision head はライブラリとして存在し
   `schemas/decision.schema.json` を通過します。ONNX/Rust parity 1e-5、
   プロセス間 replay、latency、peak RAM は測定済みです
-  （`runs/006-replay-latency-offline/`）。未確立：出力を decision schema で
-  検証すること、time-series モデル。CLI 予測と小さな HTTP エンドポイントは
+  （`runs/006-replay-latency-offline/`）。出力を decision schema で検証する
+  ことは CLI `decide` と `POST /decision` で利用できます。未確立：
+  time-series モデル。CLI 予測と小さな HTTP エンドポイントは
   `jeumpa-serve` で利用できます。
 - reliability bins は `metrics.json` に保存しました。OOD/unbound は
   validation で false-positive 0.05 に閾値を固定：WDBC test では
@@ -237,7 +238,7 @@ conformal が宣言した仮定の下で候補集合を作り、decision head �
 | 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **条件付き合格**：すべて実測済み。OOD は実在の外部コホートで測定したが、両検出器はまだ弱い（FNR 0.971/0.857） |
 | 3 · Rust inference | ONNX、parity、replay、latency/RAM | **条件付き合格**：parity 1e-5、プロセス間 replay 一致、p95 0.0136/0.0698 ms、~6 MB RAM、オフライン replay 一致。2 vCPU/4 GiB ホスト、小規模グラフ |
 | 4 · Hierarchical models | NCM/residual VQ、early exit。benchmark で正当化された場合のみ | 任意の研究：Stage A は実測済み（`runs/008-ncm-tokenizer/`）；Stage B は 10 seed で実測して**停止**。NLL 0.751/0.228 対 Gate 1 baseline 0.671/0.119 のため Gate 4 は未達のまま（`runs/004-ncm-baseline/` が正、初回実行は `runs/009-ncm-baseline/` に保存）。codebook サイズのスイープ（`runs/016-codebook-size-sweep/`）は 10/10 seed のすべての段階で test MSE を下げた（1 level × 8 entries の 13.49 から 3 × 32・2,880 parameter の 5.28 へ）。ただし parameter 当たりの利得は約 23 倍低下し、3 level × 8 entries（720 parameter、MSE 7.65）は 1 level × 32 entries（960 parameter、MSE 10.66）より良い。クラス probe（`runs/017-tokenization-probe/`）は精度を 0.9509 に保つ（元の特徴量では 0.9649）が、NLL は 0.119 から 0.201 へ、Brier は 0.055 から 0.083 へ悪化した |
-| 5 · Domain extension | time-series/market、backtest、anti-leakage、risk gate | **進行中**：固定した Bitstamp データで target、horizon（5/60/1440 分）、年暦ごとの時系列 split と 1 日 embargo を測定済み（`runs/015-phase5-split/`）。baseline、backtest コスト、モデルは未実施のため Gate 5 は未達 |
+| 5 · Domain extension | time-series/market、backtest、anti-leakage、risk gate | **進行中**：固定した Bitstamp データで target、horizon（5/60/1440 分）、年暦ごとの時系列 split と 1 日 embargo（`runs/015-phase5-split/`）、logistic baseline（`runs/019-phase5-baseline/`）、fee/spread/slippage/latency を含む backtest と年ごとの regime 指標・drift/失敗フラグ（`runs/030-phase5-backtest/`）を測定済み。基本コストでは 3 horizon とも負。coverage、abstain、temperature scaling、risk gate がないため Gate 5 は未達 |
 | 6 · Serving | structured API、CLI。WASM は後 | **明示した制限付きで通過**：`jeumpa-serve predict` と `POST /predict` が bundle を読み、1 行の JSON を採点します。`decide` と `POST /decision` は `schemas/decision.schema.json` で検証した決定オブジェクトを返します（71 テスト、うち 4 つは実ソケット経由で、同時 2 リクエストを含む）。決定経路は `unshare -rn` で動作します（`runs/022-decision-offline/`）。`state`/`question` エンベロープ、同時接続数の上限、TLS、ユーザー別アカウント、レート制限、WASM は未実装（共有 API キーは利用可能） |
 | 7 · Agent tools | sandbox、diff review、audit log | **骨格は明示した制限付きで通過**：`jeumpa-agent` は単一ルートを制限し、すべての変更を unified diff にし、review なしの apply を拒否し、SHA-256 ハッシュチェーンの audit log を保存します（`runs/023-agent-sandbox/`）。ルールベースの行動選択ループが監査ログから提案・レビュー・適用・停止を選び、`--allow` 配下のパスだけを承認します（`runs/024-action-loop/`、34 テスト） |
 

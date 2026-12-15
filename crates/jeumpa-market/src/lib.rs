@@ -17,6 +17,8 @@
 //! Semua fungsi memakai `f64` dan std saja; crate ini tidak menambah
 //! dependensi.
 
+pub mod backtest;
+
 /// SATU menit dalam detik; dataset acuan memakai bar 1 menit.
 pub const MINUTE_SECONDS: i64 = 60;
 

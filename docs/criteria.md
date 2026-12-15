@@ -130,9 +130,11 @@ berhenti sampai ada rancangan baru.
 
 Dataset, target, horizon, split, dan asumsi biaya ditetapkan lebih dulu
 di ADR-0007. Data sudah diunduh dan dipin di `configs/datasets.yaml`
-(versi 802, SHA256 `1ad97b18…`). Split dan uji anti-lookahead sudah
-terukur; belum ada angka model, baseline, atau biaya backtest yang
-diklaim.
+(versi 802, SHA256 `1ad97b18…`). Split, uji anti-lookahead, baseline
+prior/logistic (`runs/019-phase5-baseline/`), dan backtest biaya
+(`runs/030-phase5-backtest/`) sudah terukur. Gate 5 tetap `[ ]` karena
+coverage, prediction-set size, abstain, temperature scaling, dan risk gate
+belum ada.
 
 - [x] Split kronologis dan anti-lookahead tests hijau: lima peran per
   tahun kalender (2012–2018 / 2019 / 2020 / 2021 / 2022+), embargo 1.440
@@ -162,10 +164,24 @@ diklaim.
   kecil, tetapi ia hanya melihat 32 bar karena 512 bar melampaui konteks
   tervalidasi 8.192 token, dan akurasinya 0,5. Ini pembanding, bukan klaim
   Gate 5 lulus.
-- [ ] Spread, fee, slippage, dan latency dimasukkan ke backtest.
-- [ ] Brier/NLL/calibration per horizon dan regime dilaporkan.
-- [ ] Drift dan kegagalan model dicatat.
-- [ ] Tidak ada live execution atau transaksi otomatis.
+- [x] Spread, fee, slippage, dan latency dimasukkan ke backtest.
+  `runs/030-phase5-backtest/` memakai biaya dasar fee 20 bps + spread 1 bps
+  + slippage 5 bps per sisi dan latency 1 bar, memilih ambang di validation,
+  serta melaporkan sensitivitas 0/20/30/40 bps dan latency 0/1. Biaya dasar
+  rugi di ketiga horizon: net sum −0,4518 (5 menit), −0,6104 (60 menit),
+  −0,3400 (1.440 menit).
+- [x] Brier/NLL/calibration per horizon dan regime dilaporkan.
+  `runs/019-phase5-baseline/` melaporkan per peran split;
+  `runs/030-phase5-backtest/` melaporkan Brier, NLL, ECE, akurasi, dan
+  perbandingan prior untuk setiap tahun test 2022–2026 di ketiga horizon.
+- [x] Drift dan kegagalan model dicatat. Run 030 mencatat porsi kelas `flat`
+  per tahun (43,6–69,5% versus 34,0% di train 60 menit), ECE ≥ 0,15 (2023
+  untuk 5/60 menit; 2023–2026 untuk 1.440 menit), akurasi 1.440 menit di
+  bawah prior di semua tahun, dan backtest rugi di semua tahun kecuali
+  1.440 menit 2024 (7 transaksi).
+- [x] Tidak ada live execution atau transaksi otomatis. Backtest 030 murni
+  offline dan tidak memanggil `jeumpa-serve`; risk gate tetap terpisah dan
+  belum dibuat.
 
 ## Gate 6 · Serving — PASSED dengan batas
 

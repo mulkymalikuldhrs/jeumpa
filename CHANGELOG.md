@@ -5,6 +5,14 @@ setiap perubahan dokumentasi.
 
 ## [Unreleased]
 
+### Added
+- Backtest Fase 5 dengan biaya eksplisit (fee, spread, slippage, latency)
+  dan laporan per rezim/drift untuk baseline logistic: modul
+  `jeumpa_market::backtest`, contoh `phase5_backtest`, skrip
+  `./scripts/phase5-backtest.sh`, asumsi di
+  `configs/phase5-backtest.yaml`, dan bukti di
+  `runs/030-phase5-backtest/`. Jalur keputusan Fase 6 tidak diubah.
+
 ## [0.3.0] — 2026-12-15
 
 Rilis ini menaikkan versi dari 0.2.0 ke 0.3.0 karena server HTTP kini

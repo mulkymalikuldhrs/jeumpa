@@ -1,0 +1,183 @@
+{
+  "session": "030-phase5-backtest",
+  "date": "2026-12-15",
+  "task": "phase5-backtest-costs-regimes-drift",
+  "command": "cargo run --release -p jeumpa-market --example phase5_backtest",
+  "gate_choice": "Gate 5 (time-series/market) over Gate 4 (NCM): Gate 4 Stage B is stopped with a negative result and no new design; Gate 5 has a pinned dataset, chronological split, and baseline with explicit open checkboxes for costs, per-regime metrics, and drift. This run closes those three checkboxes without touching the Fase 6 decision path.",
+  "dataset": {
+    "path": "data/btcusd-bitstamp-1min/btcusd_1-min_data.csv",
+    "sha256": "1ad97b18a08cdd3c23a672986f45adc4e8674aac745752652b39c199749fef4a",
+    "license": "CC BY-SA 4.0",
+    "attribution": "Zielak (mczielinski), Bitcoin Historical Data, Kaggle",
+    "rows_data": 7852603,
+    "rows_kept": 6540184,
+    "rows_dropped_zero_volume_flat": 1312419,
+    "rows_invalid": 0
+  },
+  "split": {
+    "source": "runs/015-phase5-split/summary.json",
+    "purge_bars_per_role": 1440,
+    "gap_rule_seconds": 300,
+    "roles": ["train", "validation", "probability_calibration", "conformal_calibration", "test"],
+    "boundaries": [
+      {"name": "train", "start": 0, "end": 2458489, "rows": 2458489, "start_utc": "2012-01-01 04:16:00 UTC", "end_utc": "2018-12-31 23:59:00 UTC"},
+      {"name": "validation", "start": 2458489, "end": 2966828, "rows": 508339, "start_utc": "2019-01-01 00:00:00 UTC", "end_utc": "2019-12-31 23:59:00 UTC"},
+      {"name": "probability_calibration", "start": 2966828, "end": 3485722, "rows": 518894, "start_utc": "2020-01-01 00:00:00 UTC", "end_utc": "2020-12-31 23:59:00 UTC"},
+      {"name": "conformal_calibration", "start": 3485722, "end": 4007660, "rows": 521938, "start_utc": "2021-01-01 00:00:00 UTC", "end_utc": "2021-12-31 23:59:00 UTC"},
+      {"name": "test", "start": 4007660, "end": 6540184, "rows": 2532524, "start_utc": "2022-01-01 00:00:00 UTC", "end_utc": "2026-12-06 04:43:00 UTC"}
+    ]
+  },
+  "assumptions": {
+    "fee_bps_per_side": 20,
+    "spread_bps_per_side": 1,
+    "slippage_bps_per_side": 5,
+    "latency_bars": 1,
+    "round_trip_cost_fraction": 0.00520000,
+    "threshold_grid": [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9],
+    "min_validation_trades": 100,
+    "execution": "signal at close(t); enter at close(t + latency); exit at close(t + latency + H); non-overlapping trades; fixed 1-unit stake; additive returns; no funding or borrow cost",
+    "fee_verification": "Read 2026-12-15 from https://www.bitstamp.net/en/fee-schedule/ : standard pair taker is 0.40% below $10k, 0.30% above $10k, and 0.20% above $100k 30-day volume. The ADR 0.20% per side matches the $100k+ taker tier; 30 bps and 40 bps are in the sensitivity table."
+  },
+  "method": {
+    "features": ["log_return_1m", "log_return_5m", "log_return_15m", "realized_vol_15m"],
+    "normalization": "z-score with mean and standard deviation from the fitted train sample only",
+    "classes": "down if r < q33, flat if q33 <= r <= q67, up if r > q67; q33/q67 from train only",
+    "fit_row_cap": 300000,
+    "metric_binning": "equal-width, 15 bins, same definition as jeumpa_decide::expected_calibration_error",
+    "clip_epsilon": 0.000000000001
+  },
+  "test_buy_and_hold_simple_return": -0.047788,
+  "horizons": [
+    {
+      "minutes": 5,
+      "thresholds": {"q33": -0.000585800070, "q67": 0.000697241376},
+      "train_class_counts": {"down": 773011, "flat": 796436, "up": 773011},
+      "train_rows": 2342458,
+      "train_rows_skipped": 114591,
+      "fit_sample": {"rows": 292808, "stride": 8},
+      "normalization": {"mean": [0.000000431, 0.000002035, -0.000000282, 0.001703922], "std": [0.002589306, 0.002769288, 0.002635157, 0.001985314]},
+      "validation_threshold_selection": {"selected": 0.80, "reason": "highest validation net_return_sum among thresholds with at least 100 trades; fallback is highest net_return_sum with any trade", "grid": [
+        {"threshold": 0.50, "stats": {"trades": 1558, "long_trades": 1161, "short_trades": 397, "wins": 241, "win_rate": 0.154685, "gross_return_sum": -0.21682198, "net_return_sum": -8.31842198, "mean_net_return": -0.00533917, "exposure_bars": 7790}},
+        {"threshold": 0.55, "stats": {"trades": 893, "long_trades": 679, "short_trades": 214, "wins": 168, "win_rate": 0.188130, "gross_return_sum": -0.55996352, "net_return_sum": -5.20356352, "mean_net_return": -0.00582706, "exposure_bars": 4465}},
+        {"threshold": 0.60, "stats": {"trades": 567, "long_trades": 445, "short_trades": 122, "wins": 120, "win_rate": 0.211640, "gross_return_sum": -0.48530716, "net_return_sum": -3.43370716, "mean_net_return": -0.00605592, "exposure_bars": 2835}},
+        {"threshold": 0.65, "stats": {"trades": 379, "long_trades": 304, "short_trades": 75, "wins": 95, "win_rate": 0.250660, "gross_return_sum": -0.10235989, "net_return_sum": -2.07315989, "mean_net_return": -0.00547008, "exposure_bars": 1895}},
+        {"threshold": 0.70, "stats": {"trades": 259, "long_trades": 211, "short_trades": 48, "wins": 75, "win_rate": 0.289575, "gross_return_sum": 0.01539952, "net_return_sum": -1.33140048, "mean_net_return": -0.00514054, "exposure_bars": 1295}},
+        {"threshold": 0.75, "stats": {"trades": 167, "long_trades": 137, "short_trades": 30, "wins": 58, "win_rate": 0.347305, "gross_return_sum": 0.06242730, "net_return_sum": -0.80597270, "mean_net_return": -0.00482618, "exposure_bars": 835}},
+        {"threshold": 0.80, "stats": {"trades": 103, "long_trades": 88, "short_trades": 15, "wins": 31, "win_rate": 0.300971, "gross_return_sum": 0.04730196, "net_return_sum": -0.48829804, "mean_net_return": -0.00474076, "exposure_bars": 515}},
+        {"threshold": 0.85, "stats": {"trades": 62, "long_trades": 54, "short_trades": 8, "wins": 21, "win_rate": 0.338710, "gross_return_sum": 0.08348843, "net_return_sum": -0.23891157, "mean_net_return": -0.00385341, "exposure_bars": 310}},
+        {"threshold": 0.90, "stats": {"trades": 33, "long_trades": 28, "short_trades": 5, "wins": 10, "win_rate": 0.303030, "gross_return_sum": 0.05257336, "net_return_sum": -0.11902664, "mean_net_return": -0.00360687, "exposure_bars": 165}}
+      ]},
+      "test": {
+        "logistic": {"samples": 2530478, "brier": 0.610266, "nll": 1.019144, "ece": 0.107590, "accuracy": 0.525057, "mean_confidence": 0.437837, "mean_vol_15m": 0.000544417, "class_counts": {"down": 651772, "flat": 1302007, "up": 576699}},
+        "prior": {"probabilities": [0.330000, 0.340000, 0.330000], "brier": 0.663109, "nll": 1.093302, "accuracy": 0.514530},
+        "backtest": {"strategy": {"trades": 96, "long_trades": 74, "short_trades": 22, "wins": 24, "win_rate": 0.250000, "gross_return_sum": 0.04744403, "net_return_sum": -0.45175597, "mean_net_return": -0.00470579, "exposure_bars": 480}, "exposure_fraction": 0.000190, "test_bars": {"start": 4007660, "end": 6540184}},
+        "by_regime": {
+        "2022": {"logistic": {"samples": 511496, "brier": 0.633041, "nll": 1.050989, "ece": 0.063681, "accuracy": 0.457661, "mean_confidence": 0.425663, "mean_vol_15m": 0.000721162, "class_counts": {"down": 151992, "flat": 222983, "up": 136521}}, "prior": {"brier": 0.664681, "nll": 1.095648, "accuracy": 0.435943}, "backtest": {"trades": 42, "long_trades": 31, "short_trades": 11, "wins": 5, "win_rate": 0.119048, "gross_return_sum": -0.05502906, "net_return_sum": -0.27342906, "mean_net_return": -0.00651022, "exposure_bars": 210}, "failure_flags": ["backtest_net_return_non_positive"]},
+        "2023": {"logistic": {"samples": 504741, "brier": 0.582622, "nll": 0.980332, "ece": 0.164587, "accuracy": 0.601788, "mean_confidence": 0.446452, "mean_vol_15m": 0.000437723, "class_counts": {"down": 108543, "flat": 301078, "up": 95120}}, "prior": {"brier": 0.661470, "nll": 1.090855, "accuracy": 0.596500}, "backtest": {"trades": 12, "long_trades": 9, "short_trades": 3, "wins": 4, "win_rate": 0.333333, "gross_return_sum": 0.05733396, "net_return_sum": -0.00506604, "mean_net_return": -0.00042217, "exposure_bars": 60}, "failure_flags": ["ece_at_or_above_0.15", "backtest_net_return_non_positive"]},
+        "2024": {"logistic": {"samples": 509166, "brier": 0.633266, "nll": 1.051474, "ece": 0.058982, "accuracy": 0.462827, "mean_confidence": 0.432224, "mean_vol_15m": 0.000599744, "class_counts": {"down": 145664, "flat": 229978, "up": 133524}}, "prior": {"brier": 0.664366, "nll": 1.095179, "accuracy": 0.451676}, "backtest": {"trades": 21, "long_trades": 17, "short_trades": 4, "wins": 7, "win_rate": 0.333333, "gross_return_sum": -0.01627340, "net_return_sum": -0.12547340, "mean_net_return": -0.00597492, "exposure_bars": 105}, "failure_flags": ["backtest_net_return_non_positive"]},
+        "2025": {"logistic": {"samples": 519635, "brier": 0.603774, "nll": 1.010078, "ece": 0.120430, "accuracy": 0.544840, "mean_confidence": 0.442504, "mean_vol_15m": 0.000477564, "class_counts": {"down": 128386, "flat": 279541, "up": 111708}}, "prior": {"brier": 0.662641, "nll": 1.092603, "accuracy": 0.537956}, "backtest": {"trades": 10, "long_trades": 9, "short_trades": 1, "wins": 4, "win_rate": 0.400000, "gross_return_sum": 0.02397508, "net_return_sum": -0.02802492, "mean_net_return": -0.00280249, "exposure_bars": 50}, "failure_flags": ["backtest_net_return_non_positive"]},
+        "2026": {"logistic": {"samples": 485440, "brier": 0.597835, "nll": 1.001739, "ece": 0.131834, "accuracy": 0.560380, "mean_confidence": 0.442599, "mean_vol_15m": 0.000482653, "class_counts": {"down": 117187, "flat": 268427, "up": 99826}}, "prior": {"brier": 0.662341, "nll": 1.092155, "accuracy": 0.552956}, "backtest": {"trades": 11, "long_trades": 8, "short_trades": 3, "wins": 4, "win_rate": 0.363636, "gross_return_sum": 0.03743745, "net_return_sum": -0.01976255, "mean_net_return": -0.00179660, "exposure_bars": 55}, "failure_flags": ["backtest_net_return_non_positive"]}
+        }
+      },
+      "sensitivities": [
+      {"name": "zero_cost_no_latency", "fee_bps_per_side": 0, "spread_bps_per_side": 0, "slippage_bps_per_side": 0, "latency_bars": 0, "round_trip_cost_fraction": 0.00000000, "stats": {"trades": 99, "long_trades": 76, "short_trades": 23, "wins": 52, "win_rate": 0.525253, "gross_return_sum": 0.11756954, "net_return_sum": 0.11756954, "mean_net_return": 0.00118757, "exposure_bars": 495}},
+      {"name": "zero_cost_latency_1", "fee_bps_per_side": 0, "spread_bps_per_side": 0, "slippage_bps_per_side": 0, "latency_bars": 1, "round_trip_cost_fraction": 0.00000000, "stats": {"trades": 96, "long_trades": 74, "short_trades": 22, "wins": 47, "win_rate": 0.489583, "gross_return_sum": 0.04744403, "net_return_sum": 0.04744403, "mean_net_return": 0.00049421, "exposure_bars": 480}},
+      {"name": "fee_20bps_latency_0", "fee_bps_per_side": 20, "spread_bps_per_side": 0, "slippage_bps_per_side": 0, "latency_bars": 0, "round_trip_cost_fraction": 0.00400000, "stats": {"trades": 99, "long_trades": 76, "short_trades": 23, "wins": 40, "win_rate": 0.404040, "gross_return_sum": 0.11756954, "net_return_sum": -0.27843046, "mean_net_return": -0.00281243, "exposure_bars": 495}},
+      {"name": "base_fee20_spread1_slip5_latency1", "fee_bps_per_side": 20, "spread_bps_per_side": 1, "slippage_bps_per_side": 5, "latency_bars": 1, "round_trip_cost_fraction": 0.00520000, "stats": {"trades": 96, "long_trades": 74, "short_trades": 22, "wins": 24, "win_rate": 0.250000, "gross_return_sum": 0.04744403, "net_return_sum": -0.45175597, "mean_net_return": -0.00470579, "exposure_bars": 480}},
+      {"name": "bitstamp_taker_30bps", "fee_bps_per_side": 30, "spread_bps_per_side": 1, "slippage_bps_per_side": 5, "latency_bars": 1, "round_trip_cost_fraction": 0.00720000, "stats": {"trades": 96, "long_trades": 74, "short_trades": 22, "wins": 18, "win_rate": 0.187500, "gross_return_sum": 0.04744403, "net_return_sum": -0.64375597, "mean_net_return": -0.00670579, "exposure_bars": 480}},
+      {"name": "bitstamp_taker_40bps", "fee_bps_per_side": 40, "spread_bps_per_side": 1, "slippage_bps_per_side": 5, "latency_bars": 1, "round_trip_cost_fraction": 0.00920000, "stats": {"trades": 96, "long_trades": 74, "short_trades": 22, "wins": 14, "win_rate": 0.145833, "gross_return_sum": 0.04744403, "net_return_sum": -0.83575597, "mean_net_return": -0.00870579, "exposure_bars": 480}},
+      {"name": "double_base_cost", "fee_bps_per_side": 40, "spread_bps_per_side": 2, "slippage_bps_per_side": 10, "latency_bars": 1, "round_trip_cost_fraction": 0.01040000, "stats": {"trades": 96, "long_trades": 74, "short_trades": 22, "wins": 12, "win_rate": 0.125000, "gross_return_sum": 0.04744403, "net_return_sum": -0.95095597, "mean_net_return": -0.00990579, "exposure_bars": 480}}
+      ]
+    },
+    {
+      "minutes": 60,
+      "thresholds": {"q33": -0.002017828136, "q67": 0.002575817825},
+      "train_class_counts": {"down": 654635, "flat": 674472, "up": 654635},
+      "train_rows": 1983742,
+      "train_rows_skipped": 473307,
+      "fit_sample": {"rows": 283392, "stride": 7},
+      "normalization": {"mean": [0.000005118, 0.000004701, 0.000006795, 0.001706782], "std": [0.002497739, 0.002673519, 0.002499986, 0.001946247]},
+      "validation_threshold_selection": {"selected": 0.55, "reason": "highest validation net_return_sum among thresholds with at least 100 trades; fallback is highest net_return_sum with any trade", "grid": [
+        {"threshold": 0.50, "stats": {"trades": 242, "long_trades": 179, "short_trades": 63, "wins": 80, "win_rate": 0.330579, "gross_return_sum": -0.24694910, "net_return_sum": -1.50534910, "mean_net_return": -0.00622045, "exposure_bars": 14520}},
+        {"threshold": 0.55, "stats": {"trades": 141, "long_trades": 107, "short_trades": 34, "wins": 49, "win_rate": 0.347518, "gross_return_sum": 0.03558019, "net_return_sum": -0.69761981, "mean_net_return": -0.00494766, "exposure_bars": 8460}},
+        {"threshold": 0.60, "stats": {"trades": 75, "long_trades": 60, "short_trades": 15, "wins": 27, "win_rate": 0.360000, "gross_return_sum": -0.00513209, "net_return_sum": -0.39513209, "mean_net_return": -0.00526843, "exposure_bars": 4500}},
+        {"threshold": 0.65, "stats": {"trades": 41, "long_trades": 32, "short_trades": 9, "wins": 13, "win_rate": 0.317073, "gross_return_sum": -0.11313438, "net_return_sum": -0.32633438, "mean_net_return": -0.00795938, "exposure_bars": 2460}},
+        {"threshold": 0.70, "stats": {"trades": 19, "long_trades": 16, "short_trades": 3, "wins": 6, "win_rate": 0.315789, "gross_return_sum": -0.03666872, "net_return_sum": -0.13546872, "mean_net_return": -0.00712993, "exposure_bars": 1140}},
+        {"threshold": 0.75, "stats": {"trades": 5, "long_trades": 5, "short_trades": 0, "wins": 3, "win_rate": 0.600000, "gross_return_sum": 0.03973189, "net_return_sum": 0.01373189, "mean_net_return": 0.00274638, "exposure_bars": 300}},
+        {"threshold": 0.80, "stats": {"trades": 3, "long_trades": 3, "short_trades": 0, "wins": 2, "win_rate": 0.666667, "gross_return_sum": 0.02512347, "net_return_sum": 0.00952347, "mean_net_return": 0.00317449, "exposure_bars": 180}},
+        {"threshold": 0.85, "stats": {"trades": 1, "long_trades": 0, "short_trades": 1, "wins": 0, "win_rate": 0.000000, "gross_return_sum": -0.07925257, "net_return_sum": -0.08445257, "mean_net_return": -0.08445257, "exposure_bars": 60}},
+        {"threshold": 0.90, "stats": {"trades": 1, "long_trades": 0, "short_trades": 1, "wins": 0, "win_rate": 0.000000, "gross_return_sum": -0.07925257, "net_return_sum": -0.08445257, "mean_net_return": -0.08445257, "exposure_bars": 60}}
+      ]},
+      "test": {
+        "logistic": {"samples": 2524677, "brier": 0.599719, "nll": 1.004579, "ece": 0.098223, "accuracy": 0.538636, "mean_confidence": 0.452549, "mean_vol_15m": 0.000544720, "class_counts": {"down": 640579, "flat": 1343592, "up": 540506}},
+        "prior": {"probabilities": [0.330000, 0.340000, 0.330000], "brier": 0.662756, "nll": 1.092775, "accuracy": 0.532184},
+        "backtest": {"strategy": {"trades": 150, "long_trades": 104, "short_trades": 46, "wins": 57, "win_rate": 0.380000, "gross_return_sum": 0.16963705, "net_return_sum": -0.61036295, "mean_net_return": -0.00406909, "exposure_bars": 9000}, "exposure_fraction": 0.003554, "test_bars": {"start": 4007660, "end": 6540184}},
+        "by_regime": {
+        "2022": {"logistic": {"samples": 510424, "brier": 0.627163, "nll": 1.042865, "ece": 0.073217, "accuracy": 0.465464, "mean_confidence": 0.436478, "mean_vol_15m": 0.000721533, "class_counts": {"down": 152400, "flat": 230067, "up": 127957}}, "prior": {"brier": 0.664385, "nll": 1.095207, "accuracy": 0.450737}, "backtest": {"trades": 68, "long_trades": 44, "short_trades": 24, "wins": 26, "win_rate": 0.382353, "gross_return_sum": 0.10796756, "net_return_sum": -0.24563244, "mean_net_return": -0.00361224, "exposure_bars": 4080}, "failure_flags": ["backtest_net_return_non_positive"]},
+        "2023": {"logistic": {"samples": 503594, "brier": 0.565062, "nll": 0.956274, "ece": 0.163964, "accuracy": 0.625254, "mean_confidence": 0.463497, "mean_vol_15m": 0.000438144, "class_counts": {"down": 102132, "flat": 313754, "up": 87708}}, "prior": {"brier": 0.660940, "nll": 1.090064, "accuracy": 0.623030}, "backtest": {"trades": 24, "long_trades": 15, "short_trades": 9, "wins": 8, "win_rate": 0.333333, "gross_return_sum": 0.04551102, "net_return_sum": -0.07928898, "mean_net_return": -0.00330371, "exposure_bars": 1440}, "failure_flags": ["ece_at_or_above_0.15", "backtest_net_return_non_positive"]},
+        "2024": {"logistic": {"samples": 506204, "brier": 0.623766, "nll": 1.038120, "ece": 0.063704, "accuracy": 0.483260, "mean_confidence": 0.445662, "mean_vol_15m": 0.000600687, "class_counts": {"down": 138904, "flat": 241164, "up": 126136}}, "prior": {"brier": 0.663872, "nll": 1.094440, "accuracy": 0.476417}, "backtest": {"trades": 22, "long_trades": 19, "short_trades": 3, "wins": 12, "win_rate": 0.545455, "gross_return_sum": -0.02525427, "net_return_sum": -0.13965427, "mean_net_return": -0.00634792, "exposure_bars": 1320}, "failure_flags": ["backtest_net_return_non_positive"]},
+        "2025": {"logistic": {"samples": 519235, "brier": 0.591743, "nll": 0.993428, "ece": 0.111593, "accuracy": 0.559579, "mean_confidence": 0.458687, "mean_vol_15m": 0.000477728, "class_counts": {"down": 125793, "flat": 288629, "up": 104813}}, "prior": {"brier": 0.662283, "nll": 1.092068, "accuracy": 0.555874}, "backtest": {"trades": 20, "long_trades": 17, "short_trades": 3, "wins": 6, "win_rate": 0.300000, "gross_return_sum": 0.00688814, "net_return_sum": -0.09711186, "mean_net_return": -0.00485559, "exposure_bars": 1200}, "failure_flags": ["backtest_net_return_non_positive"]},
+        "2026": {"logistic": {"samples": 485220, "brier": 0.590267, "nll": 0.991378, "ece": 0.111816, "accuracy": 0.561071, "mean_confidence": 0.458708, "mean_vol_15m": 0.000482635, "class_counts": {"down": 121350, "flat": 269978, "up": 93892}}, "prior": {"brier": 0.662272, "nll": 1.092052, "accuracy": 0.556403}, "backtest": {"trades": 16, "long_trades": 9, "short_trades": 7, "wins": 5, "win_rate": 0.312500, "gross_return_sum": 0.03452459, "net_return_sum": -0.04867541, "mean_net_return": -0.00304221, "exposure_bars": 960}, "failure_flags": ["backtest_net_return_non_positive"]}
+        }
+      },
+      "sensitivities": [
+      {"name": "zero_cost_no_latency", "fee_bps_per_side": 0, "spread_bps_per_side": 0, "slippage_bps_per_side": 0, "latency_bars": 0, "round_trip_cost_fraction": 0.00000000, "stats": {"trades": 150, "long_trades": 105, "short_trades": 45, "wins": 83, "win_rate": 0.553333, "gross_return_sum": 0.22922053, "net_return_sum": 0.22922053, "mean_net_return": 0.00152814, "exposure_bars": 9000}},
+      {"name": "zero_cost_latency_1", "fee_bps_per_side": 0, "spread_bps_per_side": 0, "slippage_bps_per_side": 0, "latency_bars": 1, "round_trip_cost_fraction": 0.00000000, "stats": {"trades": 150, "long_trades": 104, "short_trades": 46, "wins": 79, "win_rate": 0.526667, "gross_return_sum": 0.16963705, "net_return_sum": 0.16963705, "mean_net_return": 0.00113091, "exposure_bars": 9000}},
+      {"name": "fee_20bps_latency_0", "fee_bps_per_side": 20, "spread_bps_per_side": 0, "slippage_bps_per_side": 0, "latency_bars": 0, "round_trip_cost_fraction": 0.00400000, "stats": {"trades": 150, "long_trades": 105, "short_trades": 45, "wins": 70, "win_rate": 0.466667, "gross_return_sum": 0.22922053, "net_return_sum": -0.37077947, "mean_net_return": -0.00247186, "exposure_bars": 9000}},
+      {"name": "base_fee20_spread1_slip5_latency1", "fee_bps_per_side": 20, "spread_bps_per_side": 1, "slippage_bps_per_side": 5, "latency_bars": 1, "round_trip_cost_fraction": 0.00520000, "stats": {"trades": 150, "long_trades": 104, "short_trades": 46, "wins": 57, "win_rate": 0.380000, "gross_return_sum": 0.16963705, "net_return_sum": -0.61036295, "mean_net_return": -0.00406909, "exposure_bars": 9000}},
+      {"name": "bitstamp_taker_30bps", "fee_bps_per_side": 30, "spread_bps_per_side": 1, "slippage_bps_per_side": 5, "latency_bars": 1, "round_trip_cost_fraction": 0.00720000, "stats": {"trades": 150, "long_trades": 104, "short_trades": 46, "wins": 51, "win_rate": 0.340000, "gross_return_sum": 0.16963705, "net_return_sum": -0.91036295, "mean_net_return": -0.00606909, "exposure_bars": 9000}},
+      {"name": "bitstamp_taker_40bps", "fee_bps_per_side": 40, "spread_bps_per_side": 1, "slippage_bps_per_side": 5, "latency_bars": 1, "round_trip_cost_fraction": 0.00920000, "stats": {"trades": 150, "long_trades": 104, "short_trades": 46, "wins": 45, "win_rate": 0.300000, "gross_return_sum": 0.16963705, "net_return_sum": -1.21036295, "mean_net_return": -0.00806909, "exposure_bars": 9000}},
+      {"name": "double_base_cost", "fee_bps_per_side": 40, "spread_bps_per_side": 2, "slippage_bps_per_side": 10, "latency_bars": 1, "round_trip_cost_fraction": 0.01040000, "stats": {"trades": 150, "long_trades": 104, "short_trades": 46, "wins": 39, "win_rate": 0.260000, "gross_return_sum": 0.16963705, "net_return_sum": -1.39036295, "mean_net_return": -0.00926909, "exposure_bars": 9000}}
+      ]
+    },
+    {
+      "minutes": 1440,
+      "thresholds": {"q33": -0.013791144420, "q67": 0.022847069272},
+      "train_class_counts": {"down": 314231, "flat": 323754, "up": 314231},
+      "train_rows": 952216,
+      "train_rows_skipped": 1504833,
+      "fit_sample": {"rows": 238054, "stride": 4},
+      "normalization": {"mean": [0.000008722, 0.000008786, 0.000007999, 0.001632890], "std": [0.002354281, 0.002354192, 0.002374262, 0.001639161]},
+      "validation_threshold_selection": {"selected": 0.55, "reason": "highest validation net_return_sum among thresholds with at least 100 trades; fallback is highest net_return_sum with any trade", "grid": [
+        {"threshold": 0.50, "stats": {"trades": 57, "long_trades": 57, "short_trades": 0, "wins": 26, "win_rate": 0.456140, "gross_return_sum": 0.43459998, "net_return_sum": 0.13819998, "mean_net_return": 0.00242456, "exposure_bars": 82080}},
+        {"threshold": 0.55, "stats": {"trades": 30, "long_trades": 30, "short_trades": 0, "wins": 14, "win_rate": 0.466667, "gross_return_sum": 0.30246487, "net_return_sum": 0.14646487, "mean_net_return": 0.00488216, "exposure_bars": 43200}},
+        {"threshold": 0.60, "stats": {"trades": 13, "long_trades": 13, "short_trades": 0, "wins": 7, "win_rate": 0.538462, "gross_return_sum": -0.01354210, "net_return_sum": -0.08114210, "mean_net_return": -0.00624170, "exposure_bars": 18720}},
+        {"threshold": 0.65, "stats": {"trades": 5, "long_trades": 5, "short_trades": 0, "wins": 3, "win_rate": 0.600000, "gross_return_sum": -0.14202686, "net_return_sum": -0.16802686, "mean_net_return": -0.03360537, "exposure_bars": 7200}},
+        {"threshold": 0.70, "stats": {"trades": 2, "long_trades": 2, "short_trades": 0, "wins": 1, "win_rate": 0.500000, "gross_return_sum": -0.07194593, "net_return_sum": -0.08234593, "mean_net_return": -0.04117296, "exposure_bars": 2880}},
+        {"threshold": 0.75, "stats": {"trades": 1, "long_trades": 1, "short_trades": 0, "wins": 1, "win_rate": 1.000000, "gross_return_sum": 0.07672687, "net_return_sum": 0.07152687, "mean_net_return": 0.07152687, "exposure_bars": 1440}},
+        {"threshold": 0.80, "stats": {"trades": 1, "long_trades": 1, "short_trades": 0, "wins": 1, "win_rate": 1.000000, "gross_return_sum": 0.07672687, "net_return_sum": 0.07152687, "mean_net_return": 0.07152687, "exposure_bars": 1440}},
+        {"threshold": 0.85, "stats": {"trades": 1, "long_trades": 1, "short_trades": 0, "wins": 1, "win_rate": 1.000000, "gross_return_sum": 0.08235159, "net_return_sum": 0.07715159, "mean_net_return": 0.07715159, "exposure_bars": 1440}},
+        {"threshold": 0.90, "stats": {"trades": 1, "long_trades": 1, "short_trades": 0, "wins": 1, "win_rate": 1.000000, "gross_return_sum": 0.01270544, "net_return_sum": 0.00750544, "mean_net_return": 0.00750544, "exposure_bars": 1440}}
+      ]},
+      "test": {
+        "logistic": {"samples": 2428438, "brier": 0.594806, "nll": 0.995709, "ece": 0.199265, "accuracy": 0.619625, "mean_confidence": 0.420745, "mean_vol_15m": 0.000547371, "class_counts": {"down": 572585, "flat": 1513323, "up": 342530}},
+        "prior": {"probabilities": [0.330000, 0.340001, 0.330000], "brier": 0.660936, "nll": 1.090058, "accuracy": 0.623167},
+        "backtest": {"strategy": {"trades": 37, "long_trades": 37, "short_trades": 0, "wins": 15, "win_rate": 0.405405, "gross_return_sum": -0.14759273, "net_return_sum": -0.33999273, "mean_net_return": -0.00918899, "exposure_bars": 53280}, "exposure_fraction": 0.021038, "test_bars": {"start": 4007660, "end": 6540184}},
+        "by_regime": {
+        "2022": {"logistic": {"samples": 486122, "brier": 0.621782, "nll": 1.033903, "ece": 0.122713, "accuracy": 0.530453, "mean_confidence": 0.408697, "mean_vol_15m": 0.000730303, "class_counts": {"down": 144731, "flat": 258590, "up": 82801}}, "prior": {"brier": 0.662761, "nll": 1.092782, "accuracy": 0.531945}, "backtest": {"trades": 18, "long_trades": 18, "short_trades": 0, "wins": 6, "win_rate": 0.333333, "gross_return_sum": -0.27864898, "net_return_sum": -0.37224898, "mean_net_return": -0.02068050, "exposure_bars": 25920}, "failure_flags": ["accuracy_below_prior", "backtest_net_return_non_positive"]},
+        "2023": {"logistic": {"samples": 480781, "brier": 0.574078, "nll": 0.966689, "ece": 0.261092, "accuracy": 0.689345, "mean_confidence": 0.428515, "mean_vol_15m": 0.000442095, "class_counts": {"down": 85929, "flat": 334121, "up": 60731}}, "prior": {"brier": 0.659500, "nll": 1.087915, "accuracy": 0.694955}, "backtest": {"trades": 4, "long_trades": 4, "short_trades": 0, "wins": 0, "win_rate": 0.000000, "gross_return_sum": -0.04881398, "net_return_sum": -0.06961398, "mean_net_return": -0.01740350, "exposure_bars": 5760}, "failure_flags": ["ece_at_or_above_0.15", "accuracy_below_prior", "backtest_net_return_non_positive"]},
+        "2024": {"logistic": {"samples": 469560, "brier": 0.614765, "nll": 1.024399, "ece": 0.153489, "accuracy": 0.569109, "mean_confidence": 0.415701, "mean_vol_15m": 0.000605106, "class_counts": {"down": 110080, "flat": 268954, "up": 90526}}, "prior": {"brier": 0.661944, "nll": 1.091563, "accuracy": 0.572779}, "backtest": {"trades": 7, "long_trades": 7, "short_trades": 0, "wins": 6, "win_rate": 0.857143, "gross_return_sum": 0.24942490, "net_return_sum": 0.21302490, "mean_net_return": 0.03043213, "exposure_bars": 10080}, "failure_flags": ["ece_at_or_above_0.15", "accuracy_below_prior"]},
+        "2025": {"logistic": {"samples": 512275, "brier": 0.580086, "nll": 0.974709, "ece": 0.241345, "accuracy": 0.666271, "mean_confidence": 0.425183, "mean_vol_15m": 0.000480092, "class_counts": {"down": 109893, "flat": 343426, "up": 58956}}, "prior": {"brier": 0.659992, "nll": 1.088649, "accuracy": 0.670394}, "backtest": {"trades": 3, "long_trades": 3, "short_trades": 0, "wins": 2, "win_rate": 0.666667, "gross_return_sum": 0.01382087, "net_return_sum": -0.00177913, "mean_net_return": -0.00059304, "exposure_bars": 4320}, "failure_flags": ["ece_at_or_above_0.15", "accuracy_below_prior", "backtest_net_return_non_positive"]},
+        "2026": {"logistic": {"samples": 479700, "brier": 0.584425, "nll": 0.980434, "ece": 0.214773, "accuracy": 0.639750, "mean_confidence": 0.425366, "mean_vol_15m": 0.000482835, "class_counts": {"down": 121952, "flat": 308232, "up": 49516}}, "prior": {"brier": 0.660548, "nll": 1.089480, "accuracy": 0.642552}, "backtest": {"trades": 5, "long_trades": 5, "short_trades": 0, "wins": 1, "win_rate": 0.200000, "gross_return_sum": -0.08337554, "net_return_sum": -0.10937554, "mean_net_return": -0.02187511, "exposure_bars": 7200}, "failure_flags": ["ece_at_or_above_0.15", "accuracy_below_prior", "backtest_net_return_non_positive"]}
+        }
+      },
+      "sensitivities": [
+      {"name": "zero_cost_no_latency", "fee_bps_per_side": 0, "spread_bps_per_side": 0, "slippage_bps_per_side": 0, "latency_bars": 0, "round_trip_cost_fraction": 0.00000000, "stats": {"trades": 37, "long_trades": 37, "short_trades": 0, "wins": 19, "win_rate": 0.513514, "gross_return_sum": -0.04760076, "net_return_sum": -0.04760076, "mean_net_return": -0.00128651, "exposure_bars": 53280}},
+      {"name": "zero_cost_latency_1", "fee_bps_per_side": 0, "spread_bps_per_side": 0, "slippage_bps_per_side": 0, "latency_bars": 1, "round_trip_cost_fraction": 0.00000000, "stats": {"trades": 37, "long_trades": 37, "short_trades": 0, "wins": 18, "win_rate": 0.486486, "gross_return_sum": -0.14759273, "net_return_sum": -0.14759273, "mean_net_return": -0.00398899, "exposure_bars": 53280}},
+      {"name": "fee_20bps_latency_0", "fee_bps_per_side": 20, "spread_bps_per_side": 0, "slippage_bps_per_side": 0, "latency_bars": 0, "round_trip_cost_fraction": 0.00400000, "stats": {"trades": 37, "long_trades": 37, "short_trades": 0, "wins": 18, "win_rate": 0.486486, "gross_return_sum": -0.04760076, "net_return_sum": -0.19560076, "mean_net_return": -0.00528651, "exposure_bars": 53280}},
+      {"name": "base_fee20_spread1_slip5_latency1", "fee_bps_per_side": 20, "spread_bps_per_side": 1, "slippage_bps_per_side": 5, "latency_bars": 1, "round_trip_cost_fraction": 0.00520000, "stats": {"trades": 37, "long_trades": 37, "short_trades": 0, "wins": 15, "win_rate": 0.405405, "gross_return_sum": -0.14759273, "net_return_sum": -0.33999273, "mean_net_return": -0.00918899, "exposure_bars": 53280}},
+      {"name": "bitstamp_taker_30bps", "fee_bps_per_side": 30, "spread_bps_per_side": 1, "slippage_bps_per_side": 5, "latency_bars": 1, "round_trip_cost_fraction": 0.00720000, "stats": {"trades": 37, "long_trades": 37, "short_trades": 0, "wins": 14, "win_rate": 0.378378, "gross_return_sum": -0.14759273, "net_return_sum": -0.41399273, "mean_net_return": -0.01118899, "exposure_bars": 53280}},
+      {"name": "bitstamp_taker_40bps", "fee_bps_per_side": 40, "spread_bps_per_side": 1, "slippage_bps_per_side": 5, "latency_bars": 1, "round_trip_cost_fraction": 0.00920000, "stats": {"trades": 37, "long_trades": 37, "short_trades": 0, "wins": 11, "win_rate": 0.297297, "gross_return_sum": -0.14759273, "net_return_sum": -0.48799273, "mean_net_return": -0.01318899, "exposure_bars": 53280}},
+      {"name": "double_base_cost", "fee_bps_per_side": 40, "spread_bps_per_side": 2, "slippage_bps_per_side": 10, "latency_bars": 1, "round_trip_cost_fraction": 0.01040000, "stats": {"trades": 37, "long_trades": 37, "short_trades": 0, "wins": 11, "win_rate": 0.297297, "gross_return_sum": -0.14759273, "net_return_sum": -0.53239273, "mean_net_return": -0.01438899, "exposure_bars": 53280}}
+      ]
+    }
+  ],
+  "limits": [
+    "single exchange (Bitstamp), single pair (BTC/USD), one pinned 1-minute file",
+    "backtest uses fixed 1-unit stake and additive returns; overlapping positions are not allowed; no funding or borrow cost is modelled",
+    "threshold is selected once per horizon on validation with the base cost model; test is not used for tuning",
+    "fee 0.20% per side is the Bitstamp taker tier above $100k 30-day volume; retail taker tiers are in the sensitivity table",
+    "coverage, prediction-set size, abstain, temperature scaling, and risk gate are not in this run; Gate 5 remains open",
+    "no live execution and no automatic order: this is an offline backtest only"
+  ]
+}

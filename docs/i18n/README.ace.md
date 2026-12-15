@@ -130,9 +130,9 @@ syarat keu meusen probabilitas.
   hase jih lolos `schemas/decision.schema.json`; parity ONNX/Rust
   lulus bak toleransi 1e-5, replay lintas proses saban, p95 0,0136/0,0698
   ms keu tiep batch 57 baris, ngon RAM manyang 5.524/6.176 KB bak host
-  2 vCPU/4 GiB. Nyang goh lom na: validasi hase ngon skema keputusan,
-  ngon model time-series; CLI prediksi dan endpoint HTTP ubeut ka na lam
-  `jeumpa-serve`.
+  2 vCPU/4 GiB. Validasi hase ngon skema keputusan ka na lam CLI
+  `decide` ngon `POST /decision`; nyang goh lom na: model time-series; CLI
+  prediksi dan endpoint HTTP ubeut ka na lam `jeumpa-serve`.
 - Reliability bins ka geusimpan lam `metrics.json`. Baseline OOD/unbound
   geupasang ambang false-positive 0,05 bak validation: bak test WDBC
   detektor confidence geutanda 6 dari 57 (FPR 0,105), detektor jarak fitur
@@ -274,7 +274,7 @@ geutuleh, hase geupeugah keu po proyek, ngon bukti lam commit.
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **lulus ngon batas**: mandum ka geuukur; OOD bak kohort eksternal nyata, tapi duwa detektor mantong lemah (FNR 0,971/0,857) |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **lulus ngon batas**: parity 1e-5, replay lintas proses saban, p95 0,0136/0,0698 ms dan ~6 MB RAM, replay offline saban; host 2 vCPU/4 GiB ngon graph ubeut |
 | 4 · Hierarchical/NCM | hanya meunyo benchmark geubuktikan manfaat | riset opsional: Tahap A ka geuukur (`runs/008-ncm-tokenizer/`); Tahap B ka geuukur bak 10 seed dan **geupeuhe** — NLL 0,751/0,228 lawan 0,671/0,119 baseline Gate 1, jadi Gate 4 mantong teuhah (`runs/004-ncm-baseline/`, kanonik; arsip run phon bak `runs/009-ncm-baseline/`). Sapuan ukuran codebook (`runs/016-codebook-size-sweep/`) geupeutren MSE uji bak tiep langkah bak 10/10 seed (13,49 bak 1 level × 8 entri jeuet keu 5,28 bak 3 × 32, 2.880 parameter), tapi imbalan per parameter tren kira-kira 23 go, dan 3 level × 8 entri (720 parameter, MSE 7,65) lawan 1 level × 32 entri (960 parameter, MSE 10,66) leubeh get. Probe kelas (`runs/017-tokenization-probe/`) akurasi mantong 0,9509 lawan 0,9649 bak fitur asli, tapi NLL jeuet leubeh brok u 0,201 dari 0,119 dan Brier u 0,083 dari 0,055 |
-| 5 · Domain extension | time-series/pasar, backtest, anti-leakage, risk gate | **teungoh geujalankan**: target, horizon (5/60/1.440 menit), ngon split kronologis meunurot thon ngon embargo saboh uroe ka geuukur bak dataset Bitstamp nyang geupin (`runs/015-phase5-split/`); baseline, biaya backtest, ngon model goh lom na, jadi Gate 5 mantong `[ ]` |
+| 5 · Domain extension | time-series/pasar, backtest, anti-leakage, risk gate | **teungoh geujalankan**: target, horizon (5/60/1.440 menit), split kronologis meunurot thon ngon embargo saboh uroe (`runs/015-phase5-split/`), baseline logistic (`runs/019-phase5-baseline/`), ngon backtest biaya fee/spread/slippage/latency ngon metrik per thon ngon bendera drift/kegagalan (`runs/030-phase5-backtest/`) ka geuukur. Biaya dasar rugi di ketiga horizon. Gate 5 mantong `[ ]` sabab coverage, abstain, temperature scaling, ngon risk gate goh lom na |
 | 6 · Serving | API teuratur dan CLI; WASM leupah | **lulus ngon batas**: `jeumpa-serve predict` ngon `POST /predict` geumuah bundle dan geunilai saboh baris JSON; `decide` ngon `POST /decision` geupeuwoe objek keputusan nyang geupeuriksa ngon `schemas/decision.schema.json` (71 tes, 4 nyang lewat soket, ngon duwa permintaan bersamaan); jalur keputusan geujalankan di `unshare -rn` (`runs/022-decision-offline/`). Envelope `state`/`question`, batas jumlah koneksi, TLS, akun ureueng, batas laju, ngon WASM goh lom na; kunci API bersama ka na |
 | 7 · Agent tools | sandbox, diff review, audit log | **kerangka lulus ngon batas**: `jeumpa-agent` membatasi saboh akar direktori, geupeutuleh unified diff keu tiep perubahan, geutulak apply tanpa review, dan geusimpan audit log berantai SHA-256 (`runs/023-agent-sandbox/`). Loop pemilih tindakan berbasis aturan geupileh usul, review, terapkan, atawa berhenti dari audit log, dan cuma geuapprove jalur di `--allow` (`runs/024-action-loop/`, 34 tes) |
 

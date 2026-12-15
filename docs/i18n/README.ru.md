@@ -105,9 +105,9 @@ Attention и иерархические модели остаются иссле
 - Установлено: decision head существует как библиотека и проходит
   `schemas/decision.schema.json`; parity ONNX/Rust 1e-5, межпроцессный
   replay, latency и peak RAM измерены
-  (`runs/006-replay-latency-offline/`). Не установлено: проверка выхода по
-  schema решения, time-series модель. CLI-прогноз и небольшой HTTP-эндпоинт
-  уже есть в `jeumpa-serve`.
+  (`runs/006-replay-latency-offline/`). Проверка выхода по schema решения
+  есть в CLI `decide` и `POST /decision`. Не установлено: time-series
+  модель. CLI-прогноз и небольшой HTTP-эндпоинт уже есть в `jeumpa-serve`.
 - Reliability bins сохранены в `metrics.json`. OOD/unbound baseline:
   порог на validation при false-positive 0.05; на test WDBC детектор
   confidence пометил 6 из 57 (FPR 0.105), детектор расстояния в
@@ -251,7 +251,7 @@ Predictor оценивает исход, calibration проверяет надё
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **пройдена с оговоркой**: измерено всё; OOD на реальной внешней когорте, но оба детектора слабы (FNR 0.971/0.857) |
 | 3 · Rust inference | ONNX, parity, replay, latency/RAM | **пройдена с оговоркой**: parity 1e-5, межпроцессный replay идентичен, p95 0.0136/0.0698 мс и ~6 МБ RAM, офлайн-replay идентичен; хост 2 vCPU/4 GiB, малые графы |
 | 4 · Hierarchical/NCM | только при доказанной пользе на benchmark | опциональное исследование: Stage A измерен (`runs/008-ncm-tokenizer/`); Stage B измерен на 10 seed и **остановлен** — NLL 0.751/0.228 против 0.671/0.119 у baseline Gate 1, поэтому Gate 4 остаётся открытым (`runs/004-ncm-baseline/` — канонический; первый запуск сохранён в `runs/009-ncm-baseline/`). Перебор размера codebook (`runs/016-codebook-size-sweep/`) снижает test MSE на каждом шаге в 10/10 seed (с 13.49 при 1 level × 8 entries до 5.28 при 3 × 32, 2 880 parameter), но отдача на parameter падает примерно в 23 раза, и 3 level × 8 entries (720 parameter, MSE 7.65) лучше 1 level × 32 entries (960 parameter, MSE 10.66). Probe класса (`runs/017-tokenization-probe/`) сохраняет accuracy 0.9509 против 0.9649 на исходных признаках, но NLL ухудшается с 0.119 до 0.201, а Brier — с 0.055 до 0.083 |
-| 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | **в работе**: на закреплённом наборе Bitstamp измерены target, horizon (5/60/1440 минут) и хронологический split по годам с однодневным embargo (`runs/015-phase5-split/`); baseline, стоимость backtest и модель ещё не сделаны, Gate 5 открыт |
+| 5 · Domain extension | time-series/market, backtest, anti-leakage, risk gate | **в работе**: на закреплённом наборе Bitstamp измерены target, horizon (5/60/1440 минут), хронологический split по годам с однодневным embargo (`runs/015-phase5-split/`), logistic baseline (`runs/019-phase5-baseline/`), а также backtest с fee/spread/slippage/latency, метриками по годам и флагами drift/отказов (`runs/030-phase5-backtest/`). При базовых издержках все три горизонта убыточны. Нет coverage, abstain, temperature scaling и risk gate, поэтому Gate 5 открыт |
 | 6 · Serving | structured API, CLI; WASM позже | **пройден с оговорёнными ограничениями**: `jeumpa-serve predict` и `POST /predict` загружают bundle и оценивают одну строку JSON; `decide` и `POST /decision` выдают объект решения, проверенный по `schemas/decision.schema.json` (71 тест, четыре через реальные сокеты, включая два одновременных запроса); путь решения работает под `unshare -rn` (`runs/022-decision-offline/`). Конверт `state`/`question`, предел числа соединений, TLS, учётные записи пользователей, ограничение частоты и WASM не сделаны; общий API-ключ уже есть |
 | 7 · Agent tools | sandbox, diff review, audit log | **каркас пройден с оговорёнными ограничениями**: `jeumpa-agent` ограничивает один корневой каталог, пишет unified diff для каждого изменения, отказывает в apply без review и хранит audit log с цепочкой SHA-256 (`runs/023-agent-sandbox/`). Цикл выбора действий на правилах выбирает предложение, ревью, применение или остановку по журналу аудита и одобряет только пути под `--allow` (`runs/024-action-loop/`, 34 теста) |
 

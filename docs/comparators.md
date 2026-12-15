@@ -129,7 +129,9 @@ Batas yang harus disebut bersama angkanya:
   ia mengukur "model siap pakai versus baseline sederhana".
 - Biaya CPU: satu baris-horizon butuh beberapa detik. Horizon 1.440 menit
   dengan 1.440 langkah autoregresif tidak dijalankan di mesin 2 vCPU.
-- Belum ada spread, fee, slippage, atau latency di skor mana pun.
+- Jalur skor pembanding (`phase5_scores`) belum memasukkan spread, fee,
+  slippage, atau latency. Backtest berbiaya baru ada untuk baseline di
+  `runs/030-phase5-backtest/`; Kronos dan Kev belum di-backtest dengan biaya.
 
 ## Menambah model lain
 

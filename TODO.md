@@ -281,9 +281,15 @@ Dataset, target, horizon, dan aturan pembanding ditetapkan di ADR-0007
   ADR-0007 §5 (train 2012–2018, 2019/2020/2021, test 2022+), embargo
   1.440 bar, aturan celah 5 menit, dan enam uji anti-lookahead lulus.
   Bukti: `runs/015-phase5-split/`, 12 tes unit di `jeumpa-market`.
-- [ ] Tambahkan spread, fee, slippage, dan latency pada backtest.
-- [ ] Ukur calibration drift dan performa per regime.
-- [ ] Risk gate tetap terpisah; tidak ada live execution.
+- [x] Tambahkan spread, fee, slippage, dan latency pada backtest:
+  `./scripts/phase5-backtest.sh` menulis `runs/030-phase5-backtest/`
+  (biaya dasar fee 20 bps + spread 1 bps + slippage 5 bps per sisi, latency
+  1 bar, ambang dipilih di validation, sensitivitas biaya/latency).
+- [x] Ukur calibration drift dan performa per regime: `runs/030-phase5-backtest/`
+  melaporkan Brier/NLL/ECE/akurasi per tahun 2022–2026, porsi kelas `flat`,
+  dan bendera kegagalan untuk ketiga horizon.
+- [ ] Risk gate tetap terpisah; tidak ada live execution. Backtest 030
+  offline dan tidak mengeksekusi transaksi; risk gate belum dibuat.
 
 ## Fase 6 · Serving
 - [x] CLI untuk structured prediction: `jeumpa-serve predict --bundle ...`.

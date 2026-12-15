@@ -229,6 +229,15 @@ sampai ±0,7 ms untuk proses penuh. Batas: satu bundle 62 parameter, tanpa
 HTTP, tanpa permintaan bersamaan, dan host-nya berbeda dari host Gate 3
 (2 core, 4 GiB), jadi angka ini bukan klaim untuk graph besar.
 
+Ditambah 2026-12-15: latensi HTTP diukur dan disimpan di
+`runs/029-http-latency/` (harness `examples/http_latency.rs`, tiga kali
+jalan, `errors` = 0). Pada host gVisor 4 core / 8 GiB dengan bundle WDBC:
+satu permintaan `/predict` p50 0,864 ms, `/decision` p50 0,928 ms; dua
+permintaan bersamaan memberi p50 1,410 ms dan 1,800 ms per permintaan,
+dengan waktu dinding pasangan p50 1,820 ms dan 2,153 ms. Ekor `/decision`
+saat bersamaan lebih berat (p95 8,486 ms, max 52,366 ms). Batas: satu host,
+satu bundle, tanpa TLS atau keep-alive, dan hanya dua permintaan bersamaan.
+
 Ditambah 2026-12-12: `POST /decision` mengeluarkan objek keputusan yang
 sama dengan CLI, diperiksa terhadap skema sebelum dikirim. Policy bisa
 diatur dari badan dengan `threshold` dan `no_abstain`; nilai yang salah

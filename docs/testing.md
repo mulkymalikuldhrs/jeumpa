@@ -107,6 +107,7 @@ cargo test --all
 ./scripts/agent-sandbox.sh  # sandbox, diff, review, audit log (Gate 7)
 ./scripts/agent-action-loop.sh  # loop pemilih tindakan (Gate 7)
 ./scripts/self-train.sh      # self-training offline dengan gerbang promosi
+./scripts/http-latency.sh   # latensi HTTP satu dan dua permintaan bersamaan
 ```
 
 Split/leakage time-series: `runs/015-phase5-split/` menjalankan lima peran

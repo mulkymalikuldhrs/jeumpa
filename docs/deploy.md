@@ -207,7 +207,9 @@ Tidak ada token per token, karena jawabannya satu kelas.
   memeriksa keluarannya terhadap skema sebelum mencetak atau mengirim.
   `/predict` dan rute protokol lain tetap mengembalikan probabilitas dan
   kelas saja.
-- Latensi dan RAM untuk jalur HTTP belum diukur. Latensi CLI sudah diukur
-  di `runs/021-cli-latency/`: muat bundle p50 0,082 ms, satu baris p50
-  0,0038 ms, satu proses penuh p50 3,2 ms pada host 4 core / 8 GiB. Angka
-  itu bukan angka untuk jalur HTTP.
+- Latensi HTTP sudah diukur di `runs/029-http-latency/` pada host gVisor
+  4 core / 8 GiB, bundle WDBC: satu permintaan `/predict` p50 0,864 ms dan
+  `/decision` p50 0,928 ms; dua permintaan bersamaan p50 1,410 ms dan
+  1,800 ms per permintaan. Itu bukan batas produksi dan belum mencakup
+  keep-alive, TLS, atau lebih dari dua klien. Latensi CLI ada di
+  `runs/021-cli-latency/`.

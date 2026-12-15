@@ -1,0 +1,25 @@
+{
+  "session": "029-http-latency",
+  "date": "2026-12-15",
+  "command": "cargo run --release -p jeumpa-serve --example http_latency",
+  "git_sha": "ae9e63b5b7a2725c29190624486f8dc5ee86121b",
+  "bundle": {"path": "runs/002-wdbc-baseline", "name": "logistic_regression", "session": "002-wdbc-baseline", "config_hash": "b55a07de080ab45aa41eb5a2897f69ae7166fe2a29a206dbfdfffa0667517030"},
+  "host": {"cpu": "GenuineIntel family 6 model 167", "cores": 4, "mem_total_kb": 8388608, "harness_peak_rss_kb": 7328, "server_peak_rss_kb": 8360, "kernel": "Linux version 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016"},
+  "method": {
+    "server": "the release binary serves runs/002-wdbc-baseline on 127.0.0.1:0 (port picked by the system); every request opens a new TCP connection and reads the full response",
+    "single": "20 warmup requests, then 200 sequential samples per path; latency starts before connect and ends after the full response is read",
+    "concurrent_pair": "two client threads wait on one barrier, then each sends one request at the same time; 100 pairs per path, so the per-request sample count is 2 x 100; wall time is measured from just after the barrier to both responses read",
+    "percentile": "nearest-rank: sorted[ceil(p*n)-1]"
+  },
+  "single_ms": {"predict": {"samples": 200, "mean_ms": 0.968422, "min_ms": 0.442806, "p50_ms": 0.864051, "p95_ms": 1.431182, "p99_ms": 4.567729, "max_ms": 7.104151}, "decide": {"samples": 200, "mean_ms": 0.993328, "min_ms": 0.521913, "p50_ms": 0.927843, "p95_ms": 1.464733, "p99_ms": 1.787459, "max_ms": 7.201021}, "health": {"samples": 200, "mean_ms": 0.856252, "min_ms": 0.408265, "p50_ms": 0.817110, "p95_ms": 1.319321, "p99_ms": 1.785778, "max_ms": 5.260996}},
+  "concurrent_per_request_ms": {"predict": {"samples": 200, "mean_ms": 1.500708, "min_ms": 0.809325, "p50_ms": 1.409803, "p95_ms": 2.223748, "p99_ms": 5.242183, "max_ms": 5.385337}, "decide": {"samples": 200, "mean_ms": 2.951089, "min_ms": 0.922209, "p50_ms": 1.799798, "p95_ms": 8.485748, "p99_ms": 19.502594, "max_ms": 52.365791}},
+  "concurrent_pair_wall_ms": {"predict": {"samples": 100, "mean_ms": 1.876072, "min_ms": 1.061928, "p50_ms": 1.820364, "p95_ms": 2.502509, "p99_ms": 5.479935, "max_ms": 5.668240}, "decide": {"samples": 100, "mean_ms": 4.041934, "min_ms": 1.436028, "p50_ms": 2.152664, "p95_ms": 12.063862, "p99_ms": 23.440418, "max_ms": 52.595731}},
+  "errors": 0,
+  "limits": [
+    "one host (gVisor sandbox), one bundle (62 parameters), one model family; not a claim for MLP or larger graphs",
+    "wall-clock measurements on a shared machine; another process can move the tail",
+    "no TLS, no keep-alive: each request pays for a new TCP connection and the server closes it after one request",
+    "concurrency tested with exactly two simultaneous requests, not a load test",
+    "the client and the server share the same 4 visible cores"
+  ]
+}

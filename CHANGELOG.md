@@ -6,6 +6,12 @@ setiap perubahan dokumentasi.
 ## [Unreleased]
 
 ### Fixed
+- Audit klaim Gate 7 di dokumen: `docs/adr/0009-agen-sandbox-diff-audit.md`
+  kini menyebut lima modul (`sandbox`, `diff`, `audit`, `agent`, `action`)
+  dan 34 tes; `docs/architecture.md` dan `docs/release.md` menyebut loop
+  pemilih tindakan dan tidak lagi menyebut `jeumpa-serve` sebagai kerangka
+  kosong. Semua angka Gate 7 cocok dengan `runs/023-agent-sandbox/` dan
+  `runs/024-action-loop/`.
 - Probabilitas di bawah `1e-4` dicetak dengan bentuk eksponen
   (`2.4613577e-26`) di `jeumpa-serve predict`, `predict --decision`,
   `decide`, dan bentuk protokol HTTP. Sebelumnya keluarannya deretan nol
@@ -29,6 +35,14 @@ setiap perubahan dokumentasi.
   koneksi yang diam tidak menahan koneksi kedua; crate kini 63 tes.
 
 ### Added
+- Latensi HTTP `jeumpa-serve` diukur untuk satu permintaan dan dua
+  permintaan bersamaan: contoh `http_latency`, skrip
+  `./scripts/http-latency.sh`, dan bukti tiga kali jalan di
+  `runs/029-http-latency/`. Pada host gVisor 4 core / 8 GiB dengan bundle
+  WDBC, satu permintaan `/predict` p50 0,864 ms dan `/decision` p50
+  0,928 ms; dua permintaan bersamaan p50 1,410 ms dan 1,800 ms per
+  permintaan. Batas: tanpa TLS, keep-alive, atau lebih dari dua klien.
+  `docs/deploy.md` tidak lagi menyebut latensi HTTP belum diukur.
 - Self-training otonom offline dengan gerbang promosi: `./scripts/self-train.sh`
   dan contoh `jeumpa-serve` bernama `self_train` (`simulate`, `fit`, `judge`).
   Replay dibangun lewat modul `Learning`; baris tanpa label hanya diberi label

@@ -4,7 +4,10 @@ Dokumen ini adalah daftar periksa terakhir sebelum repo dipakai orang lain.
 Versi rilis mengikuti `Cargo.toml` (`[workspace.package].version`) dan
 `CHANGELOG.md`. Tag memakai bentuk `vX.Y.Z`.
 
-Rilis saat ini: **0.2.0** (2026-12-13).
+Rilis saat ini: **0.3.0** (2026-12-15). Versi 0.2.0 menambah biner
+`jeumpa-serve` dan `jeumpa-agent`; 0.3.0 menambah server HTTP konkuren,
+kunci API opsional, `POST /v1/decide`, loop pemilih tindakan berbasis
+aturan, dan bukti latensi HTTP (`runs/029-http-latency/`).
 
 ## Apa yang dikirim
 
@@ -19,7 +22,7 @@ Rilis saat ini: **0.2.0** (2026-12-13).
 | `runs/` | bukti setiap angka yang dikutip README |
 
 Yang **tidak** dikirim dan tidak diklaim: model besar, LLM, WASM, TLS,
-autentikasi, banyak koneksi sekaligus, dan eksekusi uang nyata.
+akun per pengguna, batas laju, dan eksekusi uang nyata.
 
 ## Sebelum tag
 
@@ -39,11 +42,11 @@ autentikasi, banyak koneksi sekaligus, dan eksekusi uang nyata.
 cargo build --release -p jeumpa-serve -p jeumpa-agent
 ./scripts/verify.sh
 git add -A
-git commit -m "release: 0.2.0"
-git tag -a v0.2.0 -m "jeumpa 0.2.0"
-git push github v0.2.0
-git push gitlab v0.2.0
-git push codeberg v0.2.0
+git commit -m "release: 0.3.0"
+git tag -a v0.3.0 -m "jeumpa 0.3.0"
+git push github v0.3.0
+git push gitlab v0.3.0
+git push codeberg v0.3.0
 ```
 
 Jangan memakai `--force`. Bila satu host menolak karena non-fast-forward,
@@ -81,7 +84,7 @@ Rilis tidak mengubah bobot model saat inference. Kembalikan versi dengan
 checkout tag sebelumnya, lalu jalankan ulang `./scripts/verify.sh`:
 
 ```bash
-git checkout v0.1.0
+git checkout v0.2.0
 ```
 
 `jeumpa-serve --data` menyimpan checkpoint dataset dan model; `restore`

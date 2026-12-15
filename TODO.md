@@ -355,9 +355,9 @@ usul → review → terapkan, dan loop pemilih tindakan berbasis aturan. Bukti:
 - [x] `./scripts/verify.sh` hijau sebelum tag.
 - [x] Push fast-forward ke GitHub, GitLab, dan Codeberg, lalu baca ulang
   `main` dan tag `v0.2.0` di ketiganya (`docs/mirrors.md`).
-- [ ] Rilis 0.3.0: kandidat, karena loop pemilih tindakan kini punya bukti
-  di `runs/024-action-loop/`; Gate 4 dan Gate 5 tetap terbuka dan versi
-  belum dinaikkan.
+- [x] Rilis 0.3.0: server HTTP konkuren dan loop pemilih tindakan kini
+  punya bukti; versi dinaikkan ke 0.3.0, tag `v0.3.0` dipush ke ketiga
+  remote. Gate 4 dan Gate 5 tetap terbuka.
 
 ## Optimisasi opsional, bukan prioritas
 - [ ] Q4/ternary quantization setelah model baseline ada dan benchmark menunjukkan bottleneck.

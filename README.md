@@ -153,7 +153,7 @@ NullClaw, and ZeroClaw are in [`docs/integrations.md`](docs/integrations.md).
 
 ## Ship it
 
-The current release is **0.2.0** (`git tag v0.2.0`). Build the release
+The current release is **0.3.0** (`git tag v0.3.0`). Build the release
 binaries, run the checks, then start the server:
 
 ```bash

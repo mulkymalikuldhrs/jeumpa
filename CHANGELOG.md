@@ -5,6 +5,26 @@ setiap perubahan dokumentasi.
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-15
+
+Rilis ini menaikkan versi dari 0.2.0 ke 0.3.0 karena server HTTP kini
+melayani koneksi konkuren dengan bukti, dan `jeumpa-agent` punya loop
+pemilih tindakan berbasis aturan dengan bukti. Gate 4 dan Gate 5 tetap
+terbuka. Angka latensi HTTP ada di `runs/029-http-latency/`, bukti loop di
+`runs/024-action-loop/`.
+
+### Added
+- Kunci API opsional (`--api-key` / `JEUMPA_API_KEY`) untuk `jeumpa-serve
+  serve`.
+- Rute `POST /v1/decide` sebagai nama berversi untuk `POST /decision`.
+- Loop pemilih tindakan berbasis aturan di `jeumpa-agent` (`loop`).
+- Bukti latensi HTTP satu dan dua permintaan bersamaan di
+  `runs/029-http-latency/` dengan alat ukur `examples/http_latency.rs` dan
+  skrip `./scripts/http-latency.sh`.
+
+### Changed
+- Server HTTP melayani beberapa koneksi sekaligus, satu utas per koneksi.
+
 ### Fixed
 - Audit klaim Gate 7 di dokumen: `docs/adr/0009-agen-sandbox-diff-audit.md`
   kini menyebut lima modul (`sandbox`, `diff`, `audit`, `agent`, `action`)

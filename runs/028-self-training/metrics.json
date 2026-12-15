@@ -1,0 +1,21 @@
+{
+  "session": "028-self-training",
+  "date": "2026-12-15",
+  "command": "./scripts/self-train.sh",
+  "method": {
+    "protocol": "offline self-training; real labels from feedback, pseudo-labels only from the previous bundle's predictions at or above the confidence threshold",
+    "split": "WDBC five-way split (seed 1337, ratios [0.5,0.15,0.15,0.1,0.1]): train rows are labelled replay rows, validation+calibration+conformal rows are unlabelled replay rows, test rows are the held-out evaluation set",
+    "fit": "labelled replay rows split 80/20 by arrival order into fit and temperature-calibration; fit rows are standardised with their own mean and std",
+    "promotion": "promote only when candidate Brier < base Brier, candidate NLL < base NLL, and candidate ECE < 0.15 on the held-out labelled rows"
+  },
+  "evaluation": {"rows": 57,"bins": 15,"clip_epsilon": 0.000000000001,"ece_target": 0.15},
+  "base": {"session": "002-wdbc-baseline","config_hash": "b55a07de080ab45aa41eb5a2897f69ae7166fe2a29a206dbfdfffa0667517030","accuracy": 0.982456,"brier": 0.019805,"nll": 0.029052,"ece": 0.018375},
+  "candidate": {"session": "028-self-training","config_hash": "c73ff8fe9a5c9d145acad5e3ff59631d78024804b386b5cb1f40e5d6f0b360db","accuracy": 0.982456,"brier": 0.023053,"nll": 0.032529,"ece": 0.018000},
+  "decision": {"promote": false,"reasons": "brier_lower=false;nll_lower=false;ece_below_0.15=true"},
+  "limits": [
+    "the held-out set is the 57 WDBC test rows; one dataset, one split, one seed",
+    "pseudo-labels are the previous model's own predictions; a candidate is promoted only by the held-out check on real labels",
+    "retraining is offline; the server never changes weights during inference",
+    "the candidate differs from the base in weights, temperature, and preprocessing statistics fitted on replay rows"
+  ]
+}

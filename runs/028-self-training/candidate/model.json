@@ -1,0 +1,19 @@
+{
+  "format": "jeumpa-model-bundle",
+  "format_version": 1,
+  "created": "2026-12-15",
+  "session": "028-self-training",
+  "task": "wdbc-binary-classification",
+  "label_definition": "WDBC diagnosis (M=malignant, B=benign). Real labels come from feedback; unlabelled interaction rows get a pseudo-label only when the current model's top probability is at or above the confidence threshold.",
+  "model": {"name": "logistic_regression", "kind": "softmax_regression", "params": 62, "features": 30, "classes": ["benign", "malignant"], "selected_on": "validation", "selection_criterion": "held-out Brier, NLL and ECE gate"},
+  "training": {"seed": 1337, "config_sha256": "1f2fed0fcdf19a2937df2a8254a62dca4de570de3d66ad680fee6f9d63891ce9", "dataset": {"name": "jeumpa-interaction-replay", "csv": "observations.jsonl", "csv_sha256": "b43755322ec1707f6c3c0fc4d5989f0ceeef39afc0a5061f62f2c1ede2ce2648", "license": "CC BY 4.0 (WDBC rows, data/wdbc/PROVENANCE.md)"}},
+  "preprocessing": {"type": "z-score", "fit_split": "train", "mean": [14.27112, 19.175838, 92.94348, 667.1254, 0.09699158, 0.10536399, 0.08870307, 0.05006153, 0.18243684, 0.06259843, 0.40928322, 1.2346257, 2.9268076, 40.683712, 0.0070820106, 0.025766509, 0.03094554, 0.0119150225, 0.02130728, 0.0037169373, 16.395233, 25.521313, 107.91862, 888.0405, 0.13202989, 0.25761735, 0.26934618, 0.11588542, 0.29216, 0.08356345], "std": [3.5498705, 3.995419, 24.529634, 356.84302, 0.01345796, 0.056396145, 0.07885234, 0.039988913, 0.0277688, 0.007088404, 0.2745885, 0.56956625, 2.094067, 45.26767, 0.003190561, 0.01839451, 0.025013817, 0.00628415, 0.009265005, 0.0023855437, 4.725786, 5.9376, 32.636536, 547.0301, 0.022614617, 0.17112623, 0.20935701, 0.06878239, 0.067503065, 0.020216879]},
+  "calibration": {"method": "temperature_scaling", "temperature": 0.35562387, "fit_split": "probability_calibration"},
+  "weights": {"layout": "classes x features", "values": [[-0.13929722, -0.45017943, -0.12309036, -0.21369366, -0.27068207, 0.30392718, -0.2258129, -0.19517103, 0.06097077, 0.16183278, -0.8417435, 0.11026654, -0.55864346, -0.5916356, -0.052372865, 0.4141032, -0.20276791, -0.2543457, 0.3602807, 0.4584045, -0.5641041, -0.38680455, -0.47568476, -0.58501107, -0.62585247, -0.046032988, -0.48238242, -0.61928576, -0.40055177, -0.52515346], [0.12936684, 0.45264915, 0.11387853, 0.21498047, 0.27622953, -0.31019208, 0.21539116, 0.188821, -0.060901545, -0.15777124, 0.84678906, -0.10773438, 0.5633041, 0.5967668, 0.04261076, -0.41138807, 0.1966846, 0.26281905, -0.36179045, -0.4580505, 0.5593537, 0.38401774, 0.47342524, 0.5923179, 0.6225952, 0.051362187, 0.483502, 0.6170326, 0.39459738, 0.5317778]], "bias": [0.11317001, -0.113169655]},
+  "onnx": {"path": "model.onnx", "opset": 17, "ir_version": 8, "input": {"name": "features", "shape": ["batch", 30]}, "output": {"name": "probabilities", "shape": ["batch", 2]}, "nodes": ["MatMul", "Add", "Div", "Softmax"]},
+  "limits": [
+    "Candidate bundle from offline self-training; it replaces the served bundle only after the held-out check passes.",
+    "Pseudo-labels come from the previous model's own predictions above the confidence threshold.",
+    "Evaluation uses the 57 WDBC test rows; one split, one seed, one dataset."
+  ]
+}

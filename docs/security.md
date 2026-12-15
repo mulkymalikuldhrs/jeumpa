@@ -27,7 +27,7 @@ dan sistem downstream yang dapat mengambil tindakan berdasarkan output.
 | Distribution shift | probabilitas memburuk | drift monitoring, OOD, abstain, evaluasi per regime |
 | Prompt/instruction injection di data | perilaku tidak aman | data diperlakukan sebagai data, bukan perintah |
 | Model artifact tampering | inference berubah | hash/signature, pinned artifact, versioning |
-| Self-training feedback loop | error/model collapse | tidak ada online self-update; promotion offline |
+| Self-training feedback loop | error/model collapse | tidak ada online self-update; self-training hanya offline (ADR-0010), label semu di atas ambang keyakinan, promosi hanya bila Brier dan NLL lebih rendah dan ECE < 0,15 pada data berlabel asli, rollback menyimpan bundle lama (`docs/self-training.md`) |
 | Secret exposure | akun disalahgunakan | secret manager, redaction, rotate/revoke |
 | Agent filesystem/network abuse | kehilangan data/eksfiltrasi | sandbox, least privilege, diff review |
 

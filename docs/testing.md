@@ -106,6 +106,7 @@ cargo test --all
 ./scripts/phase5-split.sh  # split kronologis + uji anti-lookahead (Fase 5)
 ./scripts/agent-sandbox.sh  # sandbox, diff, review, audit log (Gate 7)
 ./scripts/agent-action-loop.sh  # loop pemilih tindakan (Gate 7)
+./scripts/self-train.sh      # self-training offline dengan gerbang promosi
 ```
 
 Split/leakage time-series: `runs/015-phase5-split/` menjalankan lima peran

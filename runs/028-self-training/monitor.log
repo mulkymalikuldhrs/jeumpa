@@ -1,0 +1,13 @@
+2026-12-15T09:04:35Z build: jeumpa-serve release
+2026-12-15T09:04:37Z 1/4 simulate: replay from WDBC split (seed 1337)
+{"status":"simulated","records":512,"labelled":285,"unlabelled":227,"eval_rows":57,"split_counts":[285,85,85,57,57],"seconds":0.745}
+2026-12-15T09:04:38Z 2/4 fit: labels from feedback plus pseudo-labels (confidence >= 0.90)
+{"status":"fitted","labelled_rows":285,"unlabelled_rows":227,"fit_rows":228,"calibration_rows":57,"pseudo_used":221,"pseudo_below_confidence":6,"pseudo_over_cap":0,"temperature":0.35562387,"model_json":"runs/028-self-training/candidate/model.json"}
+2026-12-15T09:04:38Z 3/4 export: candidate model.onnx via train/export_onnx.py
+exported runs/028-self-training/candidate/model.onnx (685 bytes, opset 17, softmax_regression, nodes MatMul, Add, Div, Softmax)
+reference runs/028-self-training/candidate/python_reference.json: 57 rows, numpy-vs-onnx max |diff| 1.490e-08
+2026-12-15T09:04:39Z 4/4 judge: held-out comparison and promotion decision
+{"status":"judged","promote":false,"reasons":"brier_lower=false;nll_lower=false;ece_below_0.15=true","base":{"brier":0.019805,"nll":0.029052,"ece":0.018375,"accuracy":0.982456},"candidate":{"brier":0.023053,"nll":0.032529,"ece":0.018000,"accuracy":0.982456}}
+2026-12-15T09:04:39Z promote: no — candidate held; the served bundle stays runs/002-wdbc-baseline
+promote=no
+2026-12-15T09:04:39Z done: evidence in runs/028-self-training/metrics.json

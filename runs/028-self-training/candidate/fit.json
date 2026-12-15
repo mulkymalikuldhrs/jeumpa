@@ -1,0 +1,15 @@
+{
+  "config_sha256": "1f2fed0fcdf19a2937df2a8254a62dca4de570de3d66ad680fee6f9d63891ce9",
+  "replay_sha256": "b43755322ec1707f6c3c0fc4d5989f0ceeef39afc0a5061f62f2c1ede2ce2648",
+  "labelled_rows": 285,
+  "unlabelled_rows": 227,
+  "fit_rows": 228,
+  "calibration_rows": 57,
+  "pseudo_used": 221,
+  "pseudo_below_confidence": 6,
+  "pseudo_over_cap": 0,
+  "min_confidence": 0.9,
+  "max_pseudo_ratio": 1,
+  "temperature": 0.35562387,
+  "params": 62
+}

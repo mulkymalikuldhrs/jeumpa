@@ -149,6 +149,26 @@ printf '{"features":[%s]}\n' "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)" \
 出力します。`--json` がない場合は標準入力から読み、不正な入力は終了
 コード 2 で終わります。ネットワークは不要です。
 
+CLI 経路の latency は `runs/021-cli-latency/` で測定済みです。4 vCPU・
+8 GiB の Linux sandbox（gVisor）で 62 パラメータの WDBC bundle を使うと、
+bundle のロードは p50 0.082 ms（p95 0.119 ms）、`predict` 1 行は
+0.0038 ms、`decide` 1 行は 0.0257 ms、プロセス全体は p50 で 3.19 ms
+（`predict`）または 3.30 ms（`decide`）で、3 回の実行間の差は最大
+±0.7 ms でした。これは `runs/006-replay-latency-offline/` のホスト
+（2 vCPU・4 GiB）ではないため、絶対値ではなく形を比較し、単一の
+プロセス値ではなく範囲を使ってください。
+
+Self-training はオフラインで動き、配信中のモデルを自分で書き換えません。
+`./scripts/self-train.sh` はインタラクションから replay を作り、ラベルのない行の
+うち現在のモデル自身の予測（上位確率 ≥ 0.90）だけを疑似ラベルとして使い、
+候補の softmax regression を学習して ONNX にエクスポートし、ラベル付きの
+ホールドアウトデータで現在の bundle を上回るときだけ昇格します：Brier と NLL
+が下がり、ECE が 0.15 未満。最初の実行（`runs/028-self-training/`）は候補を
+保留しました：WDBC のテスト 57 行で配信中 bundle は Brier 0.0198 / NLL 0.0291 /
+ECE 0.0184、候補は 0.0231 / 0.0325 / 0.0180、精度はどちらも 0.9825 でした。
+したがって配信中の bundle は `runs/002-wdbc-baseline` のままです。
+[`docs/self-training.md`](../self-training.md) を参照してください。
+
 同じ予測は HTTP でも使えます：
 
 ```bash

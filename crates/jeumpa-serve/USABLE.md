@@ -77,10 +77,10 @@ Keluaran yang benar-benar dicetak (baris WDBC pertama, 12 Desember 2026):
   berbeda, perintah gagal (kode 2) alih-alih mencetak dokumen tidak sah.
 - Bukti validasi direkam: `./scripts/decision-schema.sh` menulis
   `runs/025-decision-schema/metrics.json`. Skrip itu memeriksa CLI `decide`,
-  `predict --decision`, `POST /decision` (jawaban dan abstain), 57 baris
-  fixture, dan dua kontrol negatif. Hasil 14 Desember 2026: 9 dari 9
-  pemeriksaan lolos terhadap `schemas/decision.schema.json` yang dibaca dari
-  berkas (SHA-256 `14b1e572…`, salinan di binary identik).
+  `predict --decision`, `POST /decision` (jawaban dan abstain), `POST
+  /v1/decide`, 57 baris fixture, dan dua kontrol negatif. Hasil 14 Desember
+  2026: 10 dari 10 pemeriksaan lolos terhadap `schemas/decision.schema.json`
+  yang dibaca dari berkas (SHA-256 `14b1e572…`, salinan di binary identik).
 - `--threshold` dan `--no-abstain` hanya berlaku bersama `--decision`; tanpa
   flag itu perintah menolak, supaya policy tidak diam-diam diabaikan.
 
@@ -105,8 +105,9 @@ curl -X POST --data-binary "$(printf '{"features":[%s]}' \
 
 `POST /decision` memakai badan yang sama, tetapi balasannya objek keputusan
 yang sudah diperiksa terhadap `schemas/decision.schema.json` — sama dengan
-CLI `decide`. Kunci `threshold` (0–1) dan `no_abstain` (bool) boleh
-ditambahkan di badan:
+CLI `decide`. `POST /v1/decide` adalah nama berversi untuk balasan yang
+sama; ia belum membaca envelope `state`/`question` dari `docs/api.md`.
+Kunci `threshold` (0–1) dan `no_abstain` (bool) boleh ditambahkan di badan:
 
 ```bash
 curl -s -X POST --data-binary \
@@ -240,6 +241,32 @@ jeumpa-serve learn list       --bundle runs/002-wdbc-baseline --data ./replay
 "features":[...],"label":"...","prediction":"..."}` untuk training offline
 di `train/`. Promosi model hasil training tetap lewat gate; server tidak
 pernah mengubah bobot sendiri.
+
+## Self-training otonom
+
+`./scripts/self-train.sh` melatih ulang model dari replay interaksi tanpa
+langkah manual, tetapi tidak pernah mengubah bundle yang sedang dilayani
+sendiri. Empat langkah offline: `self_train simulate` menulis replay
+(`observations.jsonl`) dari split WDBC; `self_train fit` melatih softmax
+regression dari baris berlabel ditambah label semu (prediksi bundle lama
+dengan probabilitas teratas ≥ 0,90); `train/export_onnx.py` membuat
+`model.onnx` kandidat; `self_train judge` menilai bundle lama dan kandidat
+pada baris test berlabel. Promosi hanya bila Brier dan NLL kandidat lebih
+rendah dan ECE di bawah 0,15. Bila lolos, skrip menyalin kandidat ke
+`promoted/` dan bundle lama ke `rollback/`; bila tidak, kandidat disimpan
+sebagai bukti.
+
+Hasil 15 Desember 2026 (`runs/028-self-training/`): replay 512 baris (285
+berlabel, 227 tanpa label, 221 label semu dipakai); pada 57 baris test
+kandidat mendapat Brier 0,023053 / NLL 0,032529 / ECE 0,018000 / akurasi
+0,982456 versus bundle lama 0,019805 / 0,029052 / 0,018375 / 0,982456. Gerbang
+menahan kandidat; bundle layanan tetap `runs/002-wdbc-baseline`. Rincian:
+[`docs/self-training.md`](../../docs/self-training.md) dan ADR-0010.
+
+Batas: satu dataset, satu split, 57 baris test; label semu dari model
+sendiri sehingga hanya offline; ambang keyakinan dan rasio label semu belum
+diukur sensitivitasnya; memindahkan kandidat yang lolos ke layanan masih
+langkah review.
 
 ## Yang sudah dibuktikan tes
 

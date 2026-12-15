@@ -91,6 +91,26 @@ It prints one JSON line with `probabilities`, `prediction`, and
 `prediction_index`, reads the line from standard input when `--json` is
 absent, and exits 2 on bad input. It needs no network.
 
+The CLI path has measured latency in `runs/021-cli-latency/`. On a 4 vCPU,
+8 GiB Linux sandbox (gVisor) with the 62-parameter WDBC bundle, loading the
+bundle took 0.082 ms at p50 (p95 0.119 ms), one `predict` row 0.0038 ms,
+one `decide` row 0.0257 ms, and one full process 3.19 ms (`predict`) or
+3.30 ms (`decide`) at p50, with up to ±0.7 ms between three runs. This is
+not the host of `runs/006-replay-latency-offline/` (2 vCPU, 4 GiB), so
+compare the shape, not the absolute numbers, and use the range rather than
+one process figure.
+
+Self-training runs offline and does not change the served model by itself.
+`./scripts/self-train.sh` builds a replay dataset from interactions, labels
+confident unlabelled rows with the current model's own prediction (top
+probability ≥ 0.90), retrains a candidate softmax regression, exports it to
+ONNX, and promotes it only when it beats the served bundle on held-out real
+labels: lower Brier and NLL, ECE below 0.15. The first run
+(`runs/028-self-training/`) held the candidate: on the 57 WDBC test rows the
+served bundle scored Brier 0.0198 / NLL 0.0291 / ECE 0.0184 and the candidate
+0.0231 / 0.0325 / 0.0180, with accuracy 0.9825 for both. So the served bundle
+stays `runs/002-wdbc-baseline`; see `docs/self-training.md`.
+
 The same prediction is available over HTTP:
 
 ```bash
@@ -139,6 +159,7 @@ binaries, run the checks, then start the server:
 ```bash
 cargo build --release -p jeumpa-serve -p jeumpa-agent
 ./scripts/verify.sh                         # fmt, clippy, all tests, MSRV
+./scripts/self-train.sh                     # offline self-training with a held-out gate
 FEATURES="$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)"
 ./target/release/jeumpa-serve decide --bundle runs/002-wdbc-baseline \
   --json "{\"features\":[$FEATURES]}"
@@ -174,6 +195,7 @@ and `docs/release.md`. Deploy details: `docs/deploy.md`. Mirror sync:
 | `docs/release.md` | release checklist, artefacts, limits, tag steps |
 | `docs/testing.md` | test levels, metric definitions, all scripts |
 | `docs/deploy.md` | host, Docker, systemd, and route reference |
+| `docs/self-training.md` | offline self-training loop, promotion gate, and its limits |
 | `docs/api.md` | request and response contract for the decision path |
 | `docs/architecture.md` | crates and data flow |
 | `docs/security.md` | threat model and operating limits |

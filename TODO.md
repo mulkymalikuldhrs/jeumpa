@@ -239,25 +239,31 @@ Dataset, target, horizon, dan aturan pembanding ditetapkan di ADR-0007
 - [x] Unduh dataset ADR-0007, pin versi dan SHA256 di
   `configs/datasets.yaml`, lalu catat baris yang dibuang: 7.852.603 baris,
   1.312.419 dibuang (volume 0 dan OHLC identik), 6.540.184 dipertahankan.
-- [ ] Tahap D · Kronos: data OHLCV berlisensi, split kronologis,
-  anti-lookahead, baseline per horizon, lalu Kronos varian terkecil sebagai
-  pembanding. Bobot tidak disimpan di repo; catat nama, versi, hash, dan
-  lisensi.
+- [x] Tahap D · Kronos sebagai pembanding: data OHLCV berlisensi, split
+  kronologis, anti-lookahead, dan baseline per horizon ada; Kronos-mini
+  diukur pada horizon 5, 60, dan 1.440 menit (`runs/020-kronos-comparison/`,
+  `runs/026-kronos-1440/`), dan Kev-0.8B pada dua baris 1.440 menit yang
+  sama (`runs/027-kev-1440/`). Bobot tidak disimpan di repo; nama, versi,
+  dan lisensi dicatat di `configs/comparators.yaml`. Batas: horizon 1.440
+  baru 2 dari 4 baris, Kev hanya melihat 32 bar, dan tidak ada klaim
+  performa dari sampel sekecil itu.
 - [x] Tahap D · jalur skor bersama untuk model luar: `phase5_scores` menulis
   `plan.csv` (baris test berlabel + ambang train), melatih baseline pada
   baris yang sama, dan menilai `predictions.csv` dengan Brier, NLL, ECE,
   akurasi, dan cakupan. Kontrak, daftar pembanding
   (`configs/comparators.yaml`), dan batasnya di `docs/comparators.md`.
   Angka ada di `runs/020-kronos-comparison/`.
-- [x] Tahap D · Kronos-mini diukur pada horizon 5 dan 60 menit (4 jalur
+- [x] Tahap D · Kronos-mini diukur pada horizon 5 dan 60 menit (jalur
   Monte Carlo per baris, CPU, konteks 512 bar). Hasil pada baris rencana
-  yang sama dengan baseline: horizon 5 menit Kronos Brier 0,6191 / NLL
-  5,1433 / ECE 0,1684 / akurasi 0,5556 (297 baris) versus baseline 0,6076 /
-  1,0152 / 0,1154 / 0,5233 (300 baris); horizon 60 menit Kronos 0,8500 /
-  9,4146 / 0,3063 / 0,4250 (40 baris) versus baseline 0,6068 / 1,0139 /
-  0,1298 / 0,5100. Baseline menang pada Brier, NLL, dan ECE. Bukti:
-  `runs/020-kronos-comparison/`. Horizon 1.440 menit belum dijalankan:
-  1.440 langkah autoregresif per jalur terlalu lama di 4 vCPU.
+  yang sama dengan baseline: horizon 5 menit dengan 16 jalur (14 Desember
+  2026) Brier 0,5670 / NLL 2,2811 / ECE 0,1120 / akurasi 0,5892 (297 baris)
+  versus baseline 0,6076 / 1,0152 / 0,1154 / 0,5233 (300 baris); dengan 4
+  jalur hasilnya 0,6191 / 5,1433 / 0,1684 / 0,5556. Horizon 60 menit dengan
+  4 jalur 0,8500 / 9,4146 / 0,3063 / 0,4250 (40 baris) versus baseline
+  0,6068 / 1,0139 / 0,1298 / 0,5100. Jadi pada 5 menit Kronos menang Brier,
+  ECE, dan akurasi tetapi kalah NLL; pada 60 menit semua kalah. Bukti:
+  `runs/020-kronos-comparison/`. Horizon 1.440 menit baru 2 dari 4 baris
+  dengan 2 jalur (`runs/026-kronos-1440/`).
 - [x] Definisikan target, horizon, unit, dan label secara eksplisit:
   `r(t,H) = ln(close(t+H)/close(t))`, H 5/60/1440 menit, gerbang di 60
   menit, kelas dari kuantil train. Tercatat di ADR-0007 §3–§4 dan
@@ -284,20 +290,32 @@ Dataset, target, horizon, dan aturan pembanding ditetapkan di ADR-0007
 - [x] API lokal: `POST /predict` plus rute kompatibilitas OpenAI, Anthropic,
   dan Ollama, semuanya di atas `Bundle::predict` yang sama.
 - [x] Validasi response dengan JSON Schema: `jeumpa-serve decide`,
-  `predict --decision`, dan `POST /decision` mengeluarkan objek keputusan
-  yang diperiksa terhadap `schemas/decision.schema.json` sebelum dicetak
-  atau dikirim. Tes: `crates/jeumpa-serve/tests/decide.rs` dan
+  `predict --decision`, `POST /decision`, dan `POST /v1/decide`
+  mengeluarkan objek keputusan yang diperiksa terhadap
+  `schemas/decision.schema.json` sebelum dicetak atau dikirim. `/v1/decide`
+  adalah nama berversi dengan badan yang sama; envelope `state`/`question`
+  belum dibaca. Tes: `crates/jeumpa-serve/tests/decide.rs` dan
   `tests/http.rs`. Bukti terukur: `./scripts/decision-schema.sh` menulis
-  `runs/025-decision-schema/` (9/9 pemeriksaan lolos, termasuk dua kontrol
-  negatif). Permintaan (request) belum diperiksa terhadap skema permintaan;
-  itu tetap tugas terpisah.
+  `runs/025-decision-schema/` (10/10 pemeriksaan lolos, termasuk dua
+  kontrol negatif). Permintaan (request) belum diperiksa terhadap skema
+  permintaan; itu tetap tugas terpisah.
 - [x] Pastikan endpoint keputusan tidak memanggil LLM atau jaringan keluar
   (kode memakai `std::net` dan `jeumpa-onnx` saja).
 - [x] Dataset replay dari interaksi, checkpoint, dan pemulihan otomatis
   (`crates/jeumpa-serve/src/learn.rs`, 13 tes). Bobot tidak berubah saat
   inference; `learn export` menyiapkan data untuk training offline.
-- [ ] Latih ulang dari data interaksi dan ukur apakah model membaik; jangan
-  menaikkan status gate tanpa angka di `runs/`.
+- [x] Self-training otonom offline dengan gerbang promosi (ADR-0010):
+  `./scripts/self-train.sh` membangun replay dari split WDBC (285 baris
+  berlabel, 227 tanpa label, 221 label semu dari prediksi bundle lama di atas
+  ambang 0,90), melatih kandidat, mengekspor ONNX, lalu menilainya pada 57
+  baris test berlabel. Hasil `runs/028-self-training/`: kandidat Brier
+  0,023053 / NLL 0,032529 / ECE 0,018000 / akurasi 0,982456 versus bundle
+  lama 0,019805 / 0,029052 / 0,018375 / 0,982456. Gerbang menahan kandidat
+  karena Brier dan NLL tidak lebih rendah; bundle layanan tetap
+  `runs/002-wdbc-baseline`. Rincian: `docs/self-training.md`.
+- [ ] Promosi otomatis kandidat yang lolos gerbang ke direktori layanan, dan
+  ukur sensitivitas ambang keyakinan serta rasio label semu. Saat ini
+  kandidat yang lolos disalin ke `promoted/` dan menunggu review.
 - [ ] WASM hanya setelah runtime CPU stabil.
 
 ## Fase 7 · Agen dan tooling — KERANGKA SELESAI (dengan batas)

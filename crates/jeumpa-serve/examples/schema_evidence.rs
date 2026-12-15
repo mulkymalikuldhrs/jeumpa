@@ -238,7 +238,7 @@ fn main() -> Result<(), String> {
     let mut abstained = String::new();
     std::thread::scope(|scope| -> Result<(), String> {
         let bundle_ref = &bundle;
-        let server = scope.spawn(move || http::serve(bundle_ref, listener, Some(3)));
+        let server = scope.spawn(move || http::serve(bundle_ref, listener, Some(4)));
         let (status, body) = post(&addr, "/decision", &lines[0])?;
         if status != 200 {
             return Err(format!("POST /decision returned {status}: {body}"));
@@ -273,6 +273,22 @@ fn main() -> Result<(), String> {
         });
         abstained = body;
 
+        // Nama berversi harus memberi objek yang sama, juga lolos skema.
+        let (status, body) = post(&addr, "/v1/decide", &lines[0])?;
+        let result = validate(&body, &schema_text);
+        let same = body == answered;
+        checks.push(Check {
+            name: "http_v1_decide",
+            target: "POST /v1/decide with row 0",
+            ok: status == 200 && result.is_ok() && same,
+            detail: match &result {
+                Ok(()) => {
+                    format!("{status}, body passes the schema, identical to /decision: {same}")
+                }
+                Err(error) => error.clone(),
+            },
+        });
+
         // Error envelope bukan objek keputusan: kode 400, bukan abstain.
         let (status, body) = post(&addr, "/decision", "[1,2,3]")?;
         let decision = validate(&body, &schema_text);
@@ -291,8 +307,8 @@ fn main() -> Result<(), String> {
         });
 
         match server.join() {
-            Ok(Ok(3)) => Ok(()),
-            Ok(Ok(served)) => Err(format!("server served {served} connections, expected 3")),
+            Ok(Ok(4)) => Ok(()),
+            Ok(Ok(served)) => Err(format!("server served {served} connections, expected 4")),
             Ok(Err(error)) => Err(format!("server failed: {error}")),
             Err(_) => Err(String::from("server thread panicked")),
         }

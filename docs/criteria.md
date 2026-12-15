@@ -146,10 +146,22 @@ diklaim.
   `score`) dan `train/kronos_compare.py`. Kronos-mini (MIT, 4,1 M
   parameter) diukur di `runs/020-kronos-comparison/`: horizon 5 menit
   Brier 0,6191 / NLL 5,1433 / ECE 0,1684 / akurasi 0,5556 (297 baris)
-  versus baseline 0,6076 / 1,0152 / 0,1154 / 0,5233 (300 baris); horizon
+  versus baseline 0,6076 / 1,0152 / 0,1154 / 0,5233 (300 baris); dengan 16
+  jalur pada 297 baris yang sama (14 Desember 2026) 0,5670 / 2,2811 /
+  0,1120 / 0,5892, jadi Brier, ECE, dan akurasi menang tetapi NLL masih
+  kalah. Horizon
   60 menit 0,8500 / 9,4146 / 0,3063 / 0,4250 (40 baris) versus 0,6068 /
-  1,0139 / 0,1298 / 0,5100. Horizon 1.440 menit belum dijalankan. Ini
-  pembanding, bukan klaim Gate 5 lulus.
+  1,0139 / 0,1298 / 0,5100. Horizon 1.440 menit diukur pada 14 Desember
+  2026 di `runs/026-kronos-1440/` dengan sampel kecil: Kronos-mini 2 dari 4
+  baris, dua jalur, 1,0000 / 13,8155 / 0,5000 / 0,5000 versus baseline
+  0,5633 / 0,9532 / 0,3292 / 0,7500 pada 4 baris.   Dua jalur itu hanya
+  memberi probabilitas 0; 0,5; atau 1, jadi angka 1.440 menit adalah bukti
+  kelayakan jalan, bukan perkiraan performa. Kev-0.8B (Apache-2.0, LoRA di
+  atas Qwen3.5-0.8B-Base) diukur pada dua baris yang sama di
+  `runs/027-kev-1440/`: 0,6419 / 1,0859 / 0,0051 / 0,5000. ECE-nya paling
+  kecil, tetapi ia hanya melihat 32 bar karena 512 bar melampaui konteks
+  tervalidasi 8.192 token, dan akurasinya 0,5. Ini pembanding, bukan klaim
+  Gate 5 lulus.
 - [ ] Spread, fee, slippage, dan latency dimasukkan ke backtest.
 - [ ] Brier/NLL/calibration per horizon dan regime dilaporkan.
 - [ ] Drift dan kegagalan model dicatat.
@@ -240,6 +252,16 @@ membuktikan koneksi yang diam tidak menahan koneksi lain; berkas itu kini
 dibatasi, dan jalur belajar (`--data`) tetap serial karena ia mengubah
 `bundle` dan menulis checkpoint.
 
+Ditambah 2026-12-15: self-training otonom berjalan offline lewat
+`./scripts/self-train.sh` (ADR-0010). Replay dari split WDBC berisi 285
+baris berlabel dan 227 tanpa label; 221 baris tanpa label diberi label semu
+dari prediksi bundle lama (probabilitas ≥ 0,90). Kandidat dinilai pada 57
+baris test berlabel: Brier 0,023053 / NLL 0,032529 / ECE 0,018000 / akurasi
+0,982456 versus bundle lama 0,019805 / 0,029052 / 0,018375 / 0,982456. Gerbang
+menahan kandidat karena Brier dan NLL tidak lebih rendah; bundle layanan
+tetap `runs/002-wdbc-baseline`. Bukti: `runs/028-self-training/`, batas dan
+cara jalan di `docs/self-training.md`.
+
 - [x] Output sesuai JSON Schema, untuk CLI: `jeumpa-serve decide` dan
   `jeumpa-serve predict --decision`
   mengeluarkan objek `prediction` / `uncertainty` / `decision` / `metadata`
@@ -248,23 +270,27 @@ dibatasi, dan jalur belajar (`--data`) tetap serial karena ia mengubah
   `crates/jeumpa-serve/tests/decide.rs` menutup jawaban, abstain karena
   ambang, `--no-abstain`, determinisme, kelengkapan metadata, masukan
   salah, `predict --decision`, dan kontrol negatif bahwa bentuk pendek
-  `predict` memang tidak lolos skema. `POST /decision` mengeluarkan objek
-  yang sama lewat HTTP, dengan tiga tes di `tests/http.rs`.
+  `predict` memang tidak lolos skema. `POST /decision` dan `POST /v1/decide`
+  mengeluarkan objek yang sama lewat HTTP; `/v1/decide` adalah nama berversi
+  dengan badan yang sama, dan tes `v1_decide_returns_the_schema_checked_decision_object`
+  memastikan balasannya identik dengan `/decision` selain `metadata.ms`.
 
   Bukti yang direkam: `./scripts/decision-schema.sh` menulis
   `runs/025-decision-schema/` pada 2026-12-14. Skema dibaca dari berkas
   (`schemas/decision.schema.json`, SHA-256 `14b1e572…`, 4.273 byte) dan
-  salinan `include_str!` di binary terbukti identik. Sembilan dari sembilan
+  salinan `include_str!` di binary terbukti identik. Sepuluh dari sepuluh
   pemeriksaan lolos: CLI `decide`, CLI `predict --decision`, `POST
   /decision` jawaban (200, `choice` `malignant`), `POST /decision` abstain
-  (200, `choice` `null`, `reason_code` `low_confidence`), masukan tiga fitur
+  (200, `choice` `null`, `reason_code` `low_confidence`), `POST /v1/decide`
+  (200, lolos skema, badan identik dengan `/decision`), masukan tiga fitur
   (400, bukan objek keputusan), 57 baris fixture lewat `decide_line`, dan
   dua kontrol negatif (bentuk pendek `predict` dan objek tanpa
   `uncertainty`/`decision`/`metadata` ditolak validator). Keluaran yang
   diperiksa disimpan sebagai `decision.json` dan `abstain.json` dengan hash
   yang dicatat di `metrics.json`. Batas: satu bundle 62 parameter, satu
-  versi skema, HTTP hanya loopback, dan badan permintaan belum diperiksa
-  terhadap skema permintaan.
+  versi skema, HTTP hanya loopback, `/v1/decide` belum membaca envelope
+  `state`/`question`, dan badan permintaan belum diperiksa terhadap skema
+  permintaan.
 - [x] Jalur decide tidak memanggil LLM atau network. Kode `decide_line`
   hanya memakai `jeumpa-onnx` dan `std`; tidak ada klien jaringan di crate
   ini. Uji isolasi: `unshare -rn ./target/release/jeumpa-serve decide` keluar

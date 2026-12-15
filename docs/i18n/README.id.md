@@ -168,6 +168,27 @@ Keluarnya satu baris JSON berisi `probabilities`, `prediction`, dan
 `prediction_index`. Tanpa `--json`, baris dibaca dari standard input.
 Input yang salah keluar dengan kode 2. Tidak butuh jaringan.
 
+Latensi jalur CLI sudah diukur di `runs/021-cli-latency/`. Pada sandbox
+Linux 4 vCPU dan 8 GiB (gVisor) dengan bundle WDBC 62 parameter, muat
+bundle 0,082 ms pada p50 (p95 0,119 ms), satu baris `predict` 0,0038 ms,
+satu baris `decide` 0,0257 ms, dan satu proses penuh 3,19 ms (`predict`)
+atau 3,30 ms (`decide`) pada p50, dengan selisih sampai ±0,7 ms antar tiga
+kali jalan. Host ini bukan host `runs/006-replay-latency-offline/`
+(2 vCPU, 4 GiB), jadi bandingkan bentuknya, bukan angka mutlaknya, dan
+pakai rentang, bukan satu angka proses.
+
+Self-training berjalan offline dan tidak mengubah model yang dilayani
+sendiri. `./scripts/self-train.sh` membangun replay dari interaksi, memberi
+label semu pada baris tanpa label hanya dari prediksi model saat ini
+(probabilitas teratas ≥ 0,90), melatih kandidat softmax regression,
+mengekspornya ke ONNX, lalu mempromosikannya hanya bila kandidat lebih baik
+dari bundle yang dilayani pada data berlabel asli: Brier dan NLL lebih
+rendah, ECE di bawah 0,15. Jalan pertama (`runs/028-self-training/`) menahan
+kandidat: pada 57 baris test WDBC bundle layanan mendapat Brier 0,0198 /
+NLL 0,0291 / ECE 0,0184 dan kandidat 0,0231 / 0,0325 / 0,0180, akurasi sama
+0,9825. Jadi bundle layanan tetap `runs/002-wdbc-baseline`; lihat
+[`docs/self-training.md`](../self-training.md).
+
 Prediksi yang sama tersedia lewat HTTP:
 
 ```bash

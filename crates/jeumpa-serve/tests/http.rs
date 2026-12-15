@@ -267,6 +267,74 @@ fn post_decision_honours_the_policy_in_the_body() {
         .is_some());
 }
 
+/// `metadata.ms` is measured, so compare the rest byte for byte.
+fn without_ms(text: &str) -> String {
+    let start = text.find("\"ms\":").expect("ms field");
+    let end = text[start..].find('}').expect("closing brace") + start;
+    format!("{}{}", &text[..start], &text[end..])
+}
+
+#[test]
+fn v1_decide_returns_the_schema_checked_decision_object() {
+    let bundle = bundle();
+    let body = object_body();
+    let versioned = handle(&bundle, &request("POST", "/v1/decide", &body));
+    assert_eq!(versioned.status, 200, "body: {}", versioned.body);
+    jeumpa_decide::schema::validate_decision_json(versioned.body.trim()).expect("decision schema");
+    let json = body_of(&versioned);
+    assert_eq!(
+        json.get("decision")
+            .and_then(|decision| decision.get("choice"))
+            .and_then(Json::as_str),
+        Some("malignant")
+    );
+    assert_eq!(
+        json.get("metadata")
+            .and_then(|metadata| metadata.get("schema_version"))
+            .and_then(Json::as_str),
+        Some("1")
+    );
+
+    // The versioned name returns the same object as `/decision`.
+    let plain = handle(&bundle, &request("POST", "/decision", &body));
+    assert_eq!(plain.status, 200, "body: {}", plain.body);
+    assert_eq!(
+        without_ms(versioned.body.trim()),
+        without_ms(plain.body.trim()),
+        "/v1/decide and /decision must not diverge"
+    );
+}
+
+#[test]
+fn v1_decide_checks_the_method_policy_and_bad_input() {
+    let bundle = bundle();
+    let get = b"GET /v1/decide HTTP/1.1\r\nHost: localhost\r\n\r\n";
+    let response = handle(&bundle, get);
+    assert_eq!(response.status, 405);
+    assert!(response.to_bytes().starts_with(b"HTTP/1.1 405"));
+
+    // A wrong policy value is still a 400, not a silent default.
+    let bad_policy = handle(
+        &bundle,
+        &request("POST", "/v1/decide", "{\"features\":[],\"threshold\":2}"),
+    );
+    assert_eq!(bad_policy.status, 400, "body: {}", bad_policy.body);
+    assert!(bad_policy.body.contains("threshold"));
+
+    // The abstain policy works on the versioned name too.
+    let uncertain = uncertain_body(&bundle).replace('}', ",\"threshold\":0.9}");
+    let abstained = handle(&bundle, &request("POST", "/v1/decide", &uncertain));
+    assert_eq!(abstained.status, 200, "body: {}", abstained.body);
+    jeumpa_decide::schema::validate_decision_json(abstained.body.trim()).expect("schema");
+    assert_eq!(
+        body_of(&abstained)
+            .get("uncertainty")
+            .and_then(|uncertainty| uncertainty.get("abstain"))
+            .and_then(Json::as_bool),
+        Some(true)
+    );
+}
+
 #[test]
 fn post_decision_rejects_a_bad_policy_or_row() {
     let bundle = bundle();

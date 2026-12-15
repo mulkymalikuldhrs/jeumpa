@@ -1,0 +1,12 @@
+{
+  "name": "softmax_regression (jeumpa-decide)",
+  "version": "phase5 baseline, 0.5 learning rate, 500 epochs, l2 0.001, seed 20261212",
+  "license": "Apache-2.0",
+  "source": "crates/jeumpa-market/examples/phase5_scores.rs baseline mode",
+  "parameters": "15 per horizon (4 features + bias, 3 classes)",
+  "method": "softmax regression on the four jeumpa-market features, z-score from train only, thresholds from train only",
+  "dataset": "data/btcusd-bitstamp-1min/btcusd_1-min_data.csv",
+  "horizons": [
+    {"minutes": 1440, "params": 15, "train_rows": 952216, "fit_rows": 238054, "stride": 4, "predicted_rows": 4}
+  ]
+}

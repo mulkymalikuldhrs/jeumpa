@@ -136,6 +136,23 @@ printf '{"features":[%s]}\n' "$(sed -n 2p data/wdbc/wdbc.csv | cut -d, -f2-)" \
 输出一行 JSON，包含 `probabilities`、`prediction` 和 `prediction_index`。
 没有 `--json` 时从标准输入读取；输入错误以退出码 2 结束。不需要网络。
 
+CLI 路径的 latency 已在 `runs/021-cli-latency/` 实测。在 4 vCPU、8 GiB
+的 Linux sandbox（gVisor）上使用 62 参数的 WDBC bundle：加载 bundle 为
+p50 0.082 ms（p95 0.119 ms），一行 `predict` 为 0.0038 ms，一行
+`decide` 为 0.0257 ms，完整进程为 p50 3.19 ms（`predict`）或 3.30 ms
+（`decide`），三次运行之间相差最多 ±0.7 ms。这不是
+`runs/006-replay-latency-offline/` 的主机（2 vCPU、4 GiB），所以只比较
+形状，不比较绝对值，并使用区间而不是单个进程数字。
+
+Self-training 离线运行，不会自行改动正在服务的模型。`./scripts/self-train.sh`
+从交互记录构建 replay，只对模型自身预测（最高概率 ≥ 0.90）的无标签行打伪标签，
+训练候选 softmax regression，导出为 ONNX，并只在真实标签的留出数据上优于当前
+bundle 时才提升：Brier 和 NLL 更低，ECE 低于 0.15。第一次运行
+（`runs/028-self-training/`）拦下了候选：在 57 行 WDBC 测试数据上，当前 bundle
+为 Brier 0.0198 / NLL 0.0291 / ECE 0.0184，候选为 0.0231 / 0.0325 / 0.0180，
+准确率同为 0.9825。因此服务的 bundle 仍是 `runs/002-wdbc-baseline`；见
+[`docs/self-training.md`](../self-training.md)。
+
 同一个预测也可通过 HTTP 使用：
 
 ```bash

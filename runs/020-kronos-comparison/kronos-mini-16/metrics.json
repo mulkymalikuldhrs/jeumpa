@@ -1,0 +1,41 @@
+{
+  "session": "020-phase5-scores",
+  "date": "2026-12-12",
+  "command": "cargo run --release -p jeumpa-market --example phase5_scores -- score",
+  "dataset": {"path": "data/btcusd-bitstamp-1min/btcusd_1-min_data.csv", "sha256": "1ad97b18a08cdd3c23a672986f45adc4e8674aac745752652b39c199749fef4a", "rows_kept": 6540184, "license": "CC BY-SA 4.0"},
+  "split": {"source": "runs/015-phase5-split/summary.json", "eval_role": "test", "purge_bars": 1440, "gap_rule_seconds": 300},
+  "metric_definitions": {"brier": "multiclass, jeumpa_decide::brier_multiclass", "nll": "jeumpa_decide::nll, epsilon 0.000000000001", "ece": "equal-width, 15 bin", "accuracy": "argmax equals label"},
+  "plan_file": "runs/020-kronos-comparison/plan.csv",
+  "predictions_file": "runs/020-kronos-comparison/kronos-mini-16/predictions.csv",
+  "prediction_rows": {"unknown": 0, "duplicate": 0, "bad": 0},
+  "model": {
+  "name": "NeoQuasar/Kronos-mini",
+  "version": "Kronos-1.0 (NeoQuasar)",
+  "license": "MIT",
+  "source": "https://github.com/shiyu-coder/Kronos",
+  "tokenizer": "NeoQuasar/Kronos-Tokenizer-2k",
+  "parameters": 4108032,
+  "context_bars": 512,
+  "paths_per_row": 16,
+  "seed": 2026,
+  "method": "Monte Carlo: each of the 16 single-path forecasts is turned into one class label at t+H; class probability = share of paths in that class",
+  "rollout": "single call",
+  "notes": [
+    "Kronos returns a point forecast, not a probability distribution; the distribution here comes from repeated sampling at T=1.0, top_p=0.9",
+    "CPU only, no GPU; pred_len equals the horizon",
+    "runtime library: torch 2.15.0+cpu, pandas 3.1.2"
+  ],
+  "command": "python3 train/kronos_compare.py --out runs/020-kronos-comparison/kronos-mini-16 --plan runs/020-kronos-comparison/plan.csv --horizons 5 --rows 300 --paths 16 --chunk 6 --max-seconds 100000"
+},
+  "horizons": [
+    {"minutes": 5, "planned_rows": 300, "scored_rows": 297, "missing_rows": 3, "non_finite_rows": 0, "coverage": 0.990000, "class_counts": {"down": 79, "flat": 157, "up": 61}, "model": {"brier": 0.566998, "nll": 2.281141, "ece": 0.111953, "accuracy": 0.589226}},
+    {"minutes": 60, "planned_rows": 300, "scored_rows": 0, "status": "no predictions for this horizon"},
+    {"minutes": 1440, "planned_rows": 300, "scored_rows": 0, "status": "no predictions for this horizon"}
+  ],
+  "limits": [
+    "only the rows in plan.csv are scored; coverage is reported per horizon",
+    "no spread, fee, slippage, or latency in this score",
+    "a point forecast must be turned into probabilities by its own harness; how that is done is part of model.json notes",
+    "the split is chronological, so an external model that saw later data in pre-training is not comparable to a model trained here"
+  ]
+}

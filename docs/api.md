@@ -5,17 +5,22 @@ Kontrak ini mendeskripsikan target API. Gate 6 sudah lulus dengan batas
 sedangkan envelope request `state`/`question` belum diimplementasikan.
 
 Bentuk **response** di bawah sudah dihasilkan hari ini oleh perintah CLI
-`jeumpa-serve decide --bundle <dir> --json '<baris>'` dan oleh
-`POST /decision` di `jeumpa-serve`, dan keluaran itu diperiksa terhadap
-`schemas/decision.schema.json` sebelum dicetak atau dikirim. Yang belum ada
-adalah endpoint `POST /v1/decide` dengan envelope `state`/`question`
-seperti contoh request di bawah; CLI dan `/decision` hanya menerima satu
-baris fitur, dengan `threshold` dan `no_abstain` opsional.
+`jeumpa-serve decide --bundle <dir> --json '<baris>'`, oleh `POST /decision`,
+dan oleh `POST /v1/decide` di `jeumpa-serve`, dan keluaran itu diperiksa
+terhadap `schemas/decision.schema.json` sebelum dicetak atau dikirim. Yang
+belum ada adalah envelope request `state`/`question` seperti contoh di
+bawah: ketiga jalur itu menerima satu baris fitur, dengan `threshold` dan
+`no_abstain` opsional. `/v1/decide` adalah nama berversi untuk balasan yang
+sama dengan `/decision`; ia belum membaca `state` atau `question`.
 
 ## Jalur utama — `POST /v1/decide`
 
 Tidak memanggil LLM dan tidak membuka koneksi keluar. Input harus
-terstruktur dan memiliki definisi target/pertanyaan yang jelas.
+terstruktur dan memiliki definisi target/pertanyaan yang jelas. **Hari ini**
+rute ini menerima badan yang sama dengan `/decision` —
+`{"features": [...]}` dengan `threshold` dan `no_abstain` opsional — dan
+membalas objek keputusan yang sudah diperiksa skema. Envelope di bawah
+adalah target, bukan bentuk yang diterima sekarang.
 
 Contoh request:
 

@@ -15,6 +15,12 @@ setiap perubahan dokumentasi.
   contoh yang bisa dijalankan, dan skrip `agent-action-loop.sh`.
 
 ### Changed
+- README utama dan kelima terjemahan (`docs/i18n/`) kini memuat angka
+  latensi CLI dari `runs/021-cli-latency/` beserta batas hostnya: 4 vCPU,
+  8 GiB, gVisor, bundle WDBC 62 parameter. Muat bundle p50 0,082 ms, satu
+  baris `predict` 0,0038 ms, satu baris `decide` 0,0257 ms, satu proses
+  penuh p50 3,19/3,30 ms, sebaran antar tiga jalan sampai ±0,7 ms. Host
+  itu berbeda dari host Gate 3, jadi yang boleh dibandingkan bentuknya.
 - Server HTTP `jeumpa-serve` melayani beberapa koneksi sekaligus: setiap
   koneksi berjalan di utasnya sendiri dan `Bundle` dipakai bersama tanpa
   kunci karena hanya dibaca. Tidak ada dependensi baru. Jalur `--data`
@@ -23,14 +29,59 @@ setiap perubahan dokumentasi.
   koneksi yang diam tidak menahan koneksi kedua; crate kini 63 tes.
 
 ### Added
+- Self-training otonom offline dengan gerbang promosi: `./scripts/self-train.sh`
+  dan contoh `jeumpa-serve` bernama `self_train` (`simulate`, `fit`, `judge`).
+  Replay dibangun lewat modul `Learning`; baris tanpa label hanya diberi label
+  semu dari prediksi bundle lama bila probabilitas teratas ≥ 0,90; kandidat
+  hanya dipromosikan bila Brier dan NLL lebih rendah dan ECE < 0,15 pada data
+  berlabel asli. Hasil pertama `runs/028-self-training/`: pada 57 baris test
+  WDBC kandidat Brier 0,023053 / NLL 0,032529 / ECE 0,018000 / akurasi 0,982456
+  versus bundle lama 0,019805 / 0,029052 / 0,018375 / 0,982456, jadi gerbang
+  menahan kandidat dan bundle layanan tetap `runs/002-wdbc-baseline`. Aturan:
+  ADR-0010; cara jalan dan batas: `docs/self-training.md`.
+- Kev-0.8B (Apache-2.0, LoRA + kepala di atas Qwen3.5-0.8B-Base, 752,9 M
+  parameter) diukur pada baris `plan.csv` yang sama dengan Kronos dan
+  baseline, `runs/027-kev-1440/`. Dua dari empat baris, cakupan 0,5: Brier
+  0,6419 / NLL 1,0859 / ECE 0,0051 / akurasi 0,5000. ECE-nya paling kecil
+  dari ketiga model, tetapi probabilitas tertingginya hanya 0,52, jadi satu
+  baris benar dan satu salah. Harness baru `train/kev_compare.py` memakai
+  paket `kev` dan menulis kontrak `predictions.csv` yang sama. Batas:
+  konteks hanya 32 bar (512 bar menjadi 28.865 token, di atas konteks
+  tervalidasi 8.192), bf16 dipakai karena mesin 8 GiB, dan bar deret harga
+  berada di luar domain latih Kev. Bukti:
+  `runs/027-kev-1440/REPORT.md`, `configs/comparators.yaml`,
+  `docs/comparators.md`, `docs/criteria.md`.
+- Kronos-mini diukur pada horizon 1.440 menit dengan sampel kecil,
+  `runs/026-kronos-1440/`: 4 baris direncanakan, 2 baris selesai dengan 2
+  jalur, cakupan 0,5. Hasil Kronos Brier 1,0000 / NLL 13,8155 / ECE 0,5000 /
+  akurasi 0,5000 versus baseline 0,5633 / 0,9532 / 0,3292 / 0,7500 pada 4
+  baris. Kedua ramalan Kronos `flat` dengan `p_flat` 1,0. Satu panggilan
+  Kronos hanya men-decode `max_context` langkah, jadi
+  `train/kronos_compare.py` mendapat opsi `--rollout-blocks`: 1.440 menit
+  dijalankan sebagai blok 512 + 512 + 416 menit. Ini bukti kelayakan jalan,
+  bukan perkiraan performa; `runs/020-kronos-comparison/REPORT.md`,
+  `docs/comparators.md`, `docs/criteria.md`, dan `TODO.md` menyebut batas
+  itu.
+- Rute `POST /v1/decide` di `jeumpa-serve`: nama berversi untuk balasan
+  `POST /decision`. Badan dan policy-nya sama (`{"features": [...]}` dengan
+  `threshold`/`no_abstain` opsional), kepala keputusan tetap dari
+  `jeumpa-decide`, dan keluarannya diperiksa terhadap
+  `schemas/decision.schema.json` sebelum dikirim. Tes
+  `v1_decide_returns_the_schema_checked_decision_object` memastikan badan
+  balasannya identik dengan `/decision` selain `metadata.ms`, dan tes
+  `v1_decide_checks_the_method_policy_and_bad_input` menutup 405, policy
+  salah (400), dan abstain. Envelope `state`/`question` di `docs/api.md`
+  belum diterapkan; `docs/api.md`, `docs/deploy.md`, dan `USABLE.md`
+  menyebut batas itu. Bukti skema di `runs/025-decision-schema/` naik dari
+  9/9 menjadi 10/10 pemeriksaan.
 - Bukti validasi skema untuk keluaran `jeumpa-serve`: contoh
   `schema_evidence` dan skrip `scripts/decision-schema.sh` menulis
   `runs/025-decision-schema/`. Skema dibaca dari
-  `schemas/decision.schema.json` saat jalan, bukan dari salinan; 9 dari 9
+  `schemas/decision.schema.json` saat jalan, bukan dari salinan; 10 dari 10
   pemeriksaan lolos pada 2026-12-14 — CLI `decide`, CLI `predict
-  --decision`, `POST /decision` (jawaban dan abstain), masukan salah (400),
-  57 baris fixture, dan dua kontrol negatif yang membuktikan validator
-  menolak bentuk pendek `predict` dan objek tanpa
+  --decision`, `POST /decision` (jawaban dan abstain), `POST /v1/decide`,
+  masukan salah (400), 57 baris fixture, dan dua kontrol negatif yang
+  membuktikan validator menolak bentuk pendek `predict` dan objek tanpa
   `uncertainty`/`decision`/`metadata`. Ini menutup kotak Gate 6 dengan bukti
   di `runs/`, bukan hanya dengan tes.
 - Kunci API sederhana di `jeumpa-serve serve`: `--api-key <kunci>` atau
@@ -118,7 +169,9 @@ diperiksa sebelum dikirim. Policy dari badan dengan `threshold` dan
   ramalan titik. Hasil pertama di `runs/020-kronos-comparison/`: pada baris
   rencana yang sama, baseline menang Brier, NLL, dan ECE di horizon 5 dan
   60 menit (Brier 0,6076/0,6068 versus 0,6191/0,8500; NLL 1,0152/1,0139
-  versus 5,1433/9,4146). Horizon 1.440 menit belum dijalankan.
+  versus 5,1433/9,4146). Dengan 16 jalur pada horizon 5 menit (14 Desember
+  2026, 297 baris yang sama) Kronos membaik ke Brier 0,5670 / NLL 2,2811 /
+  ECE 0,1120 / akurasi 0,5892: menang Brier, ECE, dan akurasi, kalah NLL.
 - Rute `POST /v1/systemone` di `jeumpa-serve`: protokol System One yang
   dipakai Kev (Apache-2.0) dan Jev. Pertanyaan `choice` dijawab dari
   probabilitas bundle, dengan nama pilihan dipetakan ke kelas dan

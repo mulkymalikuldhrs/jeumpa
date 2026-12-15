@@ -1,8 +1,8 @@
 {
   "session": "024-action-loop",
-  "date": "2026-12-13",
+  "date": "2026-12-14",
   "command": "./scripts/agent-action-loop.sh",
-  "host": {"cpu_vendor": "GenuineIntel", "cores": 4, "mem_total_kb": 8388608},
+  "host": {"cpu_vendor": "AuthenticAMD", "cores": 4, "mem_total_kb": 8388608},
   "method": {
     "isolation": "unshare -rn (network namespace with no interfaces); an egress probe runs first and must fail",
     "scenario": "three plans (two under docs/, one under secrets/) -> loop with --allow docs -> audit -> loop again with the same plans",
@@ -27,7 +27,7 @@
     "new_file_created": true,
     "rejected_path_exists": false,
     "audit_records": 16,
-    "audit_head": "f841bce4728027383b28d41917470087819742b25ad0853f84c465879a084fbe",
+    "audit_head": "e0c79af93552e0d1af63f73daa6aeeb63e30aa658284fbdb6bd77960f38932d5",
     "audit_verify_exit_code": 0,
     "select_records": 8,
     "reject_records": 1,

@@ -1,6 +1,6 @@
 # 024 — Loop pemilih tindakan
 
-Tanggal: 2026-12-13.
+Tanggal: 2026-12-14.
 Harness: `./scripts/agent-action-loop.sh`.
 Bukti mentah: `metrics.json`, `audit.jsonl`, `diffs/`.
 
@@ -29,7 +29,7 @@ dan isi baru di bawah batas byte; selain itu `reject`.
 | `docs/new.md` dibuat | ya |
 | `secrets/keys.md` | tidak ada, ditolak sebelum menyentuh berkas |
 | Catatan audit | 16 baris, 8 di antaranya `select` |
-| Verifikasi rantai | keluar 0, head `f841bce4728027383b28d41917470087819742b25ad0853f84c465879a084fbe` |
+| Verifikasi rantai | keluar 0, head `e0c79af93552e0d1af63f73daa6aeeb63e30aa658284fbdb6bd77960f38932d5` |
 | Jalan ulang dengan rencana yang sama | 0 langkah, berhenti `no more plans` |
 
 Jalan ulang membuktikan posisi dibaca dari audit: rencana yang sudah

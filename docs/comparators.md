@@ -51,24 +51,59 @@ dan bukti tiap pembanding. Ringkasnya:
 | Model | Lisensi | Parameter | Status | Bukti |
 |---|---|---:|---|---|
 | softmax regression (baseline) | Apache-2.0 | 15 | terukur | `runs/019-phase5-baseline/` |
-| Kronos-mini | MIT | 4,1 M | terukur, kalah pada Brier/NLL/ECE | `runs/020-kronos-comparison/` |
+| Kronos-mini | MIT | 4,1 M | terukur; 5 menit 16 jalur menang Brier/ECE/akurasi, kalah NLL | `runs/020-kronos-comparison/`, `runs/026-kronos-1440/` |
 | NCM (repo ini) | Apache-2.0 | 3.472 | terukur, tidak lulus | `runs/004-ncm-baseline/` |
 | Laya | Apache-2.0 | 421 M (checkpoint) | terukur, kolaps | `runs/007-laya-comparison/` |
-| Kev | Apache-2.0 | 0,8–27 B | belum diukur | — |
+| Kev | Apache-2.0 | 752,9 M (0.8B) | terukur, ECE terbaik, akurasi 0,5 | `runs/027-kev-1440/` |
 | Jev | layanan berbayar | tidak diketahui | belum diukur | — |
 
-## Hasil pertama (Kronos-mini, 12 Desember 2026)
+## Hasil pertama (Kronos-mini, 12–14 Desember 2026)
+
+| Horizon | Model | Jalur | Baris | Brier | NLL | ECE | Akurasi |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 5 menit | baseline | — | 300 | 0,6076 | 1,0152 | 0,1154 | 0,5233 |
+| 5 menit | Kronos-mini | 4 | 297 | 0,6191 | 5,1433 | 0,1684 | 0,5556 |
+| 5 menit | Kronos-mini | 16 | 297 | 0,5670 | 2,2811 | 0,1120 | 0,5892 |
+| 60 menit | baseline | — | 300 | 0,6068 | 1,0139 | 0,1298 | 0,5100 |
+| 60 menit | Kronos-mini | 4 | 40 | 0,8500 | 9,4146 | 0,3063 | 0,4250 |
+
+Pada horizon 5 menit dengan 16 jalur, Kronos menang Brier, ECE, dan
+akurasi, tetapi kalah NLL. Dengan 4 jalur semuanya kalah. Pada horizon 60
+menit (4 jalur) semua metrik Kronos lebih buruk. Selisih akurasi 0,066 pada
+297 baris sekitar dua galat baku, jadi ini indikasi, bukan bukti kuat.
+Rincian dan batas: `runs/020-kronos-comparison/REPORT.md`.
+
+## Horizon 1.440 menit (14 Desember 2026)
+
+Sampel kecil di `runs/026-kronos-1440/`: 4 baris direncanakan, Kronos selesai
+pada 2 baris dengan 2 jalur per baris, baseline pada 4 baris.
 
 | Horizon | Model | Baris | Brier | NLL | ECE | Akurasi |
 |---|---|---:|---:|---:|---:|---:|
-| 5 menit | baseline | 300 | 0,6076 | 1,0152 | 0,1154 | 0,5233 |
-| 5 menit | Kronos-mini | 297 | 0,6191 | 5,1433 | 0,1684 | 0,5556 |
-| 60 menit | baseline | 300 | 0,6068 | 1,0139 | 0,1298 | 0,5100 |
-| 60 menit | Kronos-mini | 40 | 0,8500 | 9,4146 | 0,3063 | 0,4250 |
+| 1.440 menit | baseline | 4 | 0,5633 | 0,9532 | 0,3292 | 0,7500 |
+| 1.440 menit | Kronos-mini | 2 | 1,0000 | 13,8155 | 0,5000 | 0,5000 |
 
-Baseline menang pada Brier, NLL, dan ECE di kedua horizon. Akurasi Kronos
-lebih tinggi pada 5 menit, tetapi selisih 0,032 pada 297 baris berada di
-dalam galat baku. Rincian dan batas: `runs/020-kronos-comparison/REPORT.md`.
+Kedua ramalan Kronos jatuh ke kelas `flat` dengan `p_flat` = 1,0, jadi satu
+baris benar dan satu salah. Dengan dua jalur, probabilitas hanya bisa 0;
+0,5; atau 1, sehingga NLL besar. Horizon ini butuh opsi
+`--rollout-blocks`: satu panggilan Kronos hanya men-decode `max_context`
+langkah, jadi 1.440 menit dijalankan sebagai tiga blok 512 + 512 + 416 menit
+dengan ramalan blok sebelumnya sebagai konteks. Rincian:
+`runs/026-kronos-1440/REPORT.md`.
+
+Kev-0.8B dijalankan pada dua baris yang sama di `runs/027-kev-1440/`:
+
+| Horizon | Model | Baris | Brier | NLL | ECE | Akurasi |
+|---|---|---:|---:|---:|---:|---:|
+| 1.440 menit | baseline | 4 | 0,5633 | 0,9532 | 0,3292 | 0,7500 |
+| 1.440 menit | Kronos-mini | 2 | 1,0000 | 13,8155 | 0,5000 | 0,5000 |
+| 1.440 menit | Kev-0.8B | 2 | 0,6419 | 1,0859 | 0,0051 | 0,5000 |
+
+Kev memberi probabilitas yang paling terkalibrasi (ECE 0,0051) tetapi
+tidak pernah yakin: probabilitas tertinggi 0,52, jadi satu baris benar dan
+satu salah. Ia hanya melihat 32 bar terakhir (2.085 token) karena 512 bar
+menjadi 28.865 token, di atas konteks tervalidasi 8.192. Rincian dan batas:
+`runs/027-kev-1440/REPORT.md`.
 
 ## Kronos: cara angkanya dibuat
 

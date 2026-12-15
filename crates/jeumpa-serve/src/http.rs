@@ -20,6 +20,8 @@
 //! keputusan sesuai `schemas/decision.schema.json` (sama dengan CLI
 //! `jeumpa-serve decide`). Kunci `threshold` (0–1) dan `no_abstain` (bool)
 //! boleh ada di badan untuk mengubah policy; keduanya opsional.
+//! `POST /v1/decide` adalah nama berversi untuk balasan yang sama; envelope
+//! `state`/`question` di `docs/api.md` belum diterapkan.
 //!
 //! Bila server dijalankan dengan kunci API (`--api-key` atau `JEUMPA_API_KEY`),
 //! setiap permintaan selain `GET /health` harus membawa
@@ -182,7 +184,7 @@ pub fn handle_authorized(
         return response;
     }
 
-    if path == "/decision" {
+    if path == "/decision" || path == "/v1/decide" {
         if method != "POST" {
             return Response::error(405, "Method Not Allowed", "use POST");
         }
@@ -194,7 +196,11 @@ pub fn handle_authorized(
     }
 
     if path != "/predict" {
-        return Response::error(404, "Not Found", "unknown path, use /predict or /decision");
+        return Response::error(
+            404,
+            "Not Found",
+            "unknown path, use /predict, /decision or /v1/decide",
+        );
     }
     if method != "POST" {
         return Response::error(405, "Method Not Allowed", "use POST");

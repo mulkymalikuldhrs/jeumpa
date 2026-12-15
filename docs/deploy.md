@@ -57,6 +57,7 @@ WantedBy=multi-user.target
 |---|---|---|---|
 | `/predict` | POST | objek Jeumpa | pemakaian langsung |
 | `/decision` | POST | objek keputusan (`schemas/decision.schema.json`) | keputusan dengan policy |
+| `/v1/decide` | POST | objek keputusan yang sama, nama berversi | klien yang memakai `/v1` |
 | `/v1/chat/completions` | POST | OpenAI chat | OpenAI SDK, vLLM, llama.cpp |
 | `/v1/completions` | POST | OpenAI completions | vLLM, llama.cpp |
 | `/v1/models` | GET | daftar model | OpenAI SDK, vLLM |

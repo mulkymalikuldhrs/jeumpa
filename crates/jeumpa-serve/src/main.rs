@@ -64,6 +64,8 @@ serve: POST /predict with the same JSON line in the body returns the same
 JSON object. POST /decision takes the same body and returns the decision
 object of schemas/decision.schema.json, checked against the schema; the
 optional body keys `threshold` (0-1) and `no_abstain` (bool) set the policy.
+POST /v1/decide is the versioned name for the same response; the
+`state`/`question` envelope of docs/api.md is not implemented yet.
 Errors return 400 with an `error` field. The server needs no network access
 beyond its own listener.
 
@@ -93,6 +95,7 @@ Other protocols read the same JSON line from a prompt or a message:
   GET  /api/tags              Ollama model list
   GET  /health                liveness check
   POST /decision              decision object, checked against the schema
+  POST /v1/decide             the same decision object, versioned name
 
 Exit codes: 0 success, 2 usage or input error.";
 

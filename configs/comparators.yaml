@@ -27,8 +27,8 @@ kronos_mini:
   weights_in_repo: false
   harness: train/kronos_compare.py
   status: measured
-  evidence: runs/020-kronos-comparison/
-  notes: "Kronos memberi satu ramalan titik; distribusi kelas di sini berasal dari 8 jalur sampel per baris (T=1.0, top_p=0.9) di CPU."
+  evidence: runs/020-kronos-comparison/, runs/026-kronos-1440/
+  notes: "Kronos memberi satu ramalan titik; distribusi kelas di sini berasal dari jalur sampel per baris (T=1.0, top_p=0.9) di CPU: 16 jalur pada horizon 5 menit, 4 jalur pada 60 menit. Horizon 1.440 menit baru 2 dari 4 baris dengan 2 jalur, jadi angka itu bukti kelayakan jalan, bukan perkiraan performa."
 
 kev:
   name: Kev (0.8B / 4B / 9B / 27B)
@@ -38,8 +38,11 @@ kev:
   weights: https://huggingface.co/collections/jaredpalmer/kev
   api: POST /v1/systemone (same shape as TypeSafe System One)
   license: Apache-2.0
-  status: not-measured
-  notes: "Butuh unduhan bobot 1,6–55 GB dan satu GPU 24 GB untuk 9B; belum dijalankan di mesin uji 2 vCPU / 4 GiB. Jeumpa sudah menjawab bentuk API yang sama di POST /v1/systemone, jadi pembanding bisa memakai jalur yang sama."
+  weights_in_repo: false
+  harness: train/kev_compare.py
+  status: measured
+  evidence: runs/027-kev-1440/
+  notes: "Kev-0.8B (LoRA + kepala di atas Qwen3.5-0.8B-Base, 752,9 M parameter) diukur pada 2 dari 4 baris horizon 1.440: Brier 0,6419 / NLL 1,0859 / ECE 0,0051 / akurasi 0,5000. Konteks hanya 32 bar dan bf16 dipakai karena mesin 8 GiB; 512 bar menjadi 28.865 token, di atas konteks tervalidasi 8.192. Kev-4B, 9B, dan 27B belum dijalankan."
 
 jev:
   name: Jev (TypeSafe System One)

@@ -1,0 +1,19 @@
+{
+  "name": "NeoQuasar/Kronos-mini",
+  "version": "Kronos-1.0 (NeoQuasar)",
+  "license": "MIT",
+  "source": "https://github.com/shiyu-coder/Kronos",
+  "tokenizer": "NeoQuasar/Kronos-Tokenizer-2k",
+  "parameters": 4108032,
+  "context_bars": 512,
+  "paths_per_row": 16,
+  "seed": 2026,
+  "method": "Monte Carlo: each of the 16 single-path forecasts is turned into one class label at t+H; class probability = share of paths in that class",
+  "rollout": "single call",
+  "notes": [
+    "Kronos returns a point forecast, not a probability distribution; the distribution here comes from repeated sampling at T=1.0, top_p=0.9",
+    "CPU only, no GPU; pred_len equals the horizon",
+    "runtime library: torch 2.15.0+cpu, pandas 3.1.2"
+  ],
+  "command": "python3 train/kronos_compare.py --out runs/020-kronos-comparison/kronos-mini-16 --plan runs/020-kronos-comparison/plan.csv --horizons 5 --rows 300 --paths 16 --chunk 6 --max-seconds 100000"
+}

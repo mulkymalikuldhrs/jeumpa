@@ -1,0 +1,21 @@
+{
+  "name": "jaredpalmer/kev-0.8b",
+  "version": "Kev 1.0 (jaredpalmer/kev-0.8b)",
+  "license": "Apache-2.0",
+  "source": "https://github.com/jaredpalmer/kev",
+  "weights": "https://huggingface.co/jaredpalmer/kev-0.8b",
+  "base_model": "Qwen/Qwen3.5-0.8B-Base",
+  "parameters": 752917824,
+  "context_bars": 32,
+  "max_state_tokens": 8192,
+  "dtype": "bf16",
+  "temperature": 2.3510958125672174,
+  "method": "Kev reads the last 32 one-minute bars as a text document and answers one Choice question with three options; the returned probabilities are used as the class distribution",
+  "notes": [
+    "Kev is a decision model for English documents and typed questions; 1-minute OHLCV bars are out of its training distribution, so this measures a ready-made model on a new task, not a model fitted to it",
+    "no sampling: one forward pass per row, temperature from the checkpoint",
+    "CPU only, no GPU",
+    "runtime library: torch 2.8.0+cpu, transformers 5.27.1"
+  ],
+  "command": "python3 train/kev_compare.py --csv data/btcusd-bitstamp-1min/btcusd_1-min_data.csv --plan runs/026-kronos-1440/plan.csv --out runs/027-kev-1440/kev-0.8b --horizons 1440 --rows 2 --device cpu --dtype bf16 --max-context 32 --max-seconds 1800"
+}

@@ -59,6 +59,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--chunk", type=int, default=32)
     parser.add_argument("--max-seconds", type=float, default=240.0)
     parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument(
+        "--rollout-blocks",
+        action="store_true",
+        help=(
+            "forecast longer horizons in blocks of --max-context minutes and feed each "
+            "block back as context; Kronos cannot decode more than max_context steps in "
+            "one call because it decodes the last max_context tokens"
+        ),
+    )
     return parser.parse_args()
 
 
@@ -119,6 +128,90 @@ def read_plan(path: str, horizons: list[int], rows: dict[int, int]):
     return plan
 
 
+def forecast_paths_in_blocks(args, predictor, bars, timestamps, row, horizon: int):
+    """Satu baris, `horizon` menit, dipecah menjadi blok `max_context`.
+
+    `KronosPredictor` hanya bisa men-decode `max_context` langkah terakhir,
+    jadi horizon di atas `max_context` dijalankan bertahap: ramalan blok
+    pertama menjadi konteks blok berikutnya. Ini rollout, bukan satu
+    ramalan panjang; batasnya dicatat di `model.json`.
+    """
+    import numpy as np
+    import pandas as pd
+
+    index = row["index"]
+    start = index - args.max_context + 1
+    window = bars[start : index + 1]
+    stamps = [int(value) for value in timestamps[start : index + 1]]
+    close_now = float(bars[index, 3])
+
+    frames = []
+    stamp_lists = []
+    for _ in range(args.paths):
+        frames.append(
+            pd.DataFrame(
+                {
+                    "open": window[:, 0],
+                    "high": window[:, 1],
+                    "low": window[:, 2],
+                    "close": window[:, 3],
+                    "volume": window[:, 4],
+                }
+            )
+        )
+        stamp_lists.append(list(stamps))
+
+    remaining = horizon
+    while remaining > 0:
+        step = min(args.max_context, remaining)
+        df_list = []
+        x_list = []
+        y_list = []
+        for path in range(args.paths):
+            future = [stamp_lists[path][-1] + 60 * (j + 1) for j in range(step)]
+            df_list.append(frames[path])
+            x_list.append(pd.Series(pd.to_datetime(stamp_lists[path], unit="s")))
+            y_list.append(pd.Series(pd.to_datetime(future, unit="s")))
+        forecasts = predictor.predict_batch(
+            df_list=df_list,
+            x_timestamp_list=x_list,
+            y_timestamp_list=y_list,
+            pred_len=step,
+            T=1.0,
+            top_k=0,
+            top_p=0.9,
+            sample_count=1,
+            verbose=False,
+        )
+        for path in range(args.paths):
+            result = forecasts[path]
+            block = pd.DataFrame(
+                {
+                    "open": result["open"].values,
+                    "high": result["high"].values,
+                    "low": result["low"].values,
+                    "close": result["close"].values,
+                    "volume": result["volume"].values,
+                }
+            )
+            frames[path] = pd.concat([frames[path], block], ignore_index=True).iloc[
+                -args.max_context :
+            ]
+            stamp_lists[path] = stamp_lists[path] + [
+                stamp_lists[path][-1] + 60 * (j + 1) for j in range(step)
+            ]
+            stamp_lists[path] = stamp_lists[path][-args.max_context :]
+        remaining -= step
+
+    classes = []
+    for path in range(args.paths):
+        close_future = float(frames[path]["close"].iloc[-1])
+        if not math.isfinite(close_future) or close_future <= 0 or close_now <= 0:
+            continue
+        classes.append(classify(math.log(close_future / close_now), row["low"], row["high"]))
+    return classes
+
+
 def classify(change: float, low: float, high: float) -> int:
     if change < low:
         return 0
@@ -174,6 +267,16 @@ def main() -> int:
     model = Kronos.from_pretrained(args.model)
     predictor = KronosPredictor(model, tokenizer, device="cpu", max_context=args.max_context)
     parameters = sum(p.numel() for p in model.parameters())
+    if not args.rollout_blocks:
+        too_long = [value for value in horizons if value > args.max_context]
+        if too_long:
+            print(
+                "horizon %s is longer than max_context %d; Kronos decodes only the "
+                "last max_context tokens, so pass --rollout-blocks"
+                % (too_long, args.max_context),
+                file=sys.stderr,
+            )
+            return 2
 
     os.makedirs(args.out, exist_ok=True)
     pred_path = os.path.join(args.out, "predictions.csv")
@@ -225,6 +328,38 @@ def main() -> int:
                 stop = True
                 break
             chunk = series[offset : offset + args.chunk]
+            if args.rollout_blocks and horizon > args.max_context:
+                for row, _start, _index, _future in chunk:
+                    classes = forecast_paths_in_blocks(
+                        args, predictor, bars, timestamps, row, horizon
+                    )
+                    if not classes:
+                        continue
+                    counts = [classes.count(0), classes.count(1), classes.count(2)]
+                    total = float(len(classes))
+                    handle.write(
+                        "%d,%d,%.6f,%.6f,%.6f\n"
+                        % (
+                            horizon,
+                            row["timestamp"],
+                            counts[0] / total,
+                            counts[1] / total,
+                            counts[2] / total,
+                        )
+                    )
+                    stats["scored"] += 1
+                handle.flush()
+                print(
+                    "horizon %d: %d/%d rows, %.0fs"
+                    % (
+                        horizon,
+                        min(offset + args.chunk, len(series)),
+                        len(series),
+                        time.time() - started,
+                    ),
+                    flush=True,
+                )
+                continue
             frames = []
             x_stamps = []
             y_stamps = []
@@ -305,6 +440,11 @@ def main() -> int:
         "paths_per_row": args.paths,
         "seed": args.seed,
         "method": "Monte Carlo: each of the %d single-path forecasts is turned into one class label at t+H; class probability = share of paths in that class" % args.paths,
+        "rollout": (
+            "blocks of %d minutes: each block is conditioned on the previous forecast, because one call decodes at most max_context steps" % args.max_context
+            if args.rollout_blocks
+            else "single call"
+        ),
         "notes": [
             "Kronos returns a point forecast, not a probability distribution; the distribution here comes from repeated sampling at T=1.0, top_p=0.9",
             "CPU only, no GPU; pred_len equals the horizon",

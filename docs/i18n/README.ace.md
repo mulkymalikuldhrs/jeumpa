@@ -184,6 +184,27 @@ Geupeuwoe saboh baris JSON ngon `probabilities`, `prediction`, ngon
 `prediction_index`. Meunyo `--json` hana, baris geubaca nibak standard
 input, dan input nyang salah teubiet ngon kode 2. Hana peureulee jaringan.
 
+Latensi jalur CLI ka geuukur lam `runs/021-cli-latency/`. Bak sandbox
+Linux 4 vCPU ngon 8 GiB (gVisor) ngon bundle WDBC 62 parameter, muat
+bundle 0,082 ms bak p50 (p95 0,119 ms), saboh baris `predict` 0,0038 ms,
+saboh baris `decide` 0,0257 ms, ngon saboh proses penoh 3,19 ms
+(`predict`) atawa 3,30 ms (`decide`) bak p50, ngon bida sampai ±0,7 ms
+antar lhee kali jalan. Host nyoe kon host
+`runs/006-replay-latency-offline/` (2 vCPU, 4 GiB), jadi bandeng bentuk
+jih, kon angka mutlak, dan ngui rentang, kon saboh angka proses.
+
+Self-training geujak offline dan hana geuubah model nyang geulayani droe.
+`./scripts/self-train.sh` geupeugot replay nibak interaksi, geubri label
+seum pada baris tanpa label cuma nibak prediksi model jino (probabilitas
+ateueh ≥ 0,90), geulatih kandidat softmax regression, geuekspor u ONNX,
+lalu geupromosi cuma meunyo kandidat lebeh got nibak bundle nyang
+geulayani bak data berlabel asli: Brier ngon NLL lebeh miyub, ECE di miyub
+0,15. Jalan phon (`runs/028-self-training/`) geutehan kandidat: bak 57
+baris tes WDBC bundle layanan meuteumeung Brier 0,0198 / NLL 0,0291 /
+ECE 0,0184 dan kandidat 0,0231 / 0,0325 / 0,0180, akurasi saban 0,9825.
+Jadi bundle layanan teutap `runs/002-wdbc-baseline`; eu
+[`docs/self-training.md`](../self-training.md).
+
 Prediksi nyang saban na cit lewat HTTP:
 
 ```bash

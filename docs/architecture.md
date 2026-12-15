@@ -45,8 +45,9 @@ Structured output + audit metadata
 Kontrak trait berikut adalah rencana, bukan modul yang sudah ada.
 `jeumpa-core`, `jeumpa-decide`, `jeumpa-onnx`, dan `jeumpa-ncm` sudah
 terisi; `jeumpa-market` baru berisi fondasi Fase 5 (parser bar OHLCV,
-split kronologis, uji anti-lookahead), dan `jeumpa-serve` masih kerangka
-kosong.
+split kronologis, uji anti-lookahead), `jeumpa-serve` berisi CLI dan API
+structured inference (Gate 6 lulus dengan batas), dan `jeumpa-agent`
+berisi kerangka Gate 7.
 
 ```rust
 trait Codec {
@@ -94,11 +95,12 @@ dengan tes kontrak; jangan mengklaim modul tersebut sudah ada.
   adapter time-series lain, backtest, dan risk gate domain belum.
 - `jeumpa-serve`: CLI dan API structured inference.
 - `jeumpa-agent`: kerangka Gate 7 — sandbox satu akar, unified diff,
-  review manusia, dan audit log berantai hash (ADR-0009). Tidak dipakai
-  `jeumpa-serve` dan tidak menyentuh jalur keputusan.
+  review manusia, audit log berantai hash, dan loop pemilih tindakan
+  berbasis aturan (ADR-0009). Tidak dipakai `jeumpa-serve` dan tidak
+  menyentuh jalur keputusan.
 
-Crate `jeumpa-serve` masih kerangka kosong; `jeumpa-market` baru berisi
-fondasi split, belum backtest atau risk gate. Pembanding eksternal Laya dan Kronos berjalan di `train/`, bukan
+`jeumpa-serve` berisi CLI dan API structured inference (Gate 6 lulus dengan
+batas); `jeumpa-market` baru berisi fondasi split, belum backtest atau risk gate. Pembanding eksternal Laya dan Kronos berjalan di `train/`, bukan
 sebagai crate, dan tidak pernah menjadi dependensi jalur keputusan
 (ADR-0006). Tidak ada crate `jeumpa-aceh` pada snapshot ini; rencana modul
 Bahasa Aceh offline belum diimplementasikan.

@@ -15,8 +15,8 @@ boleh berubah karena pekerjaan ini.
 
 ## Keputusan
 
-Kita memilih crate baru `jeumpa-agent` dengan empat modul kecil dan satu
-CLI. `sandbox` membatasi satu akar direktori: jalur absolut, `..`,
+Kita memilih crate baru `jeumpa-agent` dengan lima modul kecil (`sandbox`,
+`diff`, `audit`, `agent`, `action`) dan satu CLI. `sandbox` membatasi satu akar direktori: jalur absolut, `..`,
 `.jeumpa/`, dan symlink keluar ditolak; berkas harus teks UTF-8 dan
 maksimum 256 KiB. `diff` menghasilkan unified diff tiga baris konteks tanpa
 dependensi. `audit` menulis satu baris JSON per langkah ke
@@ -56,9 +56,9 @@ dari 32 operasi harus memecah rencana, bukan menaikkan batas diam-diam.
 
 ## Cara memverifikasi
 
-- `cargo test -p jeumpa-agent`: 24 tes, termasuk penolakan `..`, jalur
+- `cargo test -p jeumpa-agent`: 34 tes, termasuk penolakan `..`, jalur
   absolut, `.jeumpa/`, symlink keluar, apply sebelum review, berkas basi,
-  dan audit yang disunting.
+  audit yang disunting, dan loop pemilih tindakan.
 - `./scripts/agent-sandbox.sh`: alur penuh di dalam `unshare -rn` setelah
   probe keluar gagal; bukti di `runs/023-agent-sandbox/`.
 - `./scripts/agent-action-loop.sh`: loop pemilih tindakan berbasis aturan di

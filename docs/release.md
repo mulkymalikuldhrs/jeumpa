@@ -14,7 +14,7 @@ Rilis saat ini: **0.2.0** (2026-12-13).
 | `jeumpa-decide` | distribusi probabilitas, calibration, conformal, abstain, validator skema |
 | `jeumpa-onnx` | pembaca artefak ONNX subset dan JSON |
 | `jeumpa-serve` | satu biner: CLI `predict`/`decide` dan HTTP `/predict`, `/decision`, rute kompatibilitas |
-| `jeumpa-agent` | kerangka agen: sandbox satu akar, unified diff, review, audit log berantai |
+| `jeumpa-agent` | kerangka agen: sandbox satu akar, unified diff, review, audit log berantai, loop pemilih tindakan berbasis aturan |
 | `train/` | skrip Python untuk training dan evaluasi, bukan bagian produk |
 | `runs/` | bukti setiap angka yang dikutip README |
 

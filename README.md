@@ -144,7 +144,8 @@ key returns 401.
 Existing tools can call the same prediction through their own protocol:
 `POST /v1/chat/completions` and `POST /v1/completions` (OpenAI, vLLM,
 llama.cpp), `POST /v1/messages` (Anthropic), `POST /api/chat`, `POST /api/generate`,
-`GET /api/tags` (Ollama), and `POST /v1/systemone` (Kev, Jev). Each one reads the JSON
+`GET /api/tags`, `HEAD /`, `GET /api/version`, `POST /api/show` (Ollama),
+and `POST /v1/systemone` (Kev, Jev). Each one reads the JSON
 line from the prompt or the user message and answers with the class name.
 This is not a language model: it does not generate free text. Setup,
 Docker, systemd, and per-protocol examples are in
@@ -153,7 +154,7 @@ NullClaw, and ZeroClaw are in [`docs/integrations.md`](docs/integrations.md).
 
 ## Ship it
 
-The current release is **0.3.0** (`git tag v0.3.0`). Build the release
+The current release is **0.4.0** (`git tag v0.4.0`). Build the release
 binaries, run the checks, then start the server:
 
 ```bash
@@ -204,6 +205,10 @@ and `docs/release.md`. Deploy details: `docs/deploy.md`. Mirror sync:
 | `TODO.md` | open tasks, gate by gate |
 | `CHANGELOG.md` | what changed, release by release |
 | `AGENTS.md` | project rules for people and automated agents |
+| `CONTRIBUTING.md` | how to contribute, pull request steps, review rules |
+| `CODE_OF_CONDUCT.md` | how we talk to each other |
+| `CONTRIBUTORS.md` | people who maintain and improve the project |
+| `.github/` | pull request and issue templates, CI workflow |
 
 Each example rewrites its own `runs/<session>/metrics.json`. On
 2026-12-10 the two examples above reproduced the committed files with no
@@ -223,7 +228,7 @@ diff. `./scripts/gate3.sh` also needs the pinned data under `data/`.
 - Temperature scaling (T = 1.183) lowered test NLL 0.727 → 0.717 and Brier 0.436 → 0.432, but ECE rose 0.0979 → 0.1009. Calibration is not a monotone improvement in every metric, and 120 test samples are a small sample. The 10-seed sweep confirms the direction: temperature lowered NLL on 8/10 synthetic and 8/10 WDBC seeds, but mean ECE rose on both tasks (0.0986 → 0.1026 and 0.0365 → 0.0386), so calibration is not an ECE improvement in general. That mean shift (+0.004 and +0.002) is smaller than the seed-to-seed SD of ECE (0.017 and 0.016), so even the 10-seed average does not establish a direction.
 - Split-conformal at nominal 0.90 measured 0.908 coverage with mean set size 1.80 on the synthetic test split. On WDBC it measured 0.895 coverage and 6 of 57 sets were empty; the policy now treats an empty set as an abstention, so it abstained on those 6 and its selective risk on the 51 answered samples is 0. The max-probability-only result (57 answered, selective risk 0.018) is kept beside it for comparison. Across 10 seeds, WDBC coverage ranged 0.790–0.982 with 0–11 empty sets per split, and synthetic coverage 0.833–0.933, so both are consistent with nominal 0.90 only up to sampling noise.
 - The 10-seed means carry 95 % percentile-bootstrap intervals (10,000 resamples, fixed PRNG seed, seed/split as the resampling unit; methods and caveats in `runs/004-seed-sweep/REPORT.md`). Synthetic: accuracy 0.718 (0.685–0.751), NLL 0.671 (0.624–0.717), calibrated ECE 0.103 (0.093–0.113), coverage 0.897 (0.876–0.916). WDBC: accuracy 0.967 (0.951–0.981), NLL 0.146 (0.088–0.206), ECE 0.039 (0.029–0.048), coverage 0.916 (0.883–0.942). These intervals describe only the 10 splits that were run. A repeated 5-fold × 5-repeat sweep on a fixed dataset (`runs/014-repeated-kfold/`) measures the split variance the bootstrap misses: it is about the same for accuracy (width ratio 1.02 synthetic, 1.37 WDBC), 1.4–1.6× wider for NLL, and 2.1–2.5× wider for calibrated ECE and conformal coverage. So quote those last two with roughly double the width above when the claim is about the procedure rather than the ten seeds, and note the run's nested splits train on fewer samples so its means are not a drop-in replacement. The WDBC NLL interval is still too wide for cross-study comparison.
-- Phase 5 is measured on the pinned Bitstamp 1-minute dataset: 7,852,603 rows, 6,540,184 kept after dropping zero-volume flat bars, a chronological year split (train 2012–2018, then 2019 / 2020 / 2021, test 2022–2026) with a one-day embargo, and six anti-lookahead checks that all pass, including features that stay unchanged when every later close is multiplied by 3 (`runs/015-phase5-split/`). A prior/logistic baseline is in `runs/019-phase5-baseline/`; Kronos/Kev comparators are in `runs/020-kronos-comparison/`, `runs/026-kronos-1440/`, and `runs/027-kev-1440/`. The backtest in `runs/030-phase5-backtest/` adds fee 20 bps + spread 1 bps + slippage 5 bps per side and one-bar latency, selects the threshold on validation, and reports Brier/NLL/ECE/accuracy per test year with drift and failure flags. With base costs the net return sum is negative at all three horizons (−0.4518 / −0.6104 / −0.3400 for 5 / 60 / 1,440 minutes); even with zero cost and zero latency, 1,440 minutes is negative (−0.0476). Gate 5 stays open because coverage, prediction-set size, abstention, temperature scaling, and the risk gate are not done.
+- Phase 5 is measured on the pinned Bitstamp 1-minute dataset: 7,852,603 rows, 6,540,184 kept after dropping zero-volume flat bars, a chronological year split (train 2012–2018, then 2019 / 2020 / 2021, test 2022–2026) with a one-day embargo, and six anti-lookahead checks that all pass, including features that stay unchanged when every later close is multiplied by 3 (`runs/015-phase5-split/`). A prior/logistic baseline is in `runs/019-phase5-baseline/`; Kronos/Kev comparators are in `runs/020-kronos-comparison/`, `runs/026-kronos-1440/`, and `runs/027-kev-1440/`. The backtest in `runs/030-phase5-backtest/` adds fee 20 bps + spread 1 bps + slippage 5 bps per side and one-bar latency, selects the threshold on validation, and reports Brier/NLL/ECE/accuracy per test year with drift and failure flags. With base costs the net return sum is negative at all three horizons (−0.4518 / −0.6104 / −0.3400 for 5 / 60 / 1,440 minutes); even with zero cost and zero latency, 1,440 minutes is negative (−0.0476). The pure risk gate (`jeumpa_market::risk`) is available as a library with unit tests, but it is not connected to live execution; Gate 5 stays open because coverage, prediction-set size, abstention, and temperature scaling are not measured for the time-series task.
 - Reliability bin counts, mean confidence, and per-bin accuracy are stored in `metrics.json` for before and after calibration on both runs.
 - OOD/unbound baseline: two transparent detectors (unconfidence, standardised-feature RMS) with thresholds fixed on validation at 5% false positives. On the 57-sample test split they flagged 6 (10.5%) and 4 (7.0%) samples. On a real external cohort — WDBC Prognostic (UCI ID 16, CC BY 4.0), same 30 nucleus features, different patients — 156 of 198 rows repeat a WDBC feature vector and are dropped at evaluation time, leaving 42 cases. The confidence detector caught 2 of 42 (FNR 0.952) and the feature-RMS detector 6 of 42 (FNR 0.857): on genuine, same-schema distribution shift both detectors are close to blind, unlike the extreme synthetic corruptions they replaced. Across 10 seeds the external-set detection rate is 0–4.8% for confidence and 4.8–26.2% for feature RMS.
 - Not established: a time-series/market model (Gate 5), a hierarchical model that beats the baseline (Gate 4), OOD detection strong enough to act on, and production serving. `jeumpa-serve` validates its decision output against `schemas/decision.schema.json` and passes the offline isolation test (`runs/022-decision-offline/`), but it serves each connection on its own thread with no cap on concurrent connections, has no TLS, per-user accounts, or rate limit (it does take an optional
@@ -261,8 +266,8 @@ One phase, one gate. A gate passes only when all five exist: green tests, metric
 | 2 · Calibration & uncertainty | temperature scaling, ECE, reliability, conformal, abstain, OOD | **passed with stated limits**: all measured; OOD measured on a real external cohort, where both detectors have high false-negative rates |
 | 3 · Rust inference | ONNX contract/export/load, Python↔Rust parity, replay, latency/RAM | **passed with stated limits**: contract/export/parity for linear and MLP, cross-process replay identical, p95 0.014/0.070 ms and ~6 MB resident RAM, offline replay identical. Measured on a 2 vCPU/4 GiB host, small graphs only |
 | 4 · Hierarchical models | NCM/residual VQ and early exit, only if benchmark-justified | optional research: Stage A measured (`runs/008-ncm-tokenizer/`); Stage B coarse-to-fine and early exit measured on 10 seeds and **stopped** — NLL 0.751/0.228 vs 0.671/0.119 for the Gate 1 baseline, so Gate 4 stays open. Canonical evidence: `runs/004-ncm-baseline/` (the 2026-12-06 rerun at the path ADR-0006 §7 requires). `runs/009-ncm-baseline/` keeps the 2026-12-05 first run as a record; its per-seed numbers are identical and only `session`, latency and session metadata differ. The codebook size sweep (`runs/016-codebook-size-sweep/`) lowers test MSE at every step in 10/10 seeds (13.49 at 1 level × 8 entries to 5.28 at 3 × 32, 2,880 parameters), but reward per parameter falls about 23×, and 3 levels × 8 entries (720 parameters, MSE 7.65) beats 1 level × 32 entries (960 parameters, MSE 10.66). The class probe (`runs/017-tokenization-probe/`) keeps accuracy 0.9509 against 0.9649 on raw features, but NLL worsens to 0.201 from 0.119 and Brier to 0.083 from 0.055 |
-| 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | **in progress**: target, horizon (5/60/1,440 minutes), chronological split with a one-day embargo (`runs/015-phase5-split/`), logistic baseline (`runs/019-phase5-baseline/`), and a costed backtest with per-year metrics and drift/failure flags (`runs/030-phase5-backtest/`) are measured; base costs make the net return negative at all horizons. Gate 5 stays open because coverage, abstention, temperature scaling, and the risk gate are not done |
-| 6 · Serving | structured API, CLI; WASM after runtime stability | **passed with stated limits**: `jeumpa-serve predict` and `POST /predict` load a bundle and score one JSON row; `decide` and `POST /decision` emit a decision object checked against `schemas/decision.schema.json` (71 tests, four over real sockets, including two concurrent requests); the decision path runs under `unshare -rn` (`runs/022-decision-offline/`). The `state`/`question` envelope, a cap on concurrent connections, TLS, per-user accounts, rate limits, and WASM are not done (a shared API key is available) |
+| 5 · Domain extension | time-series/market distributions, backtester, anti-leakage, risk gate | **in progress**: target, horizon (5/60/1,440 minutes), chronological split with a one-day embargo (`runs/015-phase5-split/`), logistic baseline (`runs/019-phase5-baseline/`), and a costed backtest with per-year metrics and drift/failure flags (`runs/030-phase5-backtest/`) are measured; base costs make the net return negative at all horizons. The pure risk gate (`jeumpa_market::risk`) exists as a library; Gate 5 stays open because coverage, abstention, and temperature scaling are not measured |
+| 6 · Serving | structured API, CLI; WASM after runtime stability | **passed with stated limits**: `jeumpa-serve predict` and `POST /predict` load a bundle and score one JSON row; `decide` and `POST /decision` emit a decision object checked against `schemas/decision.schema.json` (77 tests, four over real sockets, including two concurrent requests); the decision path runs under `unshare -rn` (`runs/022-decision-offline/`). The `state`/`question` envelope, a cap on concurrent connections, TLS, per-user accounts, rate limits, and WASM are not done (a shared API key is available) |
 | 7 · Agent tools | sandbox, diff review, audit log, action loop | **skeleton passed with stated limits**: `jeumpa-agent` restricts one root directory, turns every change into a unified diff, refuses to apply without an approved review, and keeps a SHA-256 hash-chained audit log (`runs/023-agent-sandbox/`). A rule-based action loop picks propose, review, apply or stop from the audit log, resumes without repeating plans, and approves only paths under `--allow` and changes under a byte limit (`runs/024-action-loop/`, 34 tests). The sandbox limits the library, not the kernel; review is a recorded name; the selector is rules, not a trained model. The Phase 6 decision path is unchanged |
 
 Detailed tasks: [`TODO.md`](TODO.md). Gate definitions: [`docs/criteria.md`](docs/criteria.md). Decision history: [`docs/adr/`](docs/adr/).
@@ -273,7 +278,7 @@ Detailed tasks: [`TODO.md`](TODO.md). Gate definitions: [`docs/criteria.md`](doc
 crates/jeumpa-core/      tensors · numeric ops · deterministic primitives
 crates/jeumpa-decide/    probability · calibration · conformal · decisions
 crates/jeumpa-ncm/       residual-VQ tokenizer + stage-B predictor (measured, stopped)
-crates/jeumpa-market/    time-series split · anti-lookahead · backtest cost helpers; risk gate planned
+crates/jeumpa-market/    time-series split · anti-lookahead · backtest cost helpers · pure risk gate
 crates/jeumpa-serve/     CLI predict + HTTP: /predict, OpenAI, Anthropic, Ollama, System One shapes
 crates/jeumpa-agent/     sandbox · unified diff · review · audit log · rule-based action loop (Gate 7 skeleton)
 train/                   Python ONLY for training and evaluation (ADR-0002)
@@ -293,7 +298,32 @@ assets/ scripts/         illustrations · benchmark · verification · mirror sy
 - Keep train, model-selection, probability-calibration, conformal-calibration, and final test data separate.
 - No live-money execution or automatic transactions. A prediction is not an order.
 
-Full rules: [`AGENTS.md`](AGENTS.md). Contribution flow: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Full rules: [`AGENTS.md`](AGENTS.md).
+
+## Contributing
+
+Contributions are welcome: code, tests, docs, translations, bug reports, and
+measured negative results. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) for the
+full steps and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) for how we talk to
+each other.
+
+Small fix or new feature:
+
+1. Open an issue for a large change, or go straight to a pull request for a
+   small fix.
+2. Fork the repo and create a branch from `main`
+   (`git checkout -b feat/short-name`).
+3. Make the change and add or update tests when behavior changes.
+4. Run `./scripts/verify.sh`.
+5. Commit with `type(scope): summary`, push your branch, and open a pull
+   request against `main` using the template in
+   [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+
+A pull request is ready when `cargo fmt --check`, `cargo clippy --all-targets
+-- -D warnings`, and `cargo test --all` pass, claims have evidence under
+`runs/`, and no credentials, raw data, or large models are committed. CI runs
+the same checks. Contributors are listed in
+[`CONTRIBUTORS.md`](CONTRIBUTORS.md) after their first merged pull request.
 
 ## Licence and credit
 

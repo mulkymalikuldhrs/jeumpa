@@ -4,10 +4,14 @@ Dokumen ini adalah daftar periksa terakhir sebelum repo dipakai orang lain.
 Versi rilis mengikuti `Cargo.toml` (`[workspace.package].version`) dan
 `CHANGELOG.md`. Tag memakai bentuk `vX.Y.Z`.
 
-Rilis saat ini: **0.3.0** (2026-12-15). Versi 0.2.0 menambah biner
-`jeumpa-serve` dan `jeumpa-agent`; 0.3.0 menambah server HTTP konkuren,
-kunci API opsional, `POST /v1/decide`, loop pemilih tindakan berbasis
-aturan, dan bukti latensi HTTP (`runs/029-http-latency/`).
+Rilis saat ini: **0.4.0** (2026-12-18), rilis finalisasi dengan batas.
+Versi 0.2.0 menambah biner `jeumpa-serve` dan `jeumpa-agent`; 0.3.0 menambah
+server HTTP konkuren, kunci API opsional, `POST /v1/decide`, loop pemilih
+tindakan berbasis aturan, dan bukti latensi HTTP (`runs/029-http-latency/`).
+Versi 0.4.0 menambah endpoint Ollama `HEAD /`, `GET /api/version`, dan
+`POST /api/show`, risk gate murni `jeumpa_market::risk`, panduan kontribusi
+lengkap (`CONTRIBUTING.md` dan bagian "Contributing" di enam README), serta
+audit dokumen untuk rute dan status terbaru.
 
 ## Apa yang dikirim
 
@@ -42,11 +46,11 @@ akun per pengguna, batas laju, dan eksekusi uang nyata.
 cargo build --release -p jeumpa-serve -p jeumpa-agent
 ./scripts/verify.sh
 git add -A
-git commit -m "release: 0.3.0"
-git tag -a v0.3.0 -m "jeumpa 0.3.0"
-git push github v0.3.0
-git push gitlab v0.3.0
-git push codeberg v0.3.0
+git commit -m "release: 0.4.0"
+git tag -a v0.4.0 -m "jeumpa 0.4.0"
+git push github v0.4.0
+git push gitlab v0.4.0
+git push codeberg v0.4.0
 ```
 
 Jangan memakai `--force`. Bila satu host menolak karena non-fast-forward,
@@ -68,7 +72,10 @@ contoh perintah ada di `README.md` bagian "Use it now" dan "Ship it".
 - Satu bundle contoh (WDBC, 62 parameter) pada satu host; angka latency dan
   RAM tidak berlaku untuk graph besar.
 - Gate 4 (NCM) dan Gate 5 (time-series) terbuka. Jangan memasarkan fitur
-  yang belum punya bukti.
+  yang belum punya bukti. Risk gate Fase 5 ada sebagai pustaka murni dan
+  belum dihubungkan ke backtest atau eksekusi.
+- Endpoint Ollama `HEAD /`, `/api/version`, dan `/api/show` sudah ada dan
+  diuji lewat HTTP; belum diuji dengan biner Ollama.
 - Gate 6 lulus dengan batas: beberapa koneksi bersamaan (satu utas per
   koneksi, tanpa batas jumlah), satu kunci API bersama yang opsional, tanpa
   TLS/batas laju/akun per pengguna.
@@ -84,7 +91,7 @@ Rilis tidak mengubah bobot model saat inference. Kembalikan versi dengan
 checkout tag sebelumnya, lalu jalankan ulang `./scripts/verify.sh`:
 
 ```bash
-git checkout v0.2.0
+git checkout v0.3.0
 ```
 
 `jeumpa-serve --data` menyimpan checkpoint dataset dan model; `restore`

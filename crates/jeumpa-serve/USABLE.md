@@ -178,6 +178,9 @@ kode. Semuanya membaca satu baris JSON berisi 30 angka dari teks masukan
 | `POST /api/chat` | Ollama chat, NDJSON | klien Ollama |
 | `POST /api/generate` | Ollama generate, NDJSON | klien Ollama |
 | `GET /api/tags` | daftar model | klien Ollama |
+| `HEAD /` | probe `Ollama is running` | klien Ollama |
+| `GET /api/version` | versi server | klien Ollama |
+| `POST /api/show` | detail model (badan boleh kosong) | klien Ollama |
 | `GET /health` | status | load balancer |
 | `POST /feedback` | tambah label sebenarnya | hanya dengan `--data` |
 | `GET /learn/status` | isi dataset, checkpoint, kesehatan | hanya dengan `--data` |
@@ -270,9 +273,9 @@ langkah review.
 
 ## Yang sudah dibuktikan tes
 
-`cargo test -p jeumpa-serve` menjalankan 71 tes: 1 tes unit di `src/lib.rs`,
-11 di `tests/cli.rs` (termasuk pemuatan bundle), 16 di `tests/compat.rs`,
-8 di `tests/decide.rs`, 22 di `tests/http.rs`, dan 13 di `tests/learn.rs`.
+`cargo test -p jeumpa-serve` menjalankan 77 tes: 1 tes unit di `src/lib.rs`,
+11 di `tests/cli.rs` (termasuk pemuatan bundle), 20 di `tests/compat.rs`,
+8 di `tests/decide.rs`, 24 di `tests/http.rs`, dan 13 di `tests/learn.rs`.
 
 Empat tes HTTP lewat soket sungguhan: satu melayani satu permintaan, satu
 mengirim dua permintaan bersamaan dari dua klien, satu membuktikan koneksi

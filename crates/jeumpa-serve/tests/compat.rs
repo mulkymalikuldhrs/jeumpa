@@ -498,3 +498,58 @@ fn every_shape_gives_the_reference_decision_on_all_fixture_rows() {
         );
     }
 }
+
+fn head(path: &str) -> Response {
+    handle(
+        &bundle(),
+        format!("HEAD {path} HTTP/1.1\r\nHost: localhost\r\n\r\n").as_bytes(),
+    )
+}
+
+#[test]
+fn ollama_root_accepts_head() {
+    let response = head("/");
+    assert_eq!(response.status, 200, "{}", response.body);
+    assert!(
+        response.body.contains("Ollama is running"),
+        "{}",
+        response.body
+    );
+}
+
+#[test]
+fn ollama_version_returns_a_version() {
+    let response = get("/api/version");
+    assert_eq!(response.status, 200, "{}", response.body);
+    let json = json_of(&response);
+    assert!(
+        json.get("version").and_then(Json::as_str).is_some(),
+        "{}",
+        response.body
+    );
+}
+
+#[test]
+fn ollama_show_returns_model_details() {
+    let response = post("/api/show", r#"{"model":"jeumpa"}"#);
+    assert_eq!(response.status, 200, "{}", response.body);
+    let json = json_of(&response);
+    assert!(json.get("details").is_some(), "{}", response.body);
+    let capabilities = json
+        .get("capabilities")
+        .and_then(Json::as_array)
+        .expect("capabilities");
+    assert!(
+        capabilities
+            .iter()
+            .any(|value| value.as_str() == Some("completion")),
+        "{}",
+        response.body
+    );
+}
+
+#[test]
+fn ollama_show_accepts_an_empty_body() {
+    let response = post("/api/show", "");
+    assert_eq!(response.status, 200, "{}", response.body);
+}

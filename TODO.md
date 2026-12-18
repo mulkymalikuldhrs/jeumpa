@@ -288,8 +288,13 @@ Dataset, target, horizon, dan aturan pembanding ditetapkan di ADR-0007
 - [x] Ukur calibration drift dan performa per regime: `runs/030-phase5-backtest/`
   melaporkan Brier/NLL/ECE/akurasi per tahun 2022–2026, porsi kelas `flat`,
   dan bendera kegagalan untuk ketiga horizon.
-- [ ] Risk gate tetap terpisah; tidak ada live execution. Backtest 030
-  offline dan tidak mengeksekusi transaksi; risk gate belum dibuat.
+- [x] Risk gate pustaka: `jeumpa_market::risk` (`RiskLimits`, `RiskState`,
+  `check_stake`) memeriksa batas stake, eksposur total, dan rugi harian; 6 tes
+  unit. Tanpa I/O, tetap terpisah, dan tidak terhubung ke eksekusi order.
+  Backtest 030 tetap offline dan tidak mengeksekusi transaksi.
+- [ ] Gate 5 belum lulus: coverage, prediction-set size, abstain, dan
+  temperature scaling time-series belum diukur; risk gate belum dihubungkan
+  ke backtest.
 
 ## Fase 6 · Serving
 - [x] CLI untuk structured prediction: `jeumpa-serve predict --bundle ...`.
@@ -364,6 +369,31 @@ usul → review → terapkan, dan loop pemilih tindakan berbasis aturan. Bukti:
 - [x] Rilis 0.3.0: server HTTP konkuren dan loop pemilih tindakan kini
   punya bukti; versi dinaikkan ke 0.3.0, tag `v0.3.0` dipush ke ketiga
   remote. Gate 4 dan Gate 5 tetap terbuka.
+
+## Rilis 0.4.0 — finalisasi (dengan batas)
+- [x] Versi workspace 0.4.0 dan entri `CHANGELOG.md`.
+- [x] Endpoint Ollama `HEAD /`, `GET /api/version`, dan `POST /api/show`
+  beserta tes di `tests/compat.rs` (berkas itu 20 tes).
+- [x] Panduan kontribusi: bagian "Contributing" di enam README,
+  `CONTRIBUTING.md` lengkap dengan alur pull request, dan tautan ke templat
+  `.github/`.
+- [x] Risk gate pustaka di `jeumpa-market` dengan 6 tes unit.
+- [x] Audit dokumen untuk rute Ollama dan status risk gate.
+- [x] `./scripts/verify.sh` hijau sebelum tag.
+- [x] Push fast-forward ke GitHub, GitLab, dan Codeberg (tanpa force);
+  status dibaca ulang di `docs/mirrors.md`.
+
+## Status final 0.4.0 — yang sengaja belum dikerjakan
+- Gate 4 (NCM) tetap terbuka karena hasil negatif; butuh rancangan baru
+  sebelum mencoba lagi.
+- Gate 5 butuh coverage, prediction-set size, abstain, dan temperature
+  scaling time-series, serta integrasi risk gate ke backtest.
+- OOD butuh detektor yang lebih kuat (riset; belum diukur).
+- WASM, akun per pengguna, TLS, batas laju, envelope `state`/`question`,
+  promosi otomatis self-training, model agen terlatih, izin per alat, diff
+  binari/rename, review terautentikasi, dan rollback atomik tetap menjadi
+  batas rilis, bukan janji v1.
+- Attention dan crate `jeumpa-aceh` tidak ada di snapshot ini.
 
 ## Optimisasi opsional, bukan prioritas
 - [ ] Q4/ternary quantization setelah model baseline ada dan benchmark menunjukkan bottleneck.

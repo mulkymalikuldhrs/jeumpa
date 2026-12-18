@@ -12,7 +12,7 @@
   "results": {
     "decide_without_network": "passed",
     "exit_code": 0,
-    "output_sha256": "4e8af818ad70b52c6fa8cf62f21af76315b2f85481bcd7884615c514ad19de86"
+    "output_sha256": "377cadf0821749e429616e4cc4aa8ddb3dfa80d5f693113edbc65dd925ac1661"
   },
   "limits": [
     "one bundle and one row; the isolation run proves the CLI path needs no network, not that every future path will",

@@ -217,7 +217,7 @@ confidence 分数。
 | 2 · Calibration & uncertainty | temperature scaling、ECE、reliability、conformal、abstain、OOD | **带限制通过**：全部已实测；OOD 在真实外部群组上测量，但两个检测器仍很弱（FNR 0.971/0.857） |
 | 3 · Rust inference | ONNX 导出/加载、parity、replay、latency/RAM | **带限制通过**：parity 1e-5、跨进程 replay 一致、p95 0.0136/0.0698 ms、~6 MB RAM、离线 replay 一致；2 vCPU/4 GiB 主机、小型图 |
 | 4 · Hierarchical models | NCM/residual VQ、early exit，仅在 benchmark 证明后 | 可选研究：Stage A 已实测（`runs/008-ncm-tokenizer/`）；Stage B 在 10 seed 上实测并**停止**，NLL 0.751/0.228 对 Gate 1 baseline 的 0.671/0.119，所以 Gate 4 保持开放（`runs/004-ncm-baseline/`，规范证据；首次运行存档 `runs/009-ncm-baseline/`）。codebook 尺寸扫描（`runs/016-codebook-size-sweep/`）在 10/10 seed 的每一步都降低 test MSE（1 level × 8 entries 的 13.49 降到 3 × 32、2,880 parameter 的 5.28），但每个 parameter 的收益下降约 23 倍，且 3 level × 8 entries（720 parameter，MSE 7.65）优于 1 level × 32 entries（960 parameter，MSE 10.66）。类别 probe（`runs/017-tokenization-probe/`）把准确率保持在 0.9509（原始特征为 0.9649），但 NLL 从 0.119 变差到 0.201，Brier 从 0.055 变差到 0.083 |
-| 5 · Domain extension | time-series/market 分布、backtest、anti-leakage、risk gate | **进行中**：在固定的 Bitstamp 数据集上已测 target、horizon（5/60/1440 分钟）、按年历时序 split 加一天 embargo（`runs/015-phase5-split/`）、logistic baseline（`runs/019-phase5-baseline/`），以及含 fee/spread/slippage/latency、按年份 regime 指标和 drift/失败标记的 backtest（`runs/030-phase5-backtest/`）。基础成本下三个 horizon 均为负。缺少 coverage、abstain、temperature scaling 和 risk gate，Gate 5 保持开放 |
+| 5 · Domain extension | time-series/market 分布、backtest、anti-leakage、risk gate | **进行中**：在固定的 Bitstamp 数据集上已测 target、horizon（5/60/1440 分钟）、按年历时序 split 加一天 embargo（`runs/015-phase5-split/`）、logistic baseline（`runs/019-phase5-baseline/`），以及含 fee/spread/slippage/latency、按年份 regime 指标和 drift/失败标记的 backtest（`runs/030-phase5-backtest/`）。基础成本下三个 horizon 均为负。risk gate 库已存在（`jeumpa_market::risk`），但 coverage、abstain、temperature scaling 尚未测量，Gate 5 保持开放 |
 | 6 · Serving | structured API、CLI；运行时稳定后做 WASM | **以声明的限制通过**：`jeumpa-serve predict` 与 `POST /predict` 加载 bundle 并对一行 JSON 打分；`decide` 与 `POST /decision` 输出经 `schemas/decision.schema.json` 校验的决策对象（71 个测试，四个走真实套接字，包括两个并发请求）；决策路径在 `unshare -rn` 下运行（`runs/022-decision-offline/`）。`state`/`question` 信封、并发连接上限、TLS、按用户账号、限速与 WASM 尚未完成；已有一个共享 API 密钥 |
 | 7 · Agent tools | sandbox、diff review、audit log | **骨架以声明的限制通过**：`jeumpa-agent` 限制单一根目录，把每次改动写成 unified diff，没有审核就拒绝 apply，并保存 SHA-256 哈希链审计日志（`runs/023-agent-sandbox/`）。基于规则的行动选择循环从审计日志选择提议、审核、应用或停止，只批准 `--allow` 下的路径（`runs/024-action-loop/`，34 个测试） |
 
@@ -236,3 +236,10 @@ confidence 分数。
 - 不执行真实资金交易。预测不是下单指令。
 
 完整规则：[`AGENTS.md`](../../AGENTS.md)。许可证：Apache-2.0。
+
+## 贡献
+
+通过向 `main` 分支提交 pull request 来贡献。完整步骤、提交规范和 PR 检查清单见
+[`CONTRIBUTING.md`](../../CONTRIBUTING.md)。问题请用 `.github/ISSUE_TEMPLATE/`
+中的模板提交 issue。行为准则见 [`CODE_OF_CONDUCT.md`](../../CODE_OF_CONDUCT.md)，
+贡献者名单见 [`CONTRIBUTORS.md`](../../CONTRIBUTORS.md)。

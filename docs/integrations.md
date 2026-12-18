@@ -159,8 +159,10 @@ NLL, atau ECE dari mereka di `runs/`.
 - **setepah**: tidak ditemukan sebagai alat yang bisa dipasang. Bila itu
   nama lain untuk salah satu di atas, atau alat lain, sebutkan alamatnya.
 - Ollama sendiri tidak dipasang. Ollama adalah server, bukan klien; yang
-  diuji adalah bentuk API-nya (`/api/chat`, `/api/generate`, `/api/tags`),
-  dan itu sudah dipakai klien Ollama-compatible di atas.
+  diuji adalah bentuk API-nya (`/api/chat`, `/api/generate`, `/api/tags`,
+  `HEAD /`, `/api/version`, `/api/show`) lewat tes HTTP, bukan dengan biner
+  Ollama. Tiga rute terakhir ditambahkan agar `ollama list`, `ollama show`,
+  dan `ollama run` tidak gagal karena rute yang hilang.
 - Tidak ada uji dengan kunci API, TLS, atau banyak koneksi sekaligus.
 
 ## Usul kerja sama

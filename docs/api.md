@@ -108,10 +108,12 @@ menggunakan `schemas/decision.schema.json`.
 
 | Endpoint | Tujuan | Status |
 |---|---|---|
-| `GET /v1/models` | daftar model dan hash | rencana |
-| `GET /health` | readiness dan pemakaian resource | rencana |
+| `GET /v1/models` | daftar model | ada |
+| `GET /health` | readiness (status dan nama model) | ada |
+| `GET /api/version` | versi server untuk klien Ollama | ada |
+| `POST /api/show` | detail model untuk klien Ollama | ada |
 | `POST /v1/forecast` | distribusi time-series | rencana |
-| `POST /v1/chat/completions` | adapter terbatas untuk request terstruktur saja | opsional |
+| `POST /v1/chat/completions` | adapter terbatas untuk request terstruktur saja | ada (terbatas, satu kelas) |
 | `POST /v1/explain` | penjelasan bahasa natural melalui sistem terpisah | bukan jalur inti/v1 |
 
 ## Aturan

@@ -66,6 +66,9 @@ WantedBy=multi-user.target
 | `/api/chat` | POST | Ollama chat | klien Ollama |
 | `/api/generate` | POST | Ollama generate | klien Ollama |
 | `/api/tags` | GET | daftar model | klien Ollama |
+| `/` | HEAD | `Ollama is running` | probe Ollama CLI |
+| `/api/version` | GET | versi server | `ollama` CLI |
+| `/api/show` | POST | detail model (badan boleh kosong) | `ollama show` |
 | `/health` | GET | status | load balancer |
 | `/feedback` | POST | tambah label sebenarnya | hanya dengan `--data` |
 | `/learn/status` | GET | isi dataset dan kesehatan | hanya dengan `--data` |
@@ -76,7 +79,11 @@ ditaruh di isi pesan pengguna. Untuk `completions` dan `generate`, di
 `prompt`.
 
 Jawabannya selalu nama kelas dari bundle, bukan teks bebas. Ini bukan model
-bahasa: tidak ada generasi teks, dan tidak ada panggilan LLM.
+bahasa: tidak ada generasi teks, dan tidak ada panggilan LLM. Tiga rute
+Ollama tambahan (`HEAD /`, `GET /api/version`, `POST /api/show`) membuat
+`ollama list`, `ollama show`, dan `ollama run` tidak gagal karena rute yang
+hilang; ketiganya diuji lewat tes HTTP di `crates/jeumpa-serve/tests/compat.rs`,
+bukan dengan biner Ollama.
 
 ## Contoh per protokol
 

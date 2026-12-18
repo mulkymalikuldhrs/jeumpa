@@ -133,8 +133,9 @@ di ADR-0007. Data sudah diunduh dan dipin di `configs/datasets.yaml`
 (versi 802, SHA256 `1ad97b18…`). Split, uji anti-lookahead, baseline
 prior/logistic (`runs/019-phase5-baseline/`), dan backtest biaya
 (`runs/030-phase5-backtest/`) sudah terukur. Gate 5 tetap `[ ]` karena
-coverage, prediction-set size, abstain, temperature scaling, dan risk gate
-belum ada.
+coverage, prediction-set size, abstain, dan temperature scaling time-series
+belum diukur; risk gate ada sebagai pustaka murni (`jeumpa_market::risk`)
+dengan 6 tes unit, belum dihubungkan ke backtest atau eksekusi.
 
 - [x] Split kronologis dan anti-lookahead tests hijau: lima peran per
   tahun kalender (2012–2018 / 2019 / 2020 / 2021 / 2022+), embargo 1.440
@@ -180,8 +181,9 @@ belum ada.
   bawah prior di semua tahun, dan backtest rugi di semua tahun kecuali
   1.440 menit 2024 (7 transaksi).
 - [x] Tidak ada live execution atau transaksi otomatis. Backtest 030 murni
-  offline dan tidak memanggil `jeumpa-serve`; risk gate tetap terpisah dan
-  belum dibuat.
+  offline dan tidak memanggil `jeumpa-serve`; risk gate ada sebagai pustaka
+  murni (`jeumpa_market::risk`, 6 tes) dan tetap terpisah. Belum ada
+  eksekusi order.
 
 ## Gate 6 · Serving — PASSED dengan batas
 
@@ -261,6 +263,13 @@ dijawab `400`. Ada tiga tes baru di `tests/http.rs` (16 tes di crate ini).
 Jalur `decide` juga dijalankan tanpa jaringan: `./scripts/decision-offline.sh`
 memanggilnya di dalam `unshare -rn` dan keluar 0, dengan bukti di
 `runs/022-decision-offline/metrics.json`.
+
+Ditambah 2026-12-18: endpoint `HEAD /`, `GET /api/version`, dan
+`POST /api/show` ditambahkan agar `ollama list`, `ollama show`, dan
+`ollama run` berjalan tanpa penyambung. `HEAD /` menjawab
+`Ollama is running`, `/api/version` menjawab versi crate, dan `/api/show`
+menerima badan kosong atau JSON. Tiga tes baru di `tests/compat.rs` (berkas
+itu 20 tes). Batas: diuji lewat HTTP, belum dengan biner Ollama.
 
 **Batas yang tetap berlaku:** belum ada envelope `state`/`question` seperti
 di `docs/api.md`, permintaan belum diperiksa terhadap skema sendiri, tanpa

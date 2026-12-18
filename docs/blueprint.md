@@ -84,9 +84,10 @@ satu hari, aturan celah 5 menit, dan enam uji anti-lookahead lulus
 `runs/020-kronos-comparison/`, `runs/026-kronos-1440/`, dan
 `runs/027-kev-1440/`; backtest dengan fee/spread/slippage/latency, metrik
 per tahun, dan bendera drift/kegagalan ada di `runs/030-phase5-backtest/`.
-Biaya dasar rugi di ketiga horizon, dan coverage, prediction-set size,
-abstain, temperature scaling, serta risk gate belum ada, jadi Gate 5 tetap
-`[ ]`.
+Biaya dasar rugi di ketiga horizon. Risk gate ada sebagai pustaka murni
+(`jeumpa_market::risk`) tanpa I/O dan belum dihubungkan ke backtest; coverage,
+prediction-set size, abstain, dan temperature scaling time-series belum
+diukur, jadi Gate 5 tetap `[ ]`.
 
 ## Fase 6 · Serving
 1. CLI untuk structured prediction.

@@ -5,8 +5,9 @@ kronologis lima peran, purge horizon, aturan celah, fitur yang hanya
 membaca bar sampai `t`, baseline logistic, dan backtest berbiaya sudah
 diukur pada data nyata. Bukti: `runs/015-phase5-split/`,
 `runs/019-phase5-baseline/`, dan `runs/030-phase5-backtest/`. Gate 5 tetap
-`[ ]` karena temperature scaling, conformal, abstain, coverage, set size,
-dan risk gate belum ada; pembanding Kronos/Kev sudah diukur di
+`[ ]` karena temperature scaling, conformal, abstain, coverage, dan set size
+time-series belum diukur; risk gate ada sebagai pustaka murni (`risk`) dan
+belum dihubungkan ke eksekusi. Pembanding Kronos/Kev sudah diukur di
 `runs/020-kronos-comparison/`, `runs/026-kronos-1440/`, dan
 `runs/027-kev-1440/`.
 
@@ -46,6 +47,12 @@ lewat embargo satu hari.
   slippage per sisi, arah long/short, return bersih pulang-pergi, dan
   akumulasi transaksi pada stake tetap. Contoh `phase5_backtest` memilih
   ambang di validation dan menjalankan simulasi non-tumpang-tindih.
+- **Periksa risk gate** (`risk::RiskLimits`, `risk::RiskState`,
+  `risk::check_stake`): menolak stake non-finite atau non-positif, stake di
+  atas `max_stake`, eksposur terbuka ditambah stake di atas
+  `max_total_exposure`, dan rugi harian yang mencapai `max_daily_loss`.
+  Modul ini murni tanpa I/O dan tidak pernah mengirim order; belum
+  dihubungkan ke backtest.
 
 ## Angka yang terukur — `runs/015-phase5-split`
 
@@ -109,8 +116,8 @@ Enam uji anti-lookahead di `summary.json` semuanya lulus:
 
 ## Tes
 
-`cargo test -p jeumpa-market` menjalankan 16 tes unit (12 di `src/lib.rs`,
-4 di `src/backtest.rs`). Yang dikunci:
+`cargo test -p jeumpa-market` menjalankan 22 tes unit (12 di `src/lib.rs`,
+4 di `src/backtest.rs`, 6 di `src/risk.rs`). Yang dikunci:
 
 - baris pendek, bukan angka, dan tak hingga ditolak; baris sah terbaca;
 - hanya bar volume 0 dengan OHLC identik yang dibuang;
@@ -139,7 +146,8 @@ Enam uji anti-lookahead di `summary.json` semuanya lulus:
   diukur; belum ada MLP, temperature scaling, conformal, atau abstain.
 - **Backtest terbatas.** `runs/030-phase5-backtest/` sudah memasukkan fee,
   spread, slippage, dan latency, tetapi hanya untuk baseline logistic, satu
-  ambang per horizon, stake tetap, tanpa funding/borrow, dan tanpa risk gate.
+  ambang per horizon, stake tetap, tanpa funding/borrow, dan belum
+  dihubungkan ke risk gate.
 - **Pembanding berbiaya.** Kronos dan Kev sudah diukur sebagai pembanding
   probabilitas, tetapi belum di-backtest dengan biaya; jalur skor
   `phase5_scores` masih tanpa biaya.

@@ -5,13 +5,49 @@ setiap perubahan dokumentasi.
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-18
+
+Rilis finalisasi dari 0.3.0 ke 0.4.0. Isinya: endpoint kompatibilitas
+Ollama untuk `ollama list`/`show`/`run`, risk gate murni di
+`jeumpa-market`, panduan kontribusi dan pull request, serta audit dokumen
+untuk rute dan status terbaru. Gate 4 dan Gate 5 tetap terbuka dengan
+batas yang ditulis di `docs/criteria.md`; jalur keputusan Fase 6 tidak
+berubah.
+
 ### Added
+- Endpoint Ollama `HEAD /`, `GET /api/version`, dan `POST /api/show` di
+  `jeumpa-serve` agar `ollama list`, `ollama show`, dan `ollama run`
+  berjalan tanpa penyambung, beserta tes di `tests/compat.rs` (berkas itu
+  20 tes).
+- Risk gate murni Fase 5 di `jeumpa-market::risk` (`RiskLimits`,
+  `RiskState`, `check_stake`): menolak stake non-finite/non-positif, stake
+  di atas batas posisi, eksposur total di atas batas, dan rugi harian yang
+  mencapai batas. Tanpa I/O, tanpa eksekusi order, 6 tes unit. Belum
+  dihubungkan ke backtest; Gate 5 tetap terbuka.
+- Panduan kontribusi lengkap di `CONTRIBUTING.md` (setup, branch, commit,
+  pull request, review, issue, keamanan, ADR), bagian "Contributing" di
+  enam README, dan tautan ke templat PR/issue di `.github/`.
 - Backtest Fase 5 dengan biaya eksplisit (fee, spread, slippage, latency)
   dan laporan per rezim/drift untuk baseline logistic: modul
   `jeumpa_market::backtest`, contoh `phase5_backtest`, skrip
   `./scripts/phase5-backtest.sh`, asumsi di
   `configs/phase5-backtest.yaml`, dan bukti di
   `runs/030-phase5-backtest/`. Jalur keputusan Fase 6 tidak diubah.
+
+### Changed
+- Audit dokumentasi 0.4.0: rute Ollama `HEAD /`, `/api/version`, dan
+  `/api/show` dicatat di `docs/deploy.md`, `docs/api.md`,
+  `docs/integrations.md`, `docs/criteria.md`, dan
+  `crates/jeumpa-serve/USABLE.md`; status risk gate diperbarui di
+  `README.md`, `TODO.md`, `docs/criteria.md`, `docs/blueprint.md`,
+  `docs/architecture.md`, dan `crates/jeumpa-market/USABLE.md`. Tabel
+  endpoint di `docs/api.md` kini menandai `/v1/models` dan `/health`
+  sebagai ada, bukan rencana. Bukti `runs/022-decision-offline/`
+  dijalankan ulang sehingga keluarannya memakai format eksponen terbaru
+  (sebelumnya masih format nol panjang).
+
+### Fixed
+- Perbaikan README i18n Aceh, Jepang, dan Tionghoa (ace, ja, zh).
 
 ## [0.3.0] — 2026-12-15
 

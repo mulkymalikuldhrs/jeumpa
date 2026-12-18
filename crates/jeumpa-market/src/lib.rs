@@ -2,10 +2,11 @@
 //!
 //! Tidak ada fitur yang membaca masa depan. Titik.
 //!
-//! Snapshot ini baru berisi fondasi Fase 5 (ADR-0007): parser bar OHLCV,
+//! Snapshot ini berisi fondasi Fase 5 (ADR-0007): parser bar OHLCV,
 //! split kronologis lima peran, aturan purge horizon, aturan celah waktu,
-//! dan fitur yang hanya membaca bar sampai `t`. Belum ada model,
-//! backtester, atau risk gate. Aturan yang ditegakkan di sini:
+//! fitur yang hanya membaca bar sampai `t`, helper backtest berbiaya, dan
+//! risk gate murni (`risk`). Belum ada eksekusi order atau live trading.
+//! Aturan yang ditegakkan di sini:
 //!
 //! - bar dipakai dalam urutan waktu dan tidak ada bar yang masuk dua peran;
 //! - label `ln(close(t + H) / close(t))` boleh memakai bar masa depan,
@@ -18,6 +19,7 @@
 //! dependensi.
 
 pub mod backtest;
+pub mod risk;
 
 /// SATU menit dalam detik; dataset acuan memakai bar 1 menit.
 pub const MINUTE_SECONDS: i64 = 60;

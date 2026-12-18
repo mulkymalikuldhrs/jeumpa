@@ -4,6 +4,22 @@ Jeumpa is intended to have mirrors on GitHub, GitLab, and Codeberg.
 A mirror is valid only when the intended refs and commit histories have
 been reconciled; similar repository names do not prove synchronization.
 
+## Observed state (2026-12-18, release 0.4.0)
+
+The 0.4.0 release commit (`aba4105`, version bumped from 0.3.0 to 0.4.0
+with the Ollama compatibility endpoints `HEAD /`, `GET /api/version`, and
+`POST /api/show`, the pure risk gate in `jeumpa-market`, the contribution
+guide, and the docs audit) and the annotated tag `v0.4.0` were pushed to
+GitHub, GitLab, and Codeberg with plain fast-forward pushes and no force.
+Codeberg returned one `cannot lock ref` error on the first attempt and then
+accepted the retry with the same commit. Authenticated `git ls-remote`
+reads returned the same `main` commit and the same annotated tag object
+(`refs/tags/v0.4.0` -> `13a99db5…`, dereferenced commit `aba41054…`) on all
+three hosts. The hash is not pinned for `main` here, because the commit
+that records this paragraph moves `main` once more; re-read with
+`git ls-remote --heads` and `git ls-remote --tags ... 'v0.4.0*'` and compare
+with `git rev-parse HEAD`.
+
 ## Observed state (2026-12-15, release 0.3.0)
 
 The 0.3.0 release commit (`b265881`, version bumped from 0.2.0 to 0.3.0
